@@ -35,7 +35,7 @@
       },
       {
         "path": "models/stock-to-cash/parts/accounts/claims/receipts-once/encoding.tla",
-        "sha256": "1ace53e3b7aaa72acf6d0e222793b48ab721370b10a5ed84457ee8364496273e"
+        "sha256": "81d331b5ba901dd0b538a24a8e8c883c01f5c00b4707bdb2e74478401e758b47"
       },
       {
         "generated": "FormaExam.cfg",
@@ -43,7 +43,7 @@
       },
       {
         "generated": "FormaExam.tla",
-        "sha256": "7d54e5d00035dfb62ef64f0809586d6ffd4e8de59294f3fe5eac5f7f4a4300df"
+        "sha256": "bc30c8d882c7a9a79dda0b643897bc82a9e3c657df562c36309a25a744e1b38e"
       }
     ],
     "entries": [
@@ -61,8 +61,8 @@
       "version": "21.0.13+9"
     },
     "forma": {
-      "version": "0.1.0",
-      "source": "0bf90517465b"
+      "version": "0.2.0",
+      "source": "e5c80bc63d78"
     }
   },
   "found": {
@@ -70,12 +70,12 @@
   },
   "matches": true,
   "measures": {
-    "duration": 1096854,
+    "duration": 2319119,
     "states": 1135291,
     "depth": 24
   },
   "flags": [],
-  "established": "2026-11-14T00:47:15.889Z",
+  "established": "2026-12-12T23:06:48.668Z",
   "previous": null,
-  "digest": "f851ee3d061fc3709d7bcaff05dc4c79bc58c5935701a5b1f280e987452737e1"
+  "digest": "f0df42e325ad0242bf4f60a6887abfc5ba2d2c5bde0c336bc50edaa6a9c0a9fb"
 }

@@ -1,5 +1,6 @@
 .DS_Store
 .local/
+.scratch/
 node_modules/
 dist/
 test-results/

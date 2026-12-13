@@ -1,221 +1,221 @@
 # The project
 
-Spells out [SPEC.md](SPEC.md) for the project: what its folder holds and which
-contract owns each path, the words the contracts share, the rules every `forma`
-command follows, and the explorer. `M<n>` is line n of [SPEC.md](SPEC.md).
+A project is an existing directory. It can hold [formal examinations](SPEC.md#examinations),
+a [design argument](SPEC.md#the-record), an [Intent project](SPEC.md#intent)
+or any combination of the three. None requires another to initialise
+the directory. Each record has a defined owner.
 
 <a id="tree"></a>
 
 ## The tree
 
-Paths are relative to the project folder ([§commands](project.md#commands)).
-Nothing need exist in it: Forma creates each folder when it first writes there.
+Paths are relative to the project root unless a command specifies another
+base. Forma creates folders when it first needs to write there. The tree
+shows the locations in a project using all three records.
 
-```
+```text
 <project>/
-  design/                                      tracked
-    README.md  receipt  .gitattributes          the part list and the reading order
-    brief/                                      the developer's documents; brief/sources/ with provenance
-    decisions/                                  decisions on the project as a whole
+  intent/
+  .forma/
+    examinations/<name>.json
+  design/
+    README.md  receipt  .gitattributes
+    brief/
+      sources/
+    decisions/
     parts/<part>/
       README.md  actions.md  boundary.md  omissions.md  receipt
-      decisions/                                decisions on what has no folder of its own
+      decisions/
       lifecycles/<key>/  journeys/<key>/  claims/<key>/  premises/<key>/  choices/<key>/
           README.md  receipt  decisions/
     spans/<span>/
       README.md  receipt  decisions/
       journeys/<key>/  claims/<key>/
           README.md  receipt  decisions/
-  models/                                      tracked
+  models/
     .gitattributes
     <model>/
       model.md  <engine files>  receipt
       phases.<d>.json  facts.<d>.json
-      parts/<part>/<kind>/<key>/                slots, evidence, surprises and their stems, receipt
-      spans/<span>/<kind>/<key>/                the same
+      parts/<part>/<kind>/<key>/
+      spans/<span>/<kind>/<key>/
       actions/<part>/<action>.<d>.json
-      world/<part>/<row>/                       misbehaviour witnesses, their evidence, receipt
-  work/                                        scratch, ignored by git
-  runs/                                        scratch, ignored by git
+      world/<part>/<row>/
+  work/
+  runs/
 ```
 
-Each path, the contract that owns it, and for a page or a model file where its
-form is given:
+| Material | Owning rules |
+| --- | --- |
+| Named examinations, revisions, native results and optional links | [Examination storage](checks.md#storage) |
+| Optional Intent records and code roots | Intent, accessed through [the integration](checks.md#intent) |
+| Brief documents and supplied sources | [Brief](design.md#brief) |
+| Part list and part or span `README.md` | [Design paths](design.md#paths) and [front pages](forms.md#front-pages) |
+| A part’s action, boundary and omission tables | [Design paths](design.md#paths) and [part tables](forms.md#part-tables) |
+| A lifecycle, journey, claim, premise or choice page | [Design paths](design.md#paths) and [individual pages](forms.md#thing-pages) |
+| Each `decisions/` folder and its files | [Decision files](decisions.md#decision-file) |
+| Each `receipt` | [Receipts](door.md#receipts) |
+| Design model descriptions and engine files | [Model paths](models.md#paths) and [model form](engines.md#model-md) |
+| Slots | [Slot ownership](models.md#slots) and [native forms](engines.md#slot-forms) |
+| Design evidence, surprises and files sharing their stems | [Question names and paths](evidence.md#names) |
+| Local `runs/` and `work/` | [Run output](evidence.md#runs) and [local state](door.md#scratch) |
+| Generated `.gitattributes` and `.gitignore` files | [Copies of a design](door.md#copies) |
 
-- **`design/brief/**`**: [design.md §brief](design.md#brief)
-- **`design/README.md`, a part's or span's `README.md`**:
-  [design.md §paths](design.md#paths); its form,
-  [forms.md §front-pages](forms.md#front-pages)
-- **`actions.md`, `boundary.md`, `omissions.md` of a part**:
-  [design.md §paths](design.md#paths); their forms,
-  [forms.md §part-tables](forms.md#part-tables)
-- **a thing's `README.md`**: [design.md §paths](design.md#paths); its form,
-  [forms.md §thing-pages](forms.md#thing-pages)
-- **every `decisions/` folder and its files**:
-  [decisions.md §decision-file](decisions.md#decision-file)
-- **every `receipt`**: [door.md §receipts](door.md#receipts)
-- **`models/<model>/model.md` and engine files**:
-  [models.md §paths](models.md#paths); their forms,
-  [engines.md §model-md](engines.md#model-md)
-- **slots under `models/`**: [models.md §slots](models.md#slots); their forms,
-  [engines.md §slot-forms](engines.md#slot-forms)
-- **evidence, surprises and the files sharing their stems under `models/`**:
-  [evidence.md §names](evidence.md#names)
-- **`runs/**`**: [evidence.md §runs](evidence.md#runs)
-- **`work/**`**: [door.md §scratch](door.md#scratch)
-- **`design/.gitattributes`, `models/.gitattributes`, `work/.gitignore`,
-  `runs/.gitignore`**: [door.md §copies](door.md#copies)
-
-Deleting `work/` and `runs/` changes nothing the account says (M56–58). Running
-`forma run` a second time, with nothing changed, changes no tracked byte
-(M170–171).
+Track `.forma/examinations/`, `design/` and `models/` when present.
+Keep `work/` and `runs/` local. Deleting the local folders loses spending,
+refusal history and diagnostic material. It leaves the tracked evidence
+and the standing computed from it intact.
 
 <a id="words"></a>
 
 ## The words
 
-Each word, and what it means:
+| Term | Meaning in these contracts |
+| --- | --- |
+| Examination | A named formal record with a concern, revisions and optional native questions. |
+| Subject | A typed identity whose definition belongs to an examination revision. |
+| Design | The behaviour described by the brief. The `design/` folder holds the brief, restatement and associated records. |
+| Page | A restatement front page, table file or individual entry page. The Explorer page is the application’s interface. |
+| Thing | A lifecycle, journey, claim, premise or choice with its own folder. |
+| Journey | A sequence the design should admit or must refuse. Forma can also present a trace as a journey or offer a journey derived from a lifecycle. |
+| Decision | A developer’s recorded choice. A ruling is a decision of kind `rule`. |
+| Evidence | The result and basis of a formal operation. A design question has one evidence file. A named examination keeps its runs in the examination record. |
+| Receipt | A record of accepted files, one line per file in the corresponding folder. |
+| Surprise | An unexpected design result on one basis, with its own file until a ruling. |
+| Item | A unit of [missing work](account.md#items) in a design argument. |
+| Reading | The material Forma derives for a reader. `forma read` presents examinations, `forma account` presents the design argument and Explorer presents both from the graph. |
 
-- **design**: what the developer's brief describes; `design/` is the folder
-  that holds the brief and the restatement's pages
-- **page**: one entry of the restatement in a file of its own, or one of a
-  part's three table files, or a front page; the explorer's page is its own
-  ([§explore](project.md#explore))
-- **reading**: what `forma account` prints
-  ([presentation.md §reading](presentation.md#reading)); the explorer's reading
-  is what its page shows, derived from the graph
-  ([presentation.md §explorer](presentation.md#explorer))
-- **thing**: a lifecycle, journey, claim, premise or choice: an entry with a
-  folder
-- **journey**: the restatement's entry that should happen or must not (M71);
-  also how a trace is shown; an offered journey is one the lifecycle tool offers
-- **decision**: the developer's record, one file each (M53); a ruling is a
-  decision of kind `rule`
-- **evidence**: what one question's runs found, one file per question (M51)
-- **receipt**: the record of what Forma checked and took in, one per folder of
-  accepted files, one line per file (M52)
-- **surprise**: a question's failure on one basis, a file of its own until the
-  developer rules (M143–147)
-- **item**: one piece of missing work, as [account.md §items](account.md#items)
-  names it (M264–267)
-
-"Finding" names only the verdict *real finding* and what the lifecycle tool
-reports.
+In the design argument a finding is a report from the lifecycle tool or
+the verdict `real finding`. The Explorer’s **Findings** in an examination
+list its native questions and outcomes.
 
 <a id="commands"></a>
 
 ## Commands
 
-Every `forma` command is `forma [--project <folder>] <command> ...`, `--project`
-and `--json` taken before or after the command. The project folder is the folder
-`--project` names, or else the current folder; every path a contract gives is
-relative to it. Every `forma` command:
+Invoke `forma [--project DIR] COMMAND … [--json]`. The project defaults
+to the caller’s current directory. An explicit path must be nonempty
+and name an existing directory whose final component is not a symbolic
+link. Resolve caller-supplied input and output folders from the caller’s
+working directory. Resolve paths inside a project record from the project.
 
-- reads the project as [door.md §read-checks](door.md#read-checks)
-  says, and writes in it only as its contract says, holding the writer's lock
-  ([door.md §lock](door.md#lock)) for any write but its `work/.gitignore`, and
-  never while the clock rule holds ([door.md §clock](door.md#clock));
-- prints text by default, and with `--json` one JSON object, as its contract
-  gives it; `forma explore` prints the JSON alone ([§explore](project.md#explore));
-- exits with status 0 when it did what was asked, and 1 when it refused, printing
-  each reason, each in [door.md §forma-answer](door.md#forma-answer)'s form where
-  a check gave it, or with `--json` printing `{"refused": [<reason>, ...]}`
-  (M236, M239);
-- refuses, printing each reason and writing nothing: no command; an unknown
-  command or option; an option given twice or without its value; more arguments
-  than the command takes; a `--project` that names no folder.
+`forma --help`, `forma -h` and `forma help` list the starting commands.
+`forma --version` prints the package version and source digest. These
+requests take no other arguments and read no project.
 
-Each command, and its contract:
+Put `--project DIR` before or after a Forma command. Put it before
+`intent`, which delegates its remaining arguments, streams and status to
+the bundled [Intent command](checks.md#intent). Forma accepts `--json`
+before or after its own command names. `explore` requires it.
 
-- **`forma give <item> <folder>`**: [door.md §forma-give](door.md#forma-give)
-- **`forma answer <item> <folder> --provider <name> --model <name> --session <id>`**:
-  [door.md §forma-answer](door.md#forma-answer)
-- **`forma run`**: [evidence.md §forma-run](evidence.md#forma-run)
-- **`forma show <kind> [<on>]`**:
-  [decisions.md §forma-show](decisions.md#forma-show)
-- **`forma decide <kind> [<on>] ...`**:
-  [decisions.md §forma-decide](decisions.md#forma-decide)
-- **`forma missing`**: [account.md §commands](account.md#commands)
-- **`forma account [<part, span or thing>]`**:
-  [account.md §commands](account.md#commands)
-- **`forma box`**: [account.md §box](account.md#box)
-- **`forma diff [<commit or folder>]`**: [account.md §diff](account.md#diff)
-- **`forma explore --json`**:
-  [account.md §explorer-graph](account.md#explorer-graph),
-  [§explore](project.md#explore)
+A successful request exits with status 0. A refusal exits with status 1
+and gives the reasons. Output defaults to text. A JSON command prints one
+object. A JSON refusal has a `refused` array. The
+[answer command](door.md#forma-answer) gives the reasons for failed
+submission checks in its specified form. An unexpected model result
+can still be a successful request.
 
-Two other commands come with Forma and follow rules of their own:
-`forma-toolchain`, which fetches the engines and reads no project
-([evidence.md §toolchain](evidence.md#toolchain)), and `forma-explorer`
-([§explore](project.md#explore)).
+Reject a missing or unknown command, an unknown or repeated option, a
+missing required value, unexpected arguments or an invalid project folder
+without writing. Apply the additional prerequisites of the selected
+command before accepting its work.
+
+The [examination commands](checks.md#project) are `init`, `save`, `unpack`,
+`examine`, `read`, `subject`, `handoff`, `checks`, `link` and `unlink`.
+Examination writes use the [record protocol](checks.md#storage). Design
+commands apply the [project read checks](door.md#read-checks), the
+[writer lock](door.md#lock) and the [design clock rule](door.md#clock)
+as specified for each operation.
+
+| Design command | Contract |
+| --- | --- |
+| `forma give ITEM DIR` | [Obtain inputs](door.md#forma-give) |
+| `forma answer ITEM DIR --provider NAME --model NAME --session ID` | [Submit an answer](door.md#forma-answer) |
+| `forma run` | [Run outstanding questions](evidence.md#forma-run) |
+| `forma show KIND [ON]` | [Review a decision](decisions.md#forma-show) |
+| `forma decide KIND [ON] …` | [Record a decision](decisions.md#forma-decide) |
+| `forma missing` | [Outstanding work](account.md#commands) |
+| `forma account [PART, SPAN OR THING]` | [Read the argument](account.md#commands) |
+| `forma box` | [Read the conclusions](account.md#box) |
+| `forma diff [COMMIT OR FOLDER]` | [Compare design records](account.md#diff) |
+| `forma explore --json` | [Read the shared graph](account.md#explorer-graph) |
+
+`forma-toolchain` fetches the [pinned Java tools](evidence.md#toolchain)
+and reads no project. `forma-explorer` serves or exports the reading.
 
 <a id="explore"></a>
 
-## The explorer
+## The Explorer
 
-`forma explore --json` prints the graph of
-[account.md §explorer-graph](account.md#explorer-graph) and exits; without
-`--json` it refuses, naming that form. Forma serves no page of its own. The
-explorer is a separate app, `forma-explorer`, that reads the graph through
-Forma's own code and shows
-[presentation.md §explorer](presentation.md#explorer)'s page. It depends on
-Forma; Forma does not depend on it. Neither `forma explore` nor the explorer
-takes an answer, makes a decision or runs an engine (M37–38, M54, M322–324).
+`forma explore --json` prints the project graph and exits. The
+[Explorer](presentation.md#explorer) is a separate application. It uses
+the same computation. Neither command accepts design answers, makes
+decisions or executes a formal engine.
 
-**Serving.** `forma-explorer serve [--project <folder>] [--port <port>]` serves
-the page for one project on `127.0.0.1`. The project defaults to the folder
-the command is run from. It prints its launch URL as soon as it listens, with a
-fresh, unpredictable token in the URL fragment; the page sends that token with
-each data read. Only the serving loopback origin and host are allowed, only GET,
-and no cross-site request; no project data is served without the token. The
-default port is chosen by the OS; `--port` names an integer from 1 to 65535. The
-page's script and style are the app's built files, served as they are, and hold
-no project data. Stopping the command closes its server and its workers
-(M54, M238–240, M247–249).
+### Serving
 
-The server offers three reads. `status` gives the generation and time of the
-reading it holds, whether it is computing another, and its last failure. `sheet`
-names a standing, `recorded` or `here`, the graph's two modes
-([account.md §explorer-graph](account.md#explorer-graph)), and gives that
-standing's sheet: everything the page shows before a name is opened. `thing`
-names a standing, the name to open and the generation of the sheet the page
-holds, and gives what that name opens in that generation, so what opens never
-differs from the sheet it opens on; a generation no longer kept answers that it
-is gone. `sheet` and `thing` name their generation in the `Forma-Generation`
-response header. Until a first reading exists a `sheet` or `thing` read answers
-that one is pending, or, after a failure, the failure. The server computes a
-reading when it starts, and again whenever the project's inputs or the versions
-it is judged by change. A reading is replaced only by a complete later one: a
-computation that fails keeps the reading before it, and `status` reports the
-failure. Other methods, reads and paths are refused (M54, M162–185, M269–286).
+`forma-explorer serve [--project DIR] [--port PORT]` serves one project
+on `127.0.0.1`. The project defaults to the caller’s directory. The
+operating system selects a port unless the caller supplies an integer
+from 1 to 65535. The command prints the launch URL once it is listening.
+Stopping the command closes the server and workers.
 
-**The read index.** The explorer may keep its readings in an SQLite file in the
-operating system's local cache, under
-`forma/explorer/<SHA-256 of the canonical project path>/reading.sqlite`, never
-inside the project. A reading is stored whole, in one transaction, under its
-generation, which names the complete input set and the versions it was
-computed with; it is served again only for the same generation, so a project
-whose inputs are unchanged is read without computing. The latest two
-generations are kept. The file names its application and its schema version;
-one of another version is rebuilt, never read. While
-[door.md §clock](door.md#clock)'s rule holds a tracked time ahead, or the cache
-cannot be written, the index is kept in memory. Deleting the file loses nothing
-(M54, M56–60, M238–240).
+The URL fragment carries a fresh random token. The page supplies it as
+a bearer token on each data read. The server requires the serving host,
+checks the origin when present, rejects cross-site requests and accepts
+only GET. Built scripts and styles contain no project data. The API
+requires authorisation for every read.
 
-**Export.** `forma-explorer export [--project <folder>] <folder>` writes a
-self-contained `index.html`: the page's script and style, and both standings'
-readings with the generation, the input hashes, the versions and the
-computation time. It opens directly from disk and makes no network request.
-Standing here is the exporting machine's at that computation time. No
-credential or machine path is in it; source text remains as written. The folder
-is new or empty and outside the project; no existing file is overwritten. The
-clock rule is checked before and after computing (M54, M166–185, M269–286).
+| Read | Input and result |
+| --- | --- |
+| `/api/status` | Reports the held generation and computation time, whether another computation is running and the last failure. |
+| `/api/sheet` | Takes `standing=recorded` or `standing=here` and returns the initial reading for that mode. |
+| `/api/thing` | Also takes `id` and `generation`. Returns the detail from that generation, so a selection cannot silently switch to a different reading. |
 
-Each of the two refuses, printing each reason and writing nothing in the
-project: no command; an unknown command or option; an option given twice or
-without its value; an argument the command does not take, or `export` without
-its folder; a `--project` that names no folder; an invalid or unavailable port;
-an export destination inside the project, nonempty or unwritable; and a missing
-build of the app's page, naming the command that builds it. Export also refuses
-a graph that cannot be computed; serving instead keeps running and reports it,
-as above (M54, M238–240, M269–286).
+Successful sheet and detail responses carry `Forma-Generation`. A
+pending first computation returns 202. A failure with no reading returns
+503. A generation no longer held returns 409. An unknown ID in a held
+generation returns 404. Invalid parameters, other methods and unknown
+paths are refused.
+
+The server computes a reading on startup and when its inputs change.
+The generation accounts for the project name, design inputs, formal
+reading, local spending and refusals, computation versions, toolchain,
+package dependencies and Git revisions. It changes only to a complete
+new reading. On failure the server keeps the last complete reading and
+reports the failure through `status`.
+
+### The read index
+
+Explorer may cache the readings in SQLite in the operating system’s
+local cache under `forma/explorer/<SHA-256 of canonical project path>/reading.sqlite`.
+The cache must remain outside the project. Store both modes of one
+generation in one transaction. Reuse only a matching generation. Retain
+the latest two. Rebuild a file with a different application or schema
+version. Use memory when the clock rule applies or the cache cannot be
+written. The project remains readable if the index is deleted.
+
+### Export
+
+`forma-explorer export [--project DIR] DIR` writes a self-contained
+`index.html` in a new or empty folder outside the project. It checks
+the design clock before and after computing. It refuses to overwrite an
+existing file. The page opens from disk without network requests.
+
+An export includes the built page, both readings, generation, input
+hashes, versions and computation time. The local standing describes the
+exporting machine at that time. The export omits the launch token and
+refuses output containing the project’s machine path. Project text,
+native files and results remain as supplied. The author must review the
+contents before sharing.
+
+### Refusals
+
+Both Explorer commands refuse invalid commands, missing arguments,
+unknown or repeated options, missing option values, additional arguments,
+a missing project directory or an unavailable page build. Serving also
+refuses an invalid or unavailable port. Export requires an explicit
+destination. It refuses a destination inside the project, an occupied or
+unwritable folder, or a reading that cannot be computed. A serving
+process instead reports computation failure and remains available.
+These failures write nothing in the project.

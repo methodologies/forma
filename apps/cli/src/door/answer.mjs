@@ -119,6 +119,7 @@ function kindOf(account, found, files, itemName) {
       if (path === 'removed.md') return true;
       const where = modelsPath(path);
       if (where.model === route.model && (where.kind === 'slot' || (!route.lifecycle && (where.kind === 'model-md' || where.kind === 'engine')))) return true;
+      // The path selects the part. checkRepair checks which lifecycles are confirmed (door.md §repair-answer).
       const d = designPath(path);
       return route.lifecycle && d.kind === 'page' && d.form === 'thing' && d.thing.kind === 'lifecycles' && !d.holder.span && d.holder.key === route.parts[0];
     };

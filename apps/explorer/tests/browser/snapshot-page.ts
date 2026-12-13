@@ -7,12 +7,12 @@ import type { Page as Browser } from '@playwright/test';
 import { snapshotDocument } from '../../src/server/document.ts';
 import type { Page } from '../../src/server/page.ts';
 import { Snapshot } from '../../src/domain/reading.ts';
-import { cache } from '../examples.ts';
+import { cache, type Example } from '../examples.ts';
 
 const dist = new URL('../../dist/client/', import.meta.url);
 
-/** The export-ticket snapshot setup.ts writes before the tests. */
-export const SNAPSHOT = join(cache, 'export-ticket.snapshot.json');
+/** One reading per design, written by setup.ts before the tests. */
+export const snapshotPath = (example: Example) => join(cache, example + '.snapshot.json');
 
 export const ORIGIN = 'http://explorer.test';
 
@@ -27,16 +27,19 @@ const page: Page = (() => {
   return { html: read('index.html'), script: read('explorer.js'), style: read('explorer.css') };
 })();
 
-/** The export-ticket example's two readings, as an export makes them from the example as it is. */
-export function exportTicket(): Snapshot {
+/** Both standings as the export made them from the current example. */
+export function preparedSnapshot(example: Example): Snapshot {
+  const file = snapshotPath(example);
   let text: string;
   try {
-    text = readFileSync(SNAPSHOT, 'utf8');
+    text = readFileSync(file, 'utf8');
   } catch {
-    throw new Error(`${SNAPSHOT} is missing: run the browser tests through playwright.config.ts, whose setup writes it.`);
+    throw new Error(`${file} is missing: run the browser tests through playwright.config.ts, whose setup writes it.`);
   }
   return Snapshot.parse(JSON.parse(text));
 }
+
+export const exportTicket = () => preparedSnapshot('export-ticket');
 
 /** The page an export writes for `snapshot`, assembled by the export's own code from the built page. */
 export function snapshotPage(snapshot: Snapshot): string {

@@ -1,37 +1,102 @@
 # Items of missing work
 
-`forma missing` lists every item, each with who supplies it and what it waits
-for. The binding list, with every case and wait, is
-[account.md §items](../../spec/account.md#items).
+Run `forma missing` in the project to list
+[outstanding design work](../../spec/account.md#items). Before intake,
+only `intake` and any `change:` items appear. For [native questions](native-questions.md),
+use `forma read`.
 
-| Item | Is | Supplied by |
+`forma missing --json` gives the local allowance in `here` and the full
+list in `items`, even beyond the inbox cap. Each [item](../../spec/account.md#items-in-json)
+names its suppliers in `supply` and any [prerequisites](../../spec/account.md#waiting)
+in `waits`. The [allowance](settings.md) and [freeze](../../spec/models.md#freeze)
+rules apply even when `waits` is absent. Look for reasons in `why`,
+details in `found` and local refusal history in `refused`.
+
+- For an agent answer, pass the full `item` to `forma give` and `forma answer`.
+- For a [developer decision](decisions.md), use `on` as the subject for `confirm:`,
+  `pick:`, `rule:`, `carry:`, `brief:` and `express:` (decision `accept`).
+  To carry a span, use the full item, such as `span:orders+payments`.
+  Omit the subject for `intake` and `allow`, including an allowance for
+  `unanswered:`.
+- `forma run` takes no item name. It runs eligible questions across the project.
+
+## Brief and restatement
+
+| Item | When it appears | Answer or decision |
 | --- | --- | --- |
-| `intake` | no intake yet; nothing else is listed before it but `change:` items | you: intake |
-| `passage:<address>` | a brief passage nothing covers (`uncovered`), or a cited address that is no citable passage (`unresolved`), as after a heading is renamed, or for a source without its four provenance fields | agent: restate |
-| `restate:<part or span>` | a page of the part or span fails a check of its references or placement, or the part's lifecycle model is flagged, but for a posed cell, which the choice's `pick:` owes | agent: restate |
-| `restate:parts` | the part list fails such a check | agent: restate |
-| `findings:<part or span>` | the lifecycle tool found what blocks confirming a unit there | agent: restate |
-| `confirm:<unit>` | a unit with no confirmation or decline in force (`unconfirmed`), or whose confirmation lapsed (`lapsed`) | you: confirm |
-| `pick:<part>/choices/<choice>` | a choice with no pick in force, or whose pick a ruling revoked | you: pick |
-| `journey:<part>` | a part a model covers with no confirmed should-happen journey | agent: restate |
-| `cover:<parts>` | parts no one model covers; while no TLC or Alloy model exists, one item naming every part, since the first model covers them all | agent: model |
-| `model:<model>` | a model owed a Model answer | agent: model |
-| `slot:<path>` | a slot not filled, or owed again; `<path>` from `models/`, without its extension, as `slot:<model>/parts/<part>/claims/<claim>/encoding`. A witness or fault the claim does not yet have, whose key the answer gives, is `slot:<model>/parts/<part>/claims/<claim>/witness` or `…/fault`; a further one may be answered at any time | agent: slot |
-| `express:<part or span>/claims/<claim>` | a claim no model covering it can express, with no acceptance of its risk in force | agent: model, or you: accept |
-| `run:<question>` | a question owed a run: no evidence, not current, larger limits, or a lost surprise | run |
-| `run:<surprise>/reduction` | a surprise with a reduction still to run | run |
-| `run:<surprise>/weaker-<key>` | a weaker form of an accepted explanation not yet run | run |
-| `unanswered:<question>` | current evidence that did not answer at the limits its engine has now; once you allow more, it is `run:` (`larger-limits`) | you: allow, or agent: model |
-| `explain:<surprise>` | an open surprise with no accepted explanation | agent: explain |
-| `rule:<waiting decision>` | open surprises waiting for your ruling, named by the smallest of their surprises' names | you: rule |
-| `repair:<decision>`, `repair:<ruling>/<model>` | a decline or ruling in force whose repair is not met, named by its decision's file name without `.md`; `/<model>` for each model a ruling sends a Repair to | agent: repair |
-| `brief:<ruling>/<model>` | a real finding's repair added a mechanism: does the brief state it? | you: brief |
-| `carry:<premise>` | a premise a claim rests on, not carried, or whose carry lapsed | you: carry |
-| `span:<part>+<part>` | two parts no claim or journey examines together | agent: restate or model, or you: carry |
-| `change:<path>` | a file that counts for nothing ([recover from it](../how-to/recover-from-a-change-item.md)) | an agent's answer for it, or anyone restoring or removing it |
+| `intake` | No intake is in force. | `intake` |
+| `passage:<address>` | A passage lacks [coverage](../../spec/design.md#coverage) (`uncovered`), a citation names no citable passage (`unresolved`), or both. A source without valid provenance needs omissions. | Restate |
+| `restate:parts` | The part list fails a [resolution or placement check](../../spec/design.md#at-read) (`unresolved`). | Restate |
+| `restate:<part or span>` | A page fails a resolution or placement check (`unresolved`), or the lifecycle engine flags the part (`flagged`). Broken citations go to `passage:` and posed cells to `pick:`. | Restate |
+| `findings:<part or span>` | A lifecycle finding blocks confirmation of a unit that remains unconfirmed. | Restate |
+| `confirm:<unit>` | The [unit](../../spec/design.md#units) has neither confirmation nor decline in force (`unconfirmed` or `lapsed`). | `confirm` or `decline` |
+| `pick:<part>/choices/<choice>` | No pick is in force (`unpicked`), or a ruling revoked the pick’s carry (`revoked`). A [revocation](../../spec/decisions.md#in-force) leaves the pick in force for cells and journeys. | `pick` |
+| `journey:<part>` | A model covers the part and no confirmed should-happen journey includes it. | Restate |
 
-Beside the account, marked as this machine's: `allow`, when this machine's
-allowance cannot pay for what is missing: no answers left (`answers`), no runs
-left (`runs`), or no time or memory for an engine a run needs (`engine`).
-Beneath each item, `forma missing` shows the reasons this machine keeps for
-answers to it that were refused.
+## Models, slots and premises
+
+| Item | When it appears | Answer or decision |
+| --- | --- | --- |
+| `cover:<parts>` | Until a TLC or Alloy model exists, one item names all listed parts, if any. After that, a part lacks [coverage](../../spec/models.md#owed) or no single model covers all parts of a claim or confirmed journey. | Model |
+| `model:<model>` | With all model files counted, a TLC or Alloy model fails a [check on reading](../../spec/models.md#parts-change) or a strike recorded when Forma accepted the TLC model no longer applies. | Model |
+| `slot:<path>` | A required slot on a usable model is empty (`unfilled`) or fails a [pin or validity check](../../spec/models.md#slot-currency) (`owed-again`). | Fill a slot |
+| `express:<part or span>/claims/<claim>` | At least one model covers the claim. All covering models, including lifecycle models, are usable and have filled encodings explaining why their engines cannot express it. No risk acceptance is in force. | Model on another engine or `accept` |
+| `carry:<premise>` | A claim depends on a premise with no carry that counts. The reason is `uncarried` or, after lapse or revocation, `lapsed`. A choice premise requires `pick:`. | `carry` |
+| `span:<part>+<part>` | Two parts [share a declared surface](../../spec/forms.md#surface) and have neither a span carry that counts nor the required joint evidence. | Restate, Model or `carry` |
+
+A [slot path](../../spec/models.md#slots) starts below `models/` and omits
+the extension, as in `slot:<model>/parts/<part>/claims/<claim>/encoding`.
+For a current property on a usable model, Forma lists `/witness` or
+`/fault` in place of `/encoding` while no slot of that kind is filled.
+For [additional witnesses or faults](../../spec/door.md#forma-give),
+use the same generic item even when unlisted. The same conditions on
+the model and property apply. The agent supplies an unused key for
+that kind, claim and model. A freeze can block the answer.
+
+For a span, `why` gives the first applicable reason.
+
+1. `no-entry` means no claim or journey involves both parts.
+2. `no-model` means no model covers both parts.
+3. `unexamined` means no such model has the [required current answers](../../spec/account.md#spans)
+   for a joint claim or journey. A claim needs its base answer. A journey
+   needs its path and, for a must-not journey, its refusal. A contrary
+   answer counts. `unanswered` leaves the gap open.
+
+## Runs, surprises and repairs
+
+`run:<question>` and `unanswered:<question>` apply only to ordinary
+[questions still asked](../../spec/evidence.md#questions) with no open
+surprise on that question.
+
+| Item | When it appears | Action |
+| --- | --- | --- |
+| `run:<question>` | No evidence counts (`none`), the evidence is stale (`not-current`), an engine limit exceeds its value in current `unanswered` evidence (`larger-limits`), or a current mismatch has neither a surprise file nor a ruling (`lost-surprise`). | `forma run` |
+| `unanswered:<question>` | Current evidence is `unanswered` and the engine has no larger limits. | `allow` or Model |
+| `run:<surprise>/reduction` | An open surprise has another reduction due. | `forma run` |
+| `run:<surprise>/weaker-<key>` | A weaker form in an open surprise’s accepted explanation has yet to run. | `forma run` |
+| `explain:<surprise>` | An open surprise has no accepted explanation. | Explain by an independent agent |
+| `rule:<decision>` | One or more open surprises form a [waiting decision](../../spec/decisions.md#rulings). All explanations and required reductions must be complete before you rule. Weaker forms can still be pending. | `rule` |
+| `repair:<decision>`, `repair:<decision>/<model>` | A [repair](../../spec/decisions.md#expects) required by a current decline or ruling remains outstanding. Model repairs include `/<model>` even for one model. | Repair |
+| `brief:<ruling>/<model>` | A real finding’s model repair is complete and the ruling still applies. The mechanism needs a first decision (`unstated`) or a fresh one (`lapsed`). | `brief` |
+
+To retry an `unanswered:` item, [increase the engine’s time limit](settings.md#unanswered-questions)
+or, for TLC or Alloy, its heap limit. Adding only `--runs` leaves the item
+in place. A concurrent timeout writes no evidence. A [reduction or weaker
+form](../../spec/evidence.md#runs-due) with recorded evidence is complete
+even when `unanswered`.
+
+For `repair:` and `brief:`, the decision name is its filename without `.md`.
+
+## Local allowance and changes
+
+`allow` appears when an agent can supply an item and no answers remain
+(`answers`), a chargeable run is due and no runs remain (`runs`), or a
+run needs an engine with a zero time or heap limit (`engine`). No item
+lists `allow` in `waits`.
+
+`change:<path>` identifies a [file that fails a check](../../spec/door.md#change)
+by its path from the project root. This includes missing files held by a
+freeze and receipts with invalid lines. Valid lines remain available.
+Check `found` and `supply` before [restoring the file or assigning an
+answer](../how-to/recover-from-a-change-item.md). An answer cannot replace
+a frozen file.

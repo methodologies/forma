@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerFolder, forma, hasToolchain, project, read, repo, sha256,
+  answerFolder, copyFixture, forma, hasToolchain, project, read, readFixture, repo, sha256,
   snapshot, tempFolder, tree, writeFiles,
 } from './helpers/forma.mjs';
 
@@ -30,7 +30,7 @@ const expectKeys = (object, keys) => {
   assert.deepEqual(Object.keys(object).sort(), [...keys].sort());
 };
 const readJSON = async (dir, path) => JSON.parse(await read(dir, path));
-const fixtureFiles = async (name) => snapshot(await project(`door/${name}`));
+const fixtureFiles = (name) => readFixture(`door/${name}`);
 
 // decisions.md §decision-file, §kinds:
 // hash the hand-written decision's bytes for its name;
@@ -363,8 +363,12 @@ describe('door.md §gives — packet contents', () => {
     for (const [path, bytes] of Object.entries({ ...await fixtureFiles('brief'), ...await fixtureFiles('restate'),
       'design/brief/new.md': '# New\n\nAnother requirement.\n' })) assert.equal(packet.files[path], bytes);
     const paths = Object.keys(packet.files);
-    assert.deepEqual(paths.filter((path) => path.startsWith('forma/')), ['forma/account.md', 'forma/design.md', 'forma/door.md', 'forma/forms.md', 'forma/lifecycle-tool.md', 'forma/presentation.md']);
-    for (const name of ['account', 'design', 'door']) assert.equal(packet.files[`forma/${name}.md`], await read(repo, `spec/${name}.md`));
+    const contracts = ['account', 'design', 'door', 'forms', 'lifecycle-tool', 'presentation'];
+    assert.deepEqual(paths.filter((path) => path.startsWith('forma/')), contracts.map((name) => `forma/${name}.md`));
+    for (const name of contracts) {
+      assert.equal(packet.files[`forma/${name}.md`], await read(repo, `spec/${name}.md`));
+    }
+    assert.deepEqual(await snapshot(`${packet.folder}/base`), await snapshot(`${repo}/base`));
     assert.ok(paths.every((path) => path !== 'receipt' && !path.endsWith('/receipt')
       && !path.includes('/decisions/') && !path.startsWith('work/') && !path.startsWith('runs/')));
     assert.ok(paths.every((path) => path === 'item.json' || path.startsWith('base/') || path.startsWith('forma/')
@@ -446,6 +450,7 @@ describe('door.md §answer-holds — answer folders', () => {
     assert.equal(await read(dir, path), page);
   });
   for (const path of [
+    'intent/intent.json', 'intent/behavior/tickets.md', '.forma/examinations/gate.json',
     'design/brief/overwrite.md', 'design/decisions/forged.md', 'design/receipt',
     'models/gate/facts.000000000000.json', 'item.json', 'work/spent.json', 'other.md',
   ]) {
@@ -461,7 +466,7 @@ describe('door.md §answer-holds — answer folders', () => {
   // Trace: door.md §answer-holds, §forma-answer refuses links and retains no answer file.
   test('door.md §answer-holds: a symbolic link in the answer is refused', async () => {
     const dir = await seeded();
-    const folder = await project('door/invalid-link');
+    const folder = await copyFixture('door/invalid-link', await answerFolder({}));
     const result = expectCountedRefusal(await send(dir, ITEM, folder), ITEM);
     assert.ok(result.reasons.some((reason) => reason.file === ROOT));
     assert.equal(await read(dir, ROOT), null);

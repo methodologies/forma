@@ -157,21 +157,22 @@ function journeyPlan(ctx, model, journey, schedule) {
   return { steps, lifecyclesOf, start };
 }
 
-/** The initial phase of a lifecycle, by entry name, as read. */
-const initialOf = (ctx, lifecycle) => (ctx.lifecycles.get(lifecycle) ?? ctx.restatement.things.get(lifecycle))?.initial.phase ?? null;
-
 /**
- * The phases a journey starts from (forms.md §journeys, engines.md §composition): each start row's, and each other entity of the
- * schedule in its lifecycle's initial phase, as `{ phasesRow, entity, phase }`.
+ * Starting conditions (forms.md §journeys, engines.md §composition). For a lifecycle entered by an action,
+ * a start row puts that entity in Over. An unlisted entity must still be absent, even in a journey with other rows.
  */
-function startPhases(ctx, plan, schedule, withStart) {
+function startPhases(ctx, plan, schedule) {
+  const initialOf = (lifecycle) => (ctx.lifecycles.get(lifecycle) ?? ctx.restatement.things.get(lifecycle))?.initial;
   const listed = new Set(plan.start.map((row) => `${row.lifecycle}\0${row.entity}`));
-  const phases = withStart ? plan.start.filter((row) => row.phasesRow).map((row) => ({ phasesRow: row.phasesRow, entity: row.entity, phase: row.phase })) : [];
+  const phases = plan.start.filter((row) => row.phasesRow).map(({ lifecycle, phasesRow, entity, phase }) => ({
+    phasesRow, entity, phase, presence: initialOf(lifecycle)?.enteredBy ? 'present' : null,
+  }));
   for (const entity of Object.keys(schedule.entities)) {
     for (const lifecycle of plan.lifecyclesOf.get(entity) ?? []) {
       if (listed.has(`${lifecycle}\0${entity}`)) continue;
       const [part, , key] = lifecycle.split('/');
-      phases.push({ phasesRow: `${part}/${key}`, entity, phase: initialOf(ctx, lifecycle) });
+      const initial = initialOf(lifecycle);
+      phases.push({ phasesRow: `${part}/${key}`, entity, phase: initial?.phase ?? null, presence: initial?.enteredBy ? 'absent' : null });
     }
   }
   return phases;
@@ -293,13 +294,16 @@ async function composeTlc(ctx, state, question) {
   const withStart = Boolean(journey.start?.length);
   const phaseRow = (name) => model.phases.find((p) => p.lifecycle === name);
   const valueOf = (entity) => schedule.entities[entity];
-  const inPhase = ({ phasesRow, entity, phase }) => {
+  const inPhase = ({ phasesRow, entity, phase, presence }) => {
     const row = phaseRow(phasesRow);
     const value = valueOf(entity);
     if (!row || value === undefined || phase === null) return null;
-    return `(\\A ${row.over.name} \\in {${value}} : (${row.expression}) = "${phase}")`;
+    if (presence === 'absent') return `((${value}) \\notin (${row.over.domain}))`;
+    const check = `(\\A ${row.over.name} \\in {${value}} : (${row.expression}) = "${phase}")`;
+    // The projection may be a partial function, defined only for entities in Over.
+    return presence === 'present' ? `(IF (${value}) \\in (${row.over.domain}) THEN ${check} ELSE FALSE)` : check;
   };
-  const phases = startPhases(ctx, plan, schedule, withStart).map(inPhase);
+  const phases = startPhases(ctx, plan, schedule).map(inPhase);
   if (phases.includes(null)) return { cannot: "a lifecycle of the journey has no row in the model's Phases table, or the schedule gives no value for one of its entities" };
   const caseOf = (step) => {
     if (step.case === null || step.alone) return null;
@@ -489,18 +493,21 @@ async function composeAlloy(ctx, state, question) {
   const cases = plan.steps.map(caseOf);
   if (cases.includes(undefined)) return { cannot: "a step's case moves an entity whose lifecycle has no row in the model's Phases table, or whose value the schedule does not give" };
   const withStart = Boolean(journey.start?.length);
-  const phases = withStart ? startPhases(ctx, plan, schedule, true).map(({ phasesRow, entity, phase }) => {
+  const phases = startPhases(ctx, plan, schedule).map(({ phasesRow, entity, phase, presence }) => {
     const row = phaseRow(phasesRow);
     const value = valueOf(entity);
-    return row && value !== undefined && phase !== null ? `(all ${row.over.name}: ${value} | ${inAlloyPhase(row.expression, phase)})` : null;
-  }) : [];
+    if (!row || value === undefined || phase === null) return null;
+    if (presence === 'absent') return `(no (${value} & (${row.over.domain})))`;
+    const check = `(all ${row.over.name}: ${value} | ${inAlloyPhase(row.expression, phase)})`;
+    return presence === 'present' ? `(${value} in (${row.over.domain}) and ${check})` : check;
+  });
   if (phases.includes(null)) return { cannot: "a lifecycle of the journey's start has no row in the model's Phases table, or the schedule gives no value for one of its entities" };
   const steps = plan.steps.map((s, at) => ({ n: s.step, action: s.action, call: applied(s.row.operator, s.row.parameters.map((_, k) => `FormaArg${s.step}x${k + 1}`)), case: cases[at], alone: s.alone, parameters: s.row.parameters.map((p) => p.name), args: s.args }));
   const values = entityNames.map((_, at) => `FormaEntity${at + 1}`);
   const definitionsOf = (keep) => definitions.filter(keep).map((line) => line.text);
   const start = [
     ...definitionsOf((line) => line.name.startsWith('FormaEntity')), ...oneEach, ...definitionsOf((line) => line.name === 'FormaStart'),
-    ...(withStart ? [`pred FormaStartPhases { ${phases.join(' and ') || 'some univ'} }`] : []),
+    ...(withStart || phases.length ? [`pred FormaStartPhases { ${phases.join(' and ') || 'some univ'} }`] : []),
   ];
   const entities = Object.entries(schedule.entities);
   if (question.kind === 'start') return done(start, `run { ${askedOf('eventually (FormaStart and FormaStartPhases)')} }`, { values, asks: 'run', entities });
@@ -515,7 +522,10 @@ async function composeAlloy(ctx, state, question) {
     }
     if (end !== null) body.push(end);
     const sequence = [...steps.slice(0, upTo).map((s) => `FormaStep${s.n}`), ...(end !== null ? ['End'] : [])].join(' ; ');
-    const journeyed = withStart ? `eventually (FormaStart and FormaStartPhases${sequence ? ` and (${sequence})` : ''})` : sequence ? `(${sequence})` : '';
+    // The empty prefix of a first-step refusal still needs a valid first state.
+    const journeyed = withStart
+      ? `eventually (FormaStart and FormaStartPhases${sequence ? ` and (${sequence})` : ''})`
+      : [phases.length ? 'FormaStartPhases' : '', sequence ? `(${sequence})` : ''].filter(Boolean).join(' and ');
     const q = journeyed ? askedOf(journeyed) : oneEach.length ? 'FormaEntities' : '';
     return { body, command: `run {${q ? ` ${q} ` : ''}}` };
   };

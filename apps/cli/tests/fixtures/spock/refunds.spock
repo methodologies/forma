@@ -1,0 +1,48 @@
+const MAX_REFUNDS: Nat;
+
+struct State {
+    refunds: Nat,
+}
+
+impl State {
+    action init() -> State {
+        State { refunds: 0 }
+    }
+
+    action refund(self) -> State {
+        require self.refunds < MAX_REFUNDS;
+        State { refunds: self.refunds + 1 }
+    }
+
+    fn paid_back(self) -> Bool {
+        self.refunds == 1
+    }
+
+    fn can_refund() -> Temporal {
+        possibly(State::paid_back)
+    }
+
+    fn at_most_once(self) -> Bool {
+        self.refunds <= 1
+    }
+}
+
+model once {
+    const MAX_REFUNDS = 1;
+    init = State::init;
+    next = State::refund;
+    invariants = [State::at_most_once];
+    inductive = [State::at_most_once];
+    deadlock = false;
+}
+
+model retry {
+    ..once;
+    const MAX_REFUNDS = 2;
+    expect = invariant(State::at_most_once);
+}
+
+model reachable {
+    ..once;
+    properties = [State::can_refund];
+}

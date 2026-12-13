@@ -671,6 +671,7 @@ function ruleShowing(a, ons) {
   const surprisesTable = {
     surprises: surprises.map((x) => ({ surprise: x.name, question: x.question, basis: basisDigestOf(x), parts: partsServed(a, x).join(', '), expected: expectedText(x.value.expected), found: foundText(x.value.found) })),
     entries: surprises.flatMap((x) => (x.value.basis.entries ?? []).map((e) => ({ surprise: x.name, entry: e.entry, pin: e.pin }))),
+    files: surprises.flatMap((x) => x.value.basis.files.filter((f) => f.path).map(({ path, sha256 }) => ({ surprise: x.name, path, sha256 }))),
   };
   const pin = sha256(`${shown}\n`);
   const record = { on: names.join(', '), pin, shown, surprises: surprisesTable, kept, subject: surprises[0], ruled: surprises };

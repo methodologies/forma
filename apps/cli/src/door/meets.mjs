@@ -8,7 +8,7 @@ import { posix } from 'node:path';
 import { checkRestate } from '../design/restate.mjs';
 import { removedSlotEvidence } from '../evidence/run.mjs';
 import { isOfferedJourney } from '../record/decisions.mjs';
-import { sha256, sortedBy } from '../record/json.mjs';
+import { basisDigest, sha256, sortedBy } from '../record/json.mjs';
 import { isProperty, parseSlot } from '../record/models.mjs';
 import { assemble, checkRestatement, coverage, parsePage, readBlocks, readFields, Reasons, spansOf, thingParts } from '../record/pages.mjs';
 import { pins } from '../record/pins.mjs';
@@ -16,7 +16,7 @@ import { mechanismsSorted } from '../record/receipts.mjs';
 import { designPath, isLifecycleModel, modelsPath } from '../record/tree.mjs';
 import { reason } from './common.mjs';
 import { changes, checkModelAnswer, checkSlotAnswer, freezeReasons } from './model-answers.mjs';
-import { questionPlace, ruledRows } from './repair.mjs';
+import { encodingOf, propertyRepairs, questionPlace, ruledClaims, ruledRows } from './repair.mjs';
 
 const textOf = (bytes) => Buffer.from(bytes).toString('utf8');
 
@@ -69,39 +69,31 @@ function restatementAfter(project, writes, removes = []) {
   return restatement;
 }
 
-/** The claims a ruling's surprises are on, each with the pin the ruled surprise read for it (decisions.md §rulings `## Surprises`). */
-function ruledClaims(project, decision) {
-  const out = new Map();
-  for (const row of ruledRows(decision)) {
-    const place = questionPlace(row.question);
-    if (place.where.thing?.kind !== 'claims') continue;
-    const read = decision.surprises.entries.find((e) => e.surprise === row.surprise && e.entry === place.entry)?.pin ?? project.restatement.pins.entries.get(place.entry)?.pin ?? null;
-    if (!out.has(place.entry)) out.set(place.entry, { entry: place.entry, pin: read, models: new Set() });
-    out.get(place.entry).models.add(place.model);
-  }
-  return [...out.values()];
+/** A later ruling may supersede only some of this ruling's surprises (decisions.md §in-force, §expects). */
+function governedRows(project, decision) {
+  return ruledRows(decision).filter(({ surprise }) => project.force.rulings.get(surprise)?.name === decision.name);
 }
 
-/** The models a ruling's surprises ran on (decisions.md §rulings `## Surprises`). */
-const ranOn = (decision) => new Set(ruledRows(decision).map((row) => questionPlace(row.question).model));
-
-/**
- * The files a ruling's surprises' questions read (models.md §model-repair): their bases' files, from each question's evidence and
- * each surprise file still there; with `model`, only of the surprises that ran on it.
- */
-function filesRead(project, decision, model = null) {
+/** A later run under the same question name cannot change the inputs of a ruling (models.md §model-repair). */
+function filesRead(project, decision, rows) {
   const paths = new Set();
-  for (const row of ruledRows(decision)) {
-    if (model !== null && questionPlace(row.question).model !== model) continue;
-    const evidence = project.files.get(`models/${row.question}.json`);
-    for (const f of evidence?.value?.basis?.files ?? []) if (f.path) paths.add(f.path);
-    for (const f of project.surprises.get(row.surprise)?.value?.basis?.files ?? []) if (f.path) paths.add(f.path);
+  for (const row of rows) {
+    if (decision.surprises.files) {
+      for (const f of decision.surprises.files) if (f.surprise === row.surprise) paths.add(f.path);
+      continue;
+    }
+    // For a ruling without a file table, only the exact recorded basis can supply the paths.
+    for (const result of [project.files.get(`models/${row.question}.json`), project.surprises.get(row.surprise)]) {
+      const basis = result?.value?.basis;
+      if (!basis || basisDigest(basis) !== row.basis) continue;
+      for (const f of basis.files) if (f.path) paths.add(f.path);
+    }
   }
   return paths;
 }
 
 /** The parts and spans a ruling's `## Surprises` records (decisions.md §rulings). */
-const recordedParts = (decision) => [...new Set(ruledRows(decision).flatMap((r) => String(r.parts ?? '').split(',').map((p) => p.trim()).filter(Boolean)))];
+const recordedParts = (project, decision) => [...new Set(governedRows(project, decision).flatMap((r) => String(r.parts ?? '').split(',').map((p) => p.trim()).filter(Boolean)))];
 
 /** A file's bytes changed by an answer: written with other bytes than it has, new, or removed. */
 const changed = (project, writes, removes) => {
@@ -111,11 +103,12 @@ const changed = (project, writes, removes) => {
 };
 
 const folderOf = (path) => path.slice(0, path.lastIndexOf('/'));
+const filled = (slot) => Boolean(slot?.counts && slot.entry);
 
 /**
  * A Repair on a model's `removed.md` read (models.md §model-repair, Removals): `{ removes, reasons }`, `removes` the slot files it
- * names. One slot file a line, by its path from the project folder, each once, each a filled slot of the model (its
- * file has a receipt line that matches it, models.md §slot-currency) of a claim, journey or world row that a slot the answer holds serves,
+ * names. One slot file a line, by its path from the project folder, each once, each a filled slot of the model
+ * (models.md §slot-currency) of a claim, journey or world row that a slot the answer holds serves,
  * and none a file the answer holds. An empty removed.md removes nothing (door.md §answer-holds).
  */
 function removedSlots(project, route, bytes, held) {
@@ -135,45 +128,62 @@ function removedSlots(project, route, bytes, held) {
     if (seen.has(line)) return fail('it is named twice, and removed.md names each slot once');
     seen.add(line);
     if (held.has(line)) return fail('the answer holds this file, and removed.md names none it holds');
-    if (!project.slots.get(line)?.entry) return fail('no filled slot is at this path: a slot is filled when its file has a receipt line that matches it');
+    if (!filled(project.slots.get(line))) return fail('Only a filled slot can be removed. Its file must count and match a receipt line.');
     if (!served.has(folderOf(line))) return fail('no slot the answer holds serves the claim, journey or world row this slot serves, and a Repair removes slots only of what a slot it holds serves');
     removes.push(line);
   });
   return { removes, reasons };
 }
 
-/**
- * What removals leave of each claim whose slot they take (models.md §model-repair): reasons when one would lose its last encoding
- * on the model, or, while its encoding there after the answer is a property, its last witness or fault. `state` is the
- * model as the answer leaves it, `writes` the files the answer writes, `others` what else it removes.
- */
-function lastSlotReasons(project, route, state, named, writes, others) {
+/** Check encodings before the controls that depend on them, without changing the project (door.md §repair-answer). */
+async function checkRepairSlots(account, slots, state, restatement) {
+  const after = new Map(account.project.slots);
+  const projected = { ...account, project: { ...account.project, slots: after } };
+  const writes = [];
+  const removes = [];
+  const refused = [];
+  const encodings = new Set();
+  const order = ([path]) => modelsPath(path).slot === 'encoding' ? 0 : 1;
+  for (const [path, bytes] of sortedBy(slots, order)) {
+    const where = modelsPath(path);
+    if (where.slot === 'encoding') {
+      const folder = folderOf(path);
+      if (encodings.has(folder)) refused.push(reason('models.md §slots', path, `${where.holder.key}/claims/${where.thing.key}`, null, 'Supply one encoding per claim on this model.'));
+      encodings.add(folder);
+    }
+    const result = await checkSlotAnswer(projected, path, bytes, { repair: true, state, restatement });
+    if (result.refused) {
+      refused.push(...result.refused);
+      continue;
+    }
+    writes.push(...result.writes);
+    removes.push(...result.removes);
+    for (const old of result.removes) after.delete(old);
+    // A checked slot will be filled on acceptance. Use its pending receipt fields only in this projection.
+    const { form } = parseSlot(where.slot, where.extension, textOf(bytes), state.engine, path);
+    after.set(path, { ...where, path, kind: where.slot, form, counts: true, entry: result.writes[0].fields });
+  }
+  return { after, writes, removes, refused };
+}
+
+/** Check all the slots each claim affected by removed.md must retain (models.md §model-repair). */
+function remainingSlotReasons(slots, model, named) {
   const check = 'models.md §model-repair';
   const out = [];
-  const gone = new Set([...named, ...others]);
   const claims = new Map();
   for (const path of named) {
     const where = modelsPath(path);
     if (where.thing?.kind !== 'claims') continue;
-    if (!claims.has(folderOf(path))) claims.set(folderOf(path), { entry: `${where.holder.key}/claims/${where.thing.key}`, kinds: new Set() });
-    claims.get(folderOf(path)).kinds.add(where.slot);
+    claims.set(folderOf(path), { entry: `${where.holder.key}/claims/${where.thing.key}`, left: [] });
   }
-  const engine = state?.engine ?? (route.lifecycle ? 'lifecycle' : null);
-  for (const [folder, { entry, kinds }] of claims) {
-    // The claim's slots after the answer: those filled now that it leaves, and those it writes.
-    const after = new Map();
-    for (const slot of project.slots.values()) if (folderOf(slot.path) === folder && slot.entry && !gone.has(slot.path)) after.set(slot.path, { kind: slot.kind, form: slot.form });
-    for (const w of writes) {
-      const where = modelsPath(w.path);
-      if (where.kind !== 'slot' || folderOf(w.path) !== folder) continue;
-      const form = where.slot === 'encoding' && engine ? parseSlot('encoding', where.extension, textOf(w.bytes), engine, w.path).form : null;
-      after.set(w.path, { kind: where.slot, form });
-    }
-    const left = (kind) => [...after.values()].filter((s) => s.kind === kind);
-    const property = left('encoding').some((s) => isProperty(s.form));
-    if (kinds.has('encoding') && !left('encoding').length) out.push(reason(check, 'removed.md', entry, null, `the answer would leave the claim ${entry} with no encoding on ${route.model}, and a Repair removes no claim's last encoding there`));
+  if (!claims.size) return out;
+  for (const [path, slot] of slots) if (filled(slot)) claims.get(folderOf(path))?.left.push(slot);
+  for (const { entry, left } of claims.values()) {
+    const encodings = left.filter((s) => s.kind === 'encoding');
+    if (!encodings.length) out.push(reason(check, 'removed.md', entry, null, `The Repair must leave an encoding for ${entry} on ${model}.`));
+    if (!encodings.some((s) => isProperty(s.form))) continue;
     for (const kind of ['witness', 'fault']) {
-      if (kinds.has(kind) && property && !left(kind).length) out.push(reason(check, 'removed.md', entry, null, `the answer would leave the claim ${entry} with no ${kind} on ${route.model} while its encoding there is a property, and a Repair removes no claim's last ${kind} there: it holds a new one beside the one it retires`));
+      if (!left.some((s) => s.kind === kind)) out.push(reason(check, 'removed.md', entry, null, `The encoding of ${entry} on ${model} is a property. Keep or supply at least one ${kind} for it.`));
     }
   }
   return out;
@@ -195,6 +205,7 @@ export async function checkRepair(account, { route, repair, files, item }) {
   let moves = [];
   let designAfter = null;
   let after = null;
+  let slotsAfter = null;
   if (route.kind === 'restate') {
     // The restatement: checked and applied as a Restate answer (design.md §repairs-redirects), repair.md let through.
     const result = checkRestate(project, design, files, { repair: true });
@@ -223,7 +234,14 @@ export async function checkRepair(account, { route, repair, files, item }) {
       }
     }
     if (pages.size) {
-      // A lifecycle model's pages: its part's confirmed lifecycles, each checked as a Restate answer's (models.md §model-repair).
+      // Check confirmation before the edit, which may change the lifecycle's pin (models.md §model-repair).
+      for (const path of pages.keys()) {
+        const { holder, thing } = designPath(path);
+        const entry = `${holder.key}/lifecycles/${thing.key}`;
+        if (!design.lifecycles.get(entry)?.confirmed) {
+          refused.push(reason('models.md §model-repair', path, entry, null, `The lifecycle ${entry} has no confirmation in force. Omit its page from the Repair of ${route.model}.`));
+        }
+      }
       const result = checkRestate(project, design, pages);
       if (result.refused) refused.push(...result.refused);
       else {
@@ -235,15 +253,11 @@ export async function checkRepair(account, { route, repair, files, item }) {
       }
     }
     if (route.lifecycle && !state) state = { key: route.model, engine: 'lifecycle', exists: true, usable: true, model: { key: route.model, engine: 'lifecycle', parts: route.parts }, files: {} };
-    for (const [path, bytes] of slots) {
-      // Each slot as a Fill-a-slot answer's, against the model files as the answer leaves them; it need only exist by door.md §forma-answer.
-      const result = await checkSlotAnswer(account, path, bytes, { repair: true, state, restatement: after });
-      if (result.refused) refused.push(...result.refused);
-      else {
-        writes.push(...result.writes);
-        removes.push(...result.removes);
-      }
-    }
+    const checked = await checkRepairSlots(account, slots, state, after);
+    slotsAfter = checked.after;
+    refused.push(...checked.refused);
+    writes.push(...checked.writes);
+    removes.push(...checked.removes);
     // At least one file of the model besides removed.md (door.md §repair-answer's table: "and at least one").
     if (!modelFiles.size && !pages.size && !slots.length) refused.push(reason('door.md §repair-answer', null, null, null, route.lifecycle ? `a Repair of the lifecycle model ${route.model} holds at least one of its slots or its part's confirmed lifecycle pages, and removed.md alone removes only beside a slot it holds` : `a Repair of the model ${route.model} holds at least one of its model files or slots, and removed.md alone removes only beside a slot it holds`));
     // Removals (models.md §model-repair): removed.md names slots of the model the answer removes, with their questions' evidence.
@@ -253,7 +267,10 @@ export async function checkRepair(account, { route, repair, files, item }) {
       refused.push(...named.reasons);
       if (!named.reasons.length && named.removes.length) {
         refused.push(...freezeReasons(project, named.removes, 'removes'));
-        if (!refused.length) refused.push(...lastSlotReasons(project, route, state, named.removes, writes, removes));
+        if (!refused.length) {
+          for (const path of [...removes, ...named.removes]) slotsAfter.delete(path);
+          refused.push(...remainingSlotReasons(slotsAfter, route.model, named.removes));
+        }
         // Each slot named goes with its receipt line, and the evidence of each question it served (evidence.md §removed
         // item 3); an encoding the answer replaces is among its removals already.
         for (const path of [...named.removes, ...removedSlotEvidence(project, named.removes)]) if (!removes.includes(path)) removes.push(path);
@@ -262,13 +279,13 @@ export async function checkRepair(account, { route, repair, files, item }) {
   }
   if (refused.length) return { refused };
   if (!changes(project, writes, removes)) return { refused: [reason('door.md §repair-answer', null, null, null, 'the answer changes no file: each file it holds has the bytes it has now, and it removes nothing, so it repairs nothing')] };
-  refused.push(...expected(account, repair, route, { writes, removes, mechanism, designAfter, after, files }));
+  refused.push(...expected(account, repair, route, { writes, removes, mechanism, designAfter, after, slotsAfter }));
   if (refused.length) return { refused };
   return { writes, removes, moves, mechanism, decision: repair.decision.name, designAfter, after };
 }
 
 /** What the decision expects of a Repair answer (decisions.md §expects), with the verdict's rules on a model (models.md §model-repair): reasons when it fails. */
-function expected(account, repair, route, { writes, removes, mechanism, designAfter, after }) {
+function expected(account, repair, route, { writes, removes, mechanism, designAfter, after, slotsAfter }) {
   const { project } = account;
   const decision = repair.decision;
   const check15 = 'decisions.md §expects';
@@ -291,13 +308,12 @@ function expected(account, repair, route, { writes, removes, mechanism, designAf
   const verdict = repair.verdict;
   if (route.kind === 'restate') {
     if (verdict === 'property wrong') {
-      for (const claim of ruledClaims(project, decision)) {
-        const now = after?.pins.entries.get(claim.entry)?.pin ?? null;
-        if (now !== null && now === claim.pin) out.push(reason(check15, null, claim.entry, 'Sentence', `the ruling ${decision.name} found the property wrong, so it expects the claim ${claim.entry} restated, and the answer leaves it at the pin the ruled surprise read`));
-      }
+      const pending = propertyRepairs(project, decision, governedRows(project, decision), after);
+      const unchanged = new Set([...pending.values()].flat().map((c) => c.entry));
+      for (const entry of unchanged) out.push(reason(check15, null, entry, 'Sentence', `the ruling ${decision.name} found the property wrong, so it expects the claim ${entry} restated, and the answer leaves it at the pin the ruled surprise read`));
     }
     if (verdict === 'abstraction too coarse') {
-      const parts = recordedParts(decision);
+      const parts = recordedParts(project, decision);
       const over = [...touched].some((path) => {
         const where = designPath(path);
         return where.holder && parts.includes(where.holder.key);
@@ -310,18 +326,22 @@ function expected(account, repair, route, { writes, removes, mechanism, designAf
   // A Repair on a model: the verdict's rules (models.md §model-repair). On a model a ruled surprise ran on, it changes a file that
   // surprise's question read; a real finding aimed at another model is held to the rules after that one alone.
   const check9 = 'models.md §model-repair';
-  if (ranOn(decision).has(route.model)) {
-    const read = filesRead(project, decision, route.model);
-    if (![...touched].some((path) => read.has(path))) out.push(reason(check9, null, null, null, `the answer changes no file the questions of the ruled surprises on ${route.model} read (${[...read].sort().join(', ') || 'none is known'}), so no question is asked again: a repair that changes nothing a surprise rested on repairs nothing`));
+  const rows = governedRows(project, decision);
+  const affected = verdict === 'property wrong'
+    ? propertyRepairs(project, decision, rows).get(route.model) ?? []
+    : ruledClaims(decision, rows);
+  const claims = affected.filter((c) => c.model === route.model);
+  const inputs = verdict === 'property wrong'
+    ? claims.map((c) => c.row)
+    : rows.filter((row) => questionPlace(row.question).model === route.model);
+  if (inputs.length) {
+    const read = filesRead(project, decision, inputs);
+    if (![...touched].some((path) => read.has(path))) {
+      const paths = read.size ? sortedBy([...read]).join(', ') : 'no inputs recorded or recoverable from a matching basis';
+      out.push(reason(check9, null, null, null, `the answer changes no file the questions of the ruled surprises on ${route.model} read (${paths})`));
+    }
   }
-  const ruled = ruledClaims(project, decision);
-  const claims = ruled.filter((c) => c.models.has(route.model));
-  const encodings = new Set(claims.flatMap((c) => {
-    const [holder, , key] = c.entry.split('/');
-    const span = project.restatement.spans.has(holder) && !project.restatement.parts.has(holder);
-    return ['tla', 'als', 'md'].map((ext) => `models/${route.model}/${span ? 'spans' : 'parts'}/${holder}/claims/${key}/encoding.${ext}`);
-  }));
-  const encodingChanged = [...touched].some((path) => encodings.has(path));
+  const encodingChanged = [...touched].some((path) => claims.some((c) => encodingOf(c, path)));
   const own = [...touched].filter((path) => {
     const where = modelsPath(path);
     if (where.model === route.model && (where.kind === 'model-md' || where.kind === 'engine')) return true;
@@ -330,17 +350,18 @@ function expected(account, repair, route, { writes, removes, mechanism, designAf
   });
   if (verdict === 'model wrong' && encodingChanged) out.push(reason(check9, null, null, null, 'the ruling found the model wrong, so the answer repairs the model and leaves the property untouched: it changes no encoding of a claim the ruled surprises are on'));
   if (verdict === 'property wrong') {
-    if (!encodingChanged) out.push(reason(check9, null, null, null, `the ruling found the property wrong, so the answer on ${route.model} changes the encoding of a claim the ruled surprises are on (${claims.map((c) => c.entry).join(', ') || 'none'})`));
+    if (!encodingChanged) out.push(reason(check9, null, null, null, `Change the encoding of a ruled claim still at its recorded pin on ${route.model} (${[...new Set(claims.map((c) => c.entry))].join(', ') || 'none'}).`));
     if (own.length) out.push(reason(check9, own[0], null, null, `the ruling found the property wrong, so the answer changes none of the model's own files, and it changes ${own.join(', ')}`));
   }
-  if (verdict === 'real finding' && ruled.length) {
-    // For a claim a ruled surprise is on, whichever model the surprise ran on: the fault is on the model repaired.
-    const faults = writes.filter((w) => modelsPath(w.path).slot === 'fault' && ruled.some((c) => w.path.includes(`/claims/${c.entry.split('/')[2]}/`)));
-    const planted = faults.some((w) => {
-      const m = /\|\s*Mechanism\s*\|\s*([^|\n]*?)\s*\|/i.exec(textOf(w.bytes));
-      return m && m[1] === mechanism;
+  if (verdict === 'real finding' && affected.length) {
+    // The finding can target another model. The claim keeps its full entry name there.
+    const entries = new Set(affected.map((c) => c.entry));
+    const planted = writes.some(({ path }) => {
+      const slot = slotsAfter.get(path);
+      return slot?.kind === 'fault' && slot.model === route.model && slot.form.mechanism === mechanism
+        && entries.has(`${slot.holder.key}/claims/${slot.thing.key}`);
     });
-    if (!planted) out.push(reason(check9, 'repair.md', null, 'Mechanism', `a real finding on a model enters its mechanism as an expectation with its planted defect: the answer holds, for a claim the ruled surprises are on, a fault whose Mechanism is "${mechanism ?? ''}", the mechanism repair.md names`));
+    if (!planted) out.push(reason(check9, 'repair.md', null, 'Mechanism', `Supply a fault on ${route.model} for an affected claim (${[...entries].join(', ')}). Its Mechanism must match "${mechanism}" in repair.md.`));
   }
   if (verdict === 'model wrong' || verdict === 'real finding') if (!mechanism) out.push(reason(check15, 'repair.md', null, 'Mechanism', 'the ruling expects a Repair answer naming the mechanism it adds'));
   return out;
@@ -428,18 +449,15 @@ export function repairMarks(account, plan, { kind, repair }) {
       }
     }
     if (decision.kind === 'rule' && decision.rows?.Verdict === 'property wrong') {
-      for (const claim of ruledClaims(project, decision)) {
+      const pending = propertyRepairs(project, decision, governedRows(project, decision));
+      for (const claim of [...pending.values()].flat()) {
         const page = project.restatement.entries.get(claim.entry)?.page;
-        if (after && page && touched.has(page) && (after.pins.entries.get(claim.entry)?.pin ?? null) !== claim.pin) metBy.push(page);
-        const [holder, , key] = claim.entry.split('/');
-        for (const path of touched) {
-          const where = modelsPath(path);
-          if (where.slot === 'encoding' && claim.models.has(where.model) && where.holder.key === holder && where.thing.key === key) metBy.push(path);
-        }
+        if (after && page && touched.has(page) && after.pins.entries.get(claim.entry)?.pin !== claim.pin) metBy.push(page);
+        for (const path of touched) if (encodingOf(claim, path)) metBy.push(path);
       }
     }
     if (decision.kind === 'rule' && decision.rows?.Verdict === 'abstraction too coarse') {
-      const parts = recordedParts(decision);
+      const parts = recordedParts(project, decision);
       const gone = parts.filter((p) => removedWhole.has(`design/parts/${p}`) || removedWhole.has(`design/spans/${p}`));
       if (gone.length && gone.length === parts.filter((p) => project.restatement.parts.has(p) || project.restatement.spans.has(p)).length) recordRemoval(name);
     }

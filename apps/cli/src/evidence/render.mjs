@@ -9,6 +9,20 @@ import { lifecyclePicture, pictureBasis } from '../design/lifecycle-tool.mjs';
 import { createHash } from 'node:crypto';
 import { MENU_NAMES } from '../record/models.mjs';
 
+/**
+ * The steps after the initial state, including a transition back around a loop (presentation.md §rendering).
+ * Alloy reports every row that matches. A step takes its misbehaviours only if no action matches that step.
+ */
+export function traceSteps(trace) {
+  const step = (at, { rows = [] }) => ({
+    at, rows,
+    misbehaviours: rows.some((row) => row.action) ? [] : rows.filter((row) => row.misbehaviour).map((row) => row.misbehaviour),
+  });
+  const steps = (trace?.states ?? []).slice(1).map((state, i) => step(i + 1, state));
+  if (trace?.loop && typeof trace.loop === 'object') steps.push(step('loop', trace.loop));
+  return steps;
+}
+
 /** The kind of search of an engine (evidence.md §search), derived from the engine the basis names. */
 export const searchOf = (engine) => (engine === 'tlc' ? "TLC's bounded exhaustive model checking, within its constants" : engine === 'alloy' ? "Alloy's scoped search" : "the lifecycle engine's bounded exhaustive search, at phase level");
 
@@ -89,8 +103,8 @@ function refusedStep(value) {
 /**
  * A trace's steps in the developer's terms (presentation.md §rendering): the first state with every entity's phase, each later
  * one with the row or rows that took its step and the entities whose phase changed, or that none did; the step by
- * which it loops back; for a refusal on TLC, whose trace ends where the refused step is enabled, that step after the
- * last state; and why it shows no phases or bindings when it was kept without them. `fault`, for a fault's trace,
+ * which it loops back; for a TLC refusal that found the step enabled, that step after the last state; and why
+ * it shows no phases or bindings when it was kept without them. `fault`, for a fault's trace,
  * `{ action, mechanism }`.
  */
 function traceLines(value, { fault = null } = {}) {
@@ -114,9 +128,9 @@ function traceLines(value, { fault = null } = {}) {
     }
     lines.push(`${at}. ${step}${phases}`);
   });
-  // A refusal is rendered through its refused step (presentation.md §rendering): on TLC the trace ends in the state where that step is enabled,
-  // so it follows the last state; on Alloy, whose run takes it, the trace shows it as it shows every step.
-  if (value.kind === 'refusal' && value.basis?.engine?.name === 'tlc') {
+  // TLC stops before the enabled step. A type failure can end the search without finding it.
+  // Alloy includes the step in the trace itself (presentation.md §rendering).
+  if (value.kind === 'refusal' && value.found.outcome === 'enabled' && value.basis?.engine?.name === 'tlc') {
     const n = value.expected?.step;
     const refused = refusedStep(value);
     const text = refused ? `${refused.sentence}${refused.case && refused.case !== '-' ? `, as ${refused.case}` : ''}${refused.arguments && refused.arguments !== '-' ? ` (${refused.arguments})` : ''}` : `step ${n} of the journey`;

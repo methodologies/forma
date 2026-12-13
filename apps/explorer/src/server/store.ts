@@ -6,7 +6,7 @@ import { rmSync } from 'node:fs';
 import type { Snapshot, Standing } from '../domain/reading.ts';
 
 export const APPLICATION_ID = 0x46585052; // "FXPR"
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 3;
 const KEPT = 2;
 
 const SCHEMA = `

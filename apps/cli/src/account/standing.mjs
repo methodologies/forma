@@ -94,6 +94,7 @@ function carryStateOf(design, name) {
  * - `carries`: Map by premise name of its carry state after the fixpoint: `{ carried, counted, by, basis, revokedBy,
  *   lapsed }`, `counted` whether the carry counts (a carry with a basis counts only while its basis claim is
  *   established without it).
+ * - `lapsedCarries`: the names of carry decisions whose basis is not established without them.
  * - `premisesOf(claim, model)`: the premises a claim rests on there.
  */
 export function standingOf({ project, design, evidence, mechanismsOf = () => [] }) {
@@ -274,7 +275,12 @@ export function standingOf({ project, design, evidence, mechanismsOf = () => [] 
     if (!add.length) break;
     for (const s of add) s.counted = true;
   }
-  for (const s of carries.values()) if (s.carried && !s.counted) s.lapsed = true;
+  // A decision follows the pin even when the premise has another name than its On (decisions.md §in-force).
+  const lapsedCarries = new Set();
+  for (const s of carries.values()) if (s.carried && !s.counted) {
+    s.lapsed = true;
+    lapsedCarries.add(s.by.name);
+  }
 
   // Each claim's standing and label.
   const out = new Map();
@@ -299,13 +305,13 @@ export function standingOf({ project, design, evidence, mechanismsOf = () => [] 
         fails: conditions.filter((x) => !x.holds),
         bounds: boundsOf(l.state, claim),
         premises,
-        basis: established ? basisOf({ project, design, evidence }, claim, l, premises, mechanismsOf(l.state.key)) : null,
+        basis: established ? basisOf(evidence.ctx, claim, l, premises, mechanismsOf(l.state.key)) : null,
       };
     });
     const label = modelLines.some((m) => m.established) ? 'established' : acceptance ? 'accepted' : 'not established';
     out.set(entry, { claim, entry, parts: claim.parts, unit: unitName, label, acceptance, cover: covering.length ? null : `cover:${claim.parts.join('+')}`, models: modelLines });
   }
-  return { claims: out, carries, premisesOf, ruleFails };
+  return { claims: out, carries, lapsedCarries, premisesOf, ruleFails };
 }
 
 /** What a question's evidence found, in the account's words (account.md §journey-rules): its outcome, or `none`. */
@@ -330,8 +336,7 @@ export function boundsOf(state, claim) {
  * their statements, falsifiers and carries shown once, under Assumed; its mechanisms are those met real-finding repairs
  * added to the model, as the box gives them (account.md §box).
  */
-function basisOf({ project, design, evidence }, claim, line, premises, mechanisms) {
-  const ctx = evidence.ctx;
+function basisOf(ctx, claim, line, premises, mechanisms) {
   const faults = line.caught.map((f) => ({ question: f.question.name, mechanism: f.question.slots?.fault?.form?.mechanism ?? '' }));
   const witnesses = line.witnesses.filter((w) => w.current && w.evidence?.matches === true).map((w) => ({
     question: w.question.name,
@@ -364,7 +369,7 @@ function basisOf({ project, design, evidence }, claim, line, premises, mechanism
     premises: premises.map((p) => ({ premise: p.name })),
     mechanisms,
     evidence: questions.map(evidenceOf),
-    fairness: claim.claimKind === 'liveness' ? fairnessOf(line.encoding, project) : null,
+    fairness: claim.claimKind === 'liveness' ? fairnessOf(line) : null,
   };
 }
 
@@ -384,10 +389,8 @@ function kindOfPremise(name) {
   return m ? m[1] : 'page';
 }
 
-/** The fairness a liveness claim's encoding states (account.md §basis-line): each `WF_` or `SF_` term of its text, as written. */
-function fairnessOf(encoding, project) {
-  const bytes = encoding ? project.files.get(encoding.path)?.bytes : null;
-  const text = bytes ? bytes.toString('utf8') : '';
-  const terms = [...text.matchAll(/\b[WS]F_[A-Za-z0-9_<>]+\s*\([^)]*\)/g)].map((m) => m[0]);
-  return terms.length ? terms : ['none stated'];
+/** The recorded reading may have current evidence on a machine without SANY (account.md §diff, §basis-line). */
+function fairnessOf(line) {
+  if (line.state.engine !== 'tlc') return ['none stated'];
+  return line.encoding.fairness ?? ['unavailable'];
 }

@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerFolder, forma, hasToolchain, project, read, sha256, snapshot, writeFiles,
+  answerFolder, forma, hasToolchain, project, read, readFixture, sha256, snapshot, writeFiles,
 } from './helpers/forma.mjs';
 
 const WRITER = { provider: 'engine-fixture', model: 'writer', session: 'answerer' };
@@ -37,8 +37,7 @@ async function acceptAnswer(dir, item, files) {
 }
 
 async function setup() {
-  const fixture = await project('decisions/two-engines');
-  const files = await snapshot(fixture);
+  const files = await readFixture('decisions/two-engines');
   const pages = Object.fromEntries(Object.entries(files).filter(([path]) => path.startsWith('design/')));
   const dir = await project(null, pages);
   // door.md §receipts: handwritten accepted pages, with exact JSON.stringify receipt lines.

@@ -5,7 +5,7 @@
 
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, lstatSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { findPackageJSON } from 'node:module';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -20,7 +20,7 @@ const VERSIONS = Object.freeze({ jre: PINS.jreVersion, tlc: PINS.tlcVersion, all
 
 /** The version of a dependency as installed where Node resolves it from Forma's own files. */
 export const installedVersion = (name) =>
-  JSON.parse(readFileSync(createRequire(import.meta.url).resolve(`${name}/package.json`), 'utf8')).version;
+  JSON.parse(readFileSync(findPackageJSON(name, import.meta.url), 'utf8')).version;
 
 /** The XState installed beside Forma, which steps the lifecycle engine (evidence.md §toolchain). */
 const XSTATE = installedVersion('xstate');

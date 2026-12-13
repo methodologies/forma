@@ -44,7 +44,7 @@ export const PERMITS = Object.freeze({
   'postgres repeatable read': ['write skew', 'phantom'],
   'oracle serializable': ['write skew', 'phantom'],
   'sql server snapshot': ['write skew', 'phantom'],
-  'mysql repeatable read': ['lost update', 'write skew', 'phantom'],
+  'mysql repeatable read': ['read skew', 'lost update', 'write skew', 'phantom'],
   'sql server repeatable read': ['read skew', 'phantom'],
   serializable: [],
   'postgres serializable': [],

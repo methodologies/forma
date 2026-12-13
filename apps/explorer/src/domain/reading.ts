@@ -2,6 +2,7 @@
 // The domain derives it from Forma's graph; the server stores and serves it; the client only draws it.
 // These schemas are the one contract between the three. Types are inferred from them.
 import { z } from 'zod';
+import { Formal } from './intent.ts';
 
 export const Standing = z.enum(['recorded', 'here']);
 export type Standing = z.infer<typeof Standing>;
@@ -399,6 +400,8 @@ export const TitleBlock = z.object({
   /** Where the other standing differs: as recorded, the cause that accounts for most lines here. */
   differs: z.object({ label: z.string(), says: z.string() }).nullable(),
   build: z.string(),
+  /** Design toolchain pins. Each examination identifies the tool that actually ran beside its answer. */
+  designEngines: z.string(),
   sheets: z.string(),
   revisions: z.array(z.object({ number: z.number().int().positive(), ref: Ref, sectionId: z.string().nullable(), date: z.string() })),
 });
@@ -437,6 +440,13 @@ const Examination = z.object({
 export const Sheet = z.object({
   standing: Standing,
   generation: z.string(),
+  formal: Formal,
+  /** Graph pages cited by subjects. Documents of the brief keep their own reading. */
+  designPages: z.array(z.object({
+    path: z.string(),
+    text: z.string().nullable(),
+    entries: z.array(z.object({ id: z.string(), name: z.string(), first: PassageLink.nullable() })),
+  })),
   /** The numbered general notes. */
   general: z.array(z.array(Run)),
   title: TitleBlock,

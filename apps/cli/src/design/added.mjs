@@ -92,8 +92,8 @@ export function pickJourneys(restatement, picks) {
  * The journeys `model wrong` rulings keep (design.md §code-journeys): for each surprise, from the ruling in force for that surprise
  * (decisions.md §in-force), the journey its `## Kept` holds, filed in the part or span its `Journey` names, going with that
  * part or span, with `keptPin`, the pin `## Kept` records, which confirms it while it is the journey's pin now (decisions.md §kept-journeys).
- * A declined one stays, declined, so it counts nowhere, its ruling kept (decisions.md §expects): it is added while its ruling
- * is in force for its surprise, whatever is in force on it, and readDesign gives it the state its decline makes.
+ * A decline removes confirmation. The journey remains available for the lifecycle walk and action checks
+ * while its ruling governs the surprise (decisions.md §expects).
  */
 export function keptJourneys(restatement, force) {
   const out = [];

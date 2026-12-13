@@ -125,9 +125,12 @@ export async function decideCommand(root, argv = [], { stdinIsTTY = false, stdou
   if (!positional.length) return refusedResult([reason('decisions.md §forma-decide', 'forma decide names the kind of decision')], json);
   if (positional.length > 2) return refusedResult([reason('project.md §commands', `forma decide takes a kind and what it is on, and was given ${positional.length} arguments`)], json);
   const [kind, onText] = positional;
-  const takes = TAKES[kind];
+  const takes = Object.hasOwn(TAKES, kind) && TAKES[kind];
   if (!takes) return refusedResult([reason('decisions.md §forma-show', `"${kind}" is no kind of decision: one of ${Object.keys(TAKES).join(', ')}`)], json);
   const refused = [];
+  if (kind === 'redirect' && options.has('--words') && options.has('--from')) {
+    refused.push(reason('decisions.md §redirect', 'Choose --words for a claim or --from for a journey.'));
+  }
   for (const option of options.keys()) if (option !== '--json' && !takes.includes(option)) refused.push(reason('decisions.md §forma-decide', `a ${kind} takes no ${option}`));
   if (refused.length) return refusedResult(refused, json);
 

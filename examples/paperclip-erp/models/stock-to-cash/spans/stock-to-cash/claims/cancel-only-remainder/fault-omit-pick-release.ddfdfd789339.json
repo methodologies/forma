@@ -89,8 +89,8 @@
       "version": "21.0.13+9"
     },
     "forma": {
-      "version": "0.1.0",
-      "source": "0bf90517465b"
+      "version": "0.2.0",
+      "source": "e5c80bc63d78"
     }
   },
   "found": {
@@ -99,12 +99,12 @@
   },
   "matches": true,
   "measures": {
-    "duration": 2317,
+    "duration": 4142,
     "states": 5647,
     "depth": 7
   },
   "flags": [],
-  "established": "2026-11-14T02:19:33.638Z",
+  "established": "2026-12-12T23:06:54.792Z",
   "previous": null,
-  "digest": "2577e8451ec57b3910f4d2c328176710e2daf042c4612442a640e402ea790a02"
+  "digest": "ff1ecf381255f615398ed72d65d3ed9e80ffb3f934e1507e5f0fd3170b23b86e"
 }

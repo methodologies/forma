@@ -1,5 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { symlink } from 'node:fs/promises';
 import {
   forma,
   project,
@@ -120,8 +121,81 @@ async function commandCase(name, dir) {
 }
 
 describe('project.md §commands: project selection, output and success', () => {
+  test('show and decide honour a leading JSON request and reject duplicate flags', async () => {
+    const dir = await project('door/brief');
+    assert.equal(succeeded(forma(dir, ['--json', 'show', 'intake'])).kind, 'intake');
+    await refusesWithoutWriting(dir, ['--json', 'show', 'intake', '--json']);
+    await refusesWithoutWriting(dir, ['--json', ...intakeArgs, '--json']);
+    await refusesWithoutWriting(dir, ['decide', 'constructor', '--by', 'Developer', '--json']);
+    succeeded(forma(dir, ['--json', ...intakeArgs]));
+  });
+
+  test('a redirect takes a claim sentence or a journey file exclusively', async () => {
+    const dir = await project('door/brief');
+    for (const command of ['show', 'decide']) {
+      const result = await refusesWithoutWriting(dir, [
+        command, 'redirect', 'design/parts/fees/journeys/retry', '--from', 'journey.md', '--words', 'ignored', '--json',
+      ]);
+      assert.match(result.json.refused[0].says, /--words.*--from/);
+    }
+  });
+
+  test('project.md §commands: a brief needs no project setup before intake', async () => {
+    const brief = 'design/brief/brief.md';
+    const dir = await project(null, { [brief]: '# Purpose\n\nThe system stores a note.\n' });
+    readableProject(dir);
+    assert.deepEqual(await tree(dir), [brief]);
+    succeeded(forma(dir, [...intakeArgs, '--json']));
+    const missing = succeeded(forma(dir, ['missing', '--json']));
+    assert.ok(missing.items.some(entry => entry.item === `passage:${brief}#purpose`));
+    assert.ok((await tree(dir)).every(path => path.startsWith('design/') || path.startsWith('work/')));
+  });
+
+  test('project.md §commands: missing, malformed and changed Intent leave design readings unchanged', async () => {
+    const dir = await project('door/brief');
+    const earlier = await project();
+    succeeded(forma(dir, [...intakeArgs, '--json']));
+    async function readings() {
+      const before = await snapshot(dir);
+      const outputs = {};
+      for (const args of [['show', 'intake'], ['missing'], ['account'], ['box'], ['diff', earlier]]) {
+        const result = forma(dir, [...args, '--json']);
+        succeeded(result);
+        assert.equal(result.stderr, '');
+        outputs[args[0]] = result.stdout;
+      }
+      assert.deepEqual(await snapshot(dir), before);
+      return outputs;
+    }
+    const standalone = await readings();
+    const config = 'intent/intent.json';
+    const source = 'intent/behavior/gate.md';
+    const record = `---
+{"id":"behavior:gate"}
+---
+# Opening the gate
+
+The gate opens on request.
+
+### Check open-once
+
+**Claim.** Retrying a request opens the gate at most once.
+**Fails when.** The gate opens twice.
+**Applied by.** judgment
+`;
+    for (const [state, files] of [
+      ['missing configuration', { [source]: record }],
+      ['malformed configuration', { [config]: '{' }],
+      ['valid Check', { [config]: JSON.stringify({ name: 'gate', code: ['.'], packs: [] }) }],
+      ['changed Check', { [source]: record.replace('at most once', 'exactly once') }],
+    ]) {
+      await writeFiles(dir, files);
+      assert.deepEqual(await readings(), standalone, state);
+    }
+  });
+
   test('project.md §commands: --project selects the folder and paths in its output are relative to it', async () => {
-    const parent = await project(null, { 'project with spaces/sentinel.txt': 'leave this alone\n' });
+    const parent = await writeFiles(await tempFolder(), { 'project with spaces/sentinel.txt': 'leave this alone\n' });
     const dir = `${parent}/project with spaces`;
     const value = succeeded(forma(dir, [...intakeArgs, '--json']));
     // decisions.md §forma-decide: this intake records one decision, with
@@ -231,6 +305,15 @@ describe('project.md §commands: malformed invocations refuse without writes', (
     await refusesWithoutWriting(dir, ['--project', dir, 'missing', '--json']);
   });
 
+  test('project.md §commands: an empty --project value refuses instead of selecting the working directory', () => {
+    const result = forma('', ['show', 'intake', '--json']);
+    assert.equal(result.status, 1);
+    const value = objectOutput(result);
+    assert.deepEqual(keys(value), ['refused']);
+    assert.ok(value.refused.some(reason => reason.check === 'project.md §commands' && reason.says.includes('--project')));
+    value.refused.forEach(reasonShape);
+  });
+
   for (const kind of ['absent', 'file']) {
     test(`project.md §commands: --project naming ${kind === 'absent' ? 'no existing folder' : 'a file'} refuses without writes`, async () => {
       const parent = await project(null, { 'ordinary-file.txt': 'not a folder\n' });
@@ -248,6 +331,23 @@ describe('project.md §commands: malformed invocations refuse without writes', (
       assert.deepEqual(await snapshot(parent), before);
     });
   }
+
+  test('project.md §commands: --project refuses a symbolic link before reading or writing the design', async () => {
+    const dir = await project('door/brief');
+    readableProject(dir);
+    const link = `${await tempFolder()}/alias`;
+    await symlink(dir, link, 'dir');
+    const before = await snapshot(dir);
+    for (const args of [['show', 'intake'], intakeArgs, ['explore']]) {
+      const result = forma(link, [...args, '--json']);
+      assert.equal(result.status, 1);
+      const value = objectOutput(result);
+      assert.deepEqual(keys(value), ['refused']);
+      assert.ok(value.refused.some(reason => reason.check === 'project.md §commands' && /symbolic link/i.test(reason.says)));
+      value.refused.forEach(reasonShape);
+      assert.deepEqual(await snapshot(dir), before);
+    }
+  });
 
   const valuedOptions = [
     { command: 'answer', option: '--provider', value: 'local' },

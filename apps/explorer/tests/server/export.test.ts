@@ -115,9 +115,10 @@ test('project.md §explore: export never overwrites, follows an alias outside th
   assert.deepEqual(await readdir(actual), ['index.html']);
 
   const broken = join(at.folder, 'broken-alias');
+  const before = await contents(at.root);
   await symlink(join(at.root, 'missing'), broken, 'dir');
   await assert.rejects(at.exporting(broken), /symbolic link to a path that does not exist/);
-  assert.deepEqual(Object.keys(await contents(at.root)), ['design/brief/ticket.md'], 'nothing is written through the broken link');
+  assert.deepEqual(await contents(at.root), before, 'nothing is written through the broken link');
 
   if (process.platform !== 'win32' && process.getuid?.() !== 0) {
     const locked = join(at.folder, 'locked');

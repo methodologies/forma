@@ -12,6 +12,7 @@ import { OpenedThings, type OpenedThingProps } from '../../ui/opening/OpenedThin
 import { useStackEntry } from '../../ui/opening/stack.tsx';
 import { TargetContext, useOpenings } from '../../ui/opening/targets.ts';
 import text from '../../ui/text.module.css';
+import { CitedBy } from '../checks/DesignCitation.tsx';
 import { ActionPanel } from './panels/ActionPanel.tsx';
 import { ActorPanel } from './panels/ActorPanel.tsx';
 import { AssumptionPanel } from './panels/AssumptionPanel.tsx';
@@ -63,6 +64,7 @@ export function OpenedThing({ opened, placement, onClose }: OpenedThingProps) {
       {thing && (
         <>
           <Where from={thing.from} />
+          <CitedBy entry={thing.id} />
           <TargetContext value={inside.target}>
             <Panel thing={thing} />
           </TargetContext>

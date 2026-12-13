@@ -1,5 +1,5 @@
-// The client in a browser, against a built snapshot page (tests/browser/snapshot-page.ts) of the export-ticket
-// example as it is, made once by tests/browser/setup.ts. Build first: `pnpm --filter @forma/explorer build`.
+// Browser tests use the current design snapshots prepared by tests/browser/setup.ts.
+// Build the client first with `pnpm --filter @forma/explorer build`.
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({

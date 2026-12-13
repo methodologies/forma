@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cp, rm } from 'node:fs/promises';
+import { cp, rm, symlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { accountOf } from '../src/account/index.mjs';
 import { readingOf, CANNOT_KNOW } from '../src/account/reading.mjs';
 import { boxOf } from '../src/account/box.mjs';
 import { readEvidenceForDiff } from '../src/account/diff.mjs';
-import { buildGraph } from '../src/explore/graph.mjs';
+import { formalReading, initialise } from '../src/checks/examination.mjs';
+import { buildGraph, fingerprint } from '../src/explore/graph.mjs';
 import { project, read, repo, sha256, snapshot, writeFiles, fixtures } from './helpers/forma.mjs';
 
 // The graph is a projection, so its account and box must agree with their
@@ -31,6 +32,107 @@ function real() {
     return { graph: await buildGraph(example), accounts: { here, recorded } };
   })();
 }
+
+test('account.md §explorer-graph: optional Intent belongs to the formal reading and leaves both design modes intact', async () => {
+  const dir = await project('door/brief');
+  const before = await snapshot(dir);
+  const standalone = await buildGraph(dir);
+  assert.equal(Object.hasOwn(standalone, 'intent'), false);
+  assert.deepEqual(standalone.formal, {
+    examinations: [], subjects: [], intent: { status: 'absent', problem: null, checks: [] },
+  });
+  assert.deepEqual(await snapshot(dir), before);
+
+  await writeFiles(dir, { 'intent/intent.json': '{' });
+  const broken = await snapshot(dir);
+  const graph = await buildGraph(dir);
+  assert.equal(graph.formal.intent.status, 'unavailable');
+  assert.match(graph.formal.intent.problem, /\S/);
+  assert.deepEqual(graph.formal.intent.checks, []);
+  assert.notEqual(graph.generation, standalone.generation);
+  assert.deepEqual(graph.local, standalone.local);
+  assert.deepEqual(graph.modes, standalone.modes);
+  assert.deepEqual(await snapshot(dir), broken);
+});
+
+test('account.md §explorer-graph: ordinary files in place of design and models leave a standalone examination readable', async () => {
+  const dir = await project();
+  await initialise(dir, 'recovery', 'Can a request be recovered?');
+  const before = await buildGraph(dir);
+  await writeFiles(dir, { design: 'A note.\n', models: 'Another note.\n' });
+  const files = await snapshot(dir);
+  const graph = await buildGraph(dir);
+  assert.equal(graph.formal.examinations[0].name, 'recovery');
+  assert.deepEqual(graph.formal, formalReading(dir));
+  assert.deepEqual(graph.modes, before.modes);
+  assert.deepEqual(graph.inputs, before.inputs);
+  assert.deepEqual(await snapshot(dir), files);
+});
+
+test('account.md §explorer-graph: the generation follows local spending and refusal reasons, leaving recorded work alone', async () => {
+  const dir = await project();
+  const initial = await buildGraph(dir);
+  const readChange = async previous => {
+    const { hash } = await fingerprint(dir);
+    assert.notEqual(hash, previous.generation);
+    const graph = await buildGraph(dir);
+    assert.equal(graph.generation, hash);
+    assert.deepEqual(graph.formal, initial.formal);
+    assert.deepEqual(graph.modes.recorded, initial.modes.recorded);
+    return graph;
+  };
+  await writeFiles(dir, { 'work/spent.json': json({ answers: 3, runs: 0 }) });
+  const answered = await readChange(initial);
+  assert.equal(answered.local.answers.spent, 3);
+  await writeFiles(dir, { 'work/spent.json': json({ answers: 3, runs: 7 }) });
+  const ran = await readChange(answered);
+  assert.equal(ran.local.runs.spent, 7);
+  assert.deepEqual(ran.modes.here.reading.here, ran.local);
+
+  const path = `work/refused/${sha256('intake').slice(0, 12)}.json`;
+  let previous = ran;
+  for (const says of ['Missing name', 'Missing date']) {
+    const refusals = [[{ check: 'fixture', file: null, entry: null, field: null, says }]];
+    await writeFiles(dir, { [path]: json({ item: 'intake', refusals }) });
+    previous = await readChange(previous);
+    assert.deepEqual(node(previous.modes.here, 'item', 'intake').data.refused, refusals);
+  }
+  await rm(join(dir, path));
+  assert.equal((await fingerprint(dir)).hash, ran.generation);
+  await writeFiles(dir, { 'work/spent.json': '{', 'work/tmp/unrelated': 'scratch', 'work/lock': 'busy' });
+  assert.equal((await fingerprint(dir)).hash, initial.generation, 'the account ignores malformed counts and unrelated scratch files');
+});
+
+test('account.md §explorer-graph: the generation includes the project name', async () => {
+  const first = await project();
+  const second = await project();
+  assert.notEqual((await fingerprint(first)).hash, (await fingerprint(second)).hash);
+});
+
+test('account.md §explorer-graph: changes inside a linked brief folder invalidate its reading', async () => {
+  const dir = await project(null, { 'notes/overview.md': '# Before\n', 'design/.gitattributes': '' });
+  await symlink('../notes', join(dir, 'design/brief'), 'dir');
+  const before = await buildGraph(dir);
+  assert.ok(node(before.modes.here, 'passage', 'design/brief/overview.md#before'));
+  await writeFiles(dir, { 'notes/overview.md': '# After\n' });
+  const after = await buildGraph(dir);
+  assert.ok(node(after.modes.here, 'passage', 'design/brief/overview.md#after'));
+  assert.notEqual(after.generation, before.generation);
+  assert.equal((await fingerprint(dir)).hash, after.generation);
+});
+
+test('design.md §brief: the generation changes when an external link comes to point inside the brief', async () => {
+  const dir = await project(null, { 'design/brief/overview.md': '# Overview\n', 'copy.md': '# Overview\n' });
+  await symlink('../../copy.md', join(dir, 'design/brief/alias.md'));
+  const before = await buildGraph(dir);
+  const alias = 'design/brief/alias.md#overview';
+  assert.ok(node(before.modes.here, 'passage', alias));
+  await rm(join(dir, 'copy.md'));
+  await symlink('design/brief/overview.md', join(dir, 'copy.md'));
+  const after = await buildGraph(dir);
+  assert.equal(node(after.modes.here, 'passage', alias), undefined);
+  assert.notEqual(after.generation, before.generation, 'the link and bytes are unchanged but the alias no longer counts');
+});
 
 test('account.md §explorer-graph: real export-ticket reading and box are exact in both modes', async () => {
   const { graph, accounts } = await real();
@@ -371,6 +473,60 @@ async function receiptDesign(dir) {
   await writeFiles(dir, Object.fromEntries([...groups].map(([folder, rows]) =>
     [`${folder}/receipt`, rows.sort((a, b) => a.file.localeCompare(b.file)).map(r => JSON.stringify(r) + '\n').join('')])));
 }
+
+test('account.md §explorer-graph: each lifecycle names exactly its own matrix, initial and unaffected actions', async () => {
+  const dir = await project('decisions/base');
+  const actions = 'design/parts/alpha/actions.md';
+  const page = 'design/parts/alpha/lifecycles/request/README.md';
+  await writeFiles(dir, {
+    [actions]: (await read(dir, actions)) +
+      '| notify | worker | Notify the observer. | none | none | stated | design/brief/system.md#workflow |\n' +
+      '| extra | worker | An unlisted action. | none | none | stated | design/brief/system.md#workflow |\n',
+    [page]: (await read(dir, page)).replace('| Initial | ready |', '| Initial | ready, entered by advance |')
+      .replace('| Unaffected | none |', '| Unaffected | notify |'),
+  });
+  await receiptDesign(dir);
+  const graph = await buildGraph(dir);
+  for (const [mode, g] of Object.entries(graph.modes)) {
+    const source = id('entry', 'alpha/lifecycles/request');
+    const links = g.edges.filter(e => e.source === source && e.relation === 'names-action');
+    assert.equal(links.length, 4, `${mode}: only the four explicit references count`);
+    for (const [field, action] of [['Actions', 'advance'], ['Actions', 'wait'], ['Initial', 'advance'], ['Unaffected', 'notify']]) {
+      const link = edge(g, source, 'names-action', id('entry', `alpha/actions/${action}`), field);
+      assert.equal(link?.data.written, action, `${mode}: ${field} names ${action}`);
+    }
+  }
+});
+
+test('account.md §explorer-graph: a consume row reads the exact emission only when its Name resolves', async () => {
+  const dir = await project('decisions/base');
+  const path = 'design/parts/beta/boundary.md';
+  await writeFiles(dir, {
+    [path]: (await read(dir, path)) +
+      '| emits | completed | design/brief/system.md#workflow |\n' +
+      '| consumes | completed | design/brief/system.md#workflow |\n' +
+      '| consumes | beta/completed | design/brief/system.md#workflow |\n' +
+      '| consumes | alpha/unknown | design/brief/system.md#workflow |\n',
+  });
+  await receiptDesign(dir);
+  const graph = await buildGraph(dir);
+  for (const [mode, g] of Object.entries(graph.modes)) {
+    for (const [name, part] of [['alpha/completed', 'alpha'], ['completed', 'beta'], ['beta/completed', null], ['alpha/unknown', null]]) {
+      const row = node(g, 'entry', `beta/surface/consumes/${name}`);
+      const ref = row.data.references.Name[0];
+      assert.equal(ref.holds, Boolean(part));
+      const links = g.edges.filter(e => e.source === row.id && e.data.field === 'Name');
+      if (!part) {
+        assert.ok(ref.why);
+        assert.deepEqual(links, [], `${mode}: ${name} is unresolved`);
+        continue;
+      }
+      assert.equal(links.length, 1, `${mode}: ${name} names one emission`);
+      const link = edge(g, row.id, 'reads', id('entry', `${part}/surface/emits/completed`), 'Name');
+      assert.equal(link?.data.written, name);
+    }
+  }
+});
 
 test('account.md §explorer-graph: span premises name their exact parts and shared surface rows', async t => {
   const dir = await project('decisions/base');

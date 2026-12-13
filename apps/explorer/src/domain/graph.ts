@@ -2,6 +2,7 @@
 // domain reads. The envelope is checked strictly; each node's `data` is checked for the fields the
 // derivation reads, and passes the rest through.
 import { z } from 'zod';
+import { Formal } from './intent.ts';
 
 export const NodeKind = z.enum([
   'passage',
@@ -397,7 +398,9 @@ export const Graph = z.object({
   generation: z.string(),
   computedAt: z.string(),
   project: z.string(),
+  formal: Formal,
   versions: z.looseObject({
+    formal: z.string(),
     forma: z.looseObject({ version: z.string(), source: z.string().optional() }),
     engines: z.record(z.string(), z.looseObject({ engine: z.looseObject({ name: z.string(), version: z.string() }) })).optional(),
   }),

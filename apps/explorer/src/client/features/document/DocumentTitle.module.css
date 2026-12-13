@@ -1,6 +1,11 @@
-.title { display: flex; align-items: center; gap: 0.6rem; margin-top: 2.4rem; font-size: 10.5px; color: var(--blue-7); }
+.title { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin-top: 2.4rem; font-size: 0.65625rem; color: var(--blue-7); overflow-wrap: anywhere; }
 .title:first-of-type { margin-top: 1.6rem; }
-.number { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--blue-7); border-radius: 50%; font-weight: 600; }
+.number { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border: 1px solid var(--blue-7); border-radius: 50%; font-weight: 600; }
 .name { font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .path { color: var(--blue-5); }
 .title::after { content: ''; flex: 1; border-top: 1px solid var(--blue-7); margin-right: calc(-1 * var(--gutter)); }
+
+/* Keep the rule beside the name when the path needs its own line. */
+@container (width < 17rem) {
+  .path { order: 1; flex-basis: 100%; }
+}

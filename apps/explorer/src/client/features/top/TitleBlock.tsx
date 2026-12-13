@@ -19,16 +19,20 @@ export interface TitleBlockProps {
   onLater(): void;
 }
 
-export function TitleBlock({ block, standing, onSwitch, later, onLater }: TitleBlockProps) {
+export function TitleBlock({ block, standing, onSwitch, later, onLater, formal }: TitleBlockProps & { formal: boolean }) {
   return (
-    <div className={styles.block}>
-      <Cell cap="project" wide>
-        {block.project}
-      </Cell>
-      <Cell cap="standing">
-        <StandingSwitch standing={standing} onSwitch={onSwitch} />
-      </Cell>
-      <Cell cap="computed">
+    <div className={cx(styles.block, formal && styles.formal)}>
+      {!formal && (
+        <>
+          <Cell cap="project" wide>
+            {block.project}
+          </Cell>
+          <Cell cap="standing">
+            <StandingSwitch standing={standing} onSwitch={onSwitch} />
+          </Cell>
+        </>
+      )}
+      <Cell cap="computed" wide={formal}>
         {block.computedAt}
         {later && (
           <Button className={styles.later} onPress={onLater}>
@@ -36,18 +40,17 @@ export function TitleBlock({ block, standing, onSwitch, later, onLater }: TitleB
           </Button>
         )}
       </Cell>
-      {block.differs && (
+      {!formal && block.differs && (
         <Cell cap={block.differs.label} wide>
           {block.differs.says}
         </Cell>
       )}
       <Cell cap="build" wide>
         {block.build}
+        {!formal && block.designEngines && ' · ' + block.designEngines}
       </Cell>
-      <Cell cap="sheets" wide>
-        {block.sheets}
-      </Cell>
-      {block.revisions.length > 0 && (
+      {!formal && <Cell cap="sheets" wide>{block.sheets}</Cell>}
+      {!formal && block.revisions.length > 0 && (
         <Cell cap="revisions" wide>
           <table className={styles.revisions}>
             <tbody>

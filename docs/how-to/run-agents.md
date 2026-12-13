@@ -1,150 +1,235 @@
-# Run agents on the missing work
+# Work with a coding agent
 
-Agents supply restatements, models, slots, explanations and repairs. Each works
-in a folder of its own and reaches the project only through `forma`. This page
-assumes the project at `~/orders`.
+Give an agent one decision to inform and enough material to challenge
+the argument. Specify what the agent may read, prepare, save or run.
+For a design argument, choose an item from `forma missing`. For a named
+examination, choose a revision and the questions that matter to you.
 
-1. List what is owed, and pick items an agent supplies:
+## Prepare a session
 
-   ```bash
-   forma missing
-   ```
+Start in the project directory with [Forma installed](set-up.md).
+Choose a fresh session name. These commands create the agent’s working
+folder outside the project and give it a wrapper called `./forma`.
+Use a different parent folder if your project contains `~/agents`.
 
-   Items read like `passage:…`, `restate:<part>`, `cover:<parts>`,
-   `slot:<model>/parts/<part>/claims/<claim>/encoding`, `explain:<surprise>` or
-   `repair:<ruling>/<model>`. Each says who supplies it and what it waits for
-   ([items reference](../reference/items.md)). Leave alone what waits.
+```bash
+project="$(pwd -P)"
+session=w01
+work="$HOME/agents/$session"
+mkdir -p "$HOME/agents"
+mkdir "$work" &&
+  ln -s "$(command -v forma)" "$work/installed-forma" &&
+  printf '%s\n' "$project" > "$work/project-root" &&
+  cat > "$work/forma" <<'EOF'
+#!/bin/sh
+set -eu
+exec ./installed-forma --project "$(cat project-root)" "$@"
+EOF
+chmod +x "$work/forma"
+```
 
-2. Give each agent a folder of its own, outside the project, with a wrapper
-   that runs Forma on your project with the toolchain set:
+Run the wrapper from the agent’s working folder. It selects the project.
+Enforce [write permissions](../../spec/door.md#door) separately before
+you give the agent access. Permit the assigned Forma operations and
+writes to the working folder. Block direct writes to the project and
+to Forma itself. Keep private material out of reach. A model can execute
+code. Run only trusted inputs.
 
-   ```bash
-   mkdir -p ~/agents/w01
-   cat > ~/agents/w01/forma <<EOF
-   #!/bin/sh
-   export FORMA_TOOLCHAIN="${FORMA_TOOLCHAIN:-$HOME/Library/Caches/forma/toolchain}"
-   exec "$(command -v node)" "$(command -v forma)" --project "$HOME/orders" "\$@"
-   EOF
-   chmod +x ~/agents/w01/forma
-   ```
+For an installation from npm, locate the contracts and guides as follows.
 
-   The wrapper is written with the absolute paths of Node, Forma, the project
-   and the toolchain, so it works whatever the agent's own path and environment
-   hold. Start the agent with `~/agents/w01` as its working folder.
+```bash
+source_root="$(npm root --global)/@methodologies/forma"
+```
 
-   If the agent runs in a sandbox, the Forma process its wrapper starts needs to
-   read Forma's own files and the toolchain, run Java, and write the project
-   folder, where it takes in accepted files. That access is the agent's too:
-   only its standing text keeps it out of the project, and Forma's read checks
-   catch accidents, not forgery ([door.md §door](../../spec/door.md#door)). Give
-   it nothing else of yours: no private notes, nothing it should not read.
+For a checkout use its absolute path instead, such as `source_root="$HOME/forma"`.
+Read [the instructions for an agent session](../../base/session.md).
+Copy the text between its two horizontal rules. Fill all five placeholders.
 
-3. Start the agent with the standing text in Forma's
-   [`base/session.md`](../../base/session.md): copy the text between its two
-   `---` lines and fill in its five placeholders:
+| Placeholder | Value |
+| --- | --- |
+| `PROVIDER`, `MODEL` | The agent’s provider and model names |
+| `SESSION` | A unique session name such as `w01` |
+| `TOOLCHAIN` | `none` for a reading, otherwise the tools and absolute paths available |
+| `SCOPE` | The work, inputs, permitted writes and executions, and stopping point |
 
-   | Placeholder | Fill in |
-   | --- | --- |
-   | `PROVIDER`, `MODEL` | the agent's provider and model, as it names them |
-   | `SESSION` | a name for this session, used by no other, as `w01` |
-   | `TOOLCHAIN` | the toolchain's absolute path and what it holds: `/Users/you/Library/Caches/forma/toolchain`, with Java at `jdk-21.0.13+9-jre/Contents/Home/bin/java`, TLC and SANY in `tla2tools-1.7.4.jar`, Alloy in `org.alloytools.alloy.dist-6.2.0.jar` |
-   | `SCOPE` | the items, or the part of the work, it is to supply |
+A reading needs no engine. Supply the [toolchain](../reference/toolchain.md)
+before an agent submits a design answer containing TLA+ or Alloy. Parser
+failures can cost an answer. If you use a custom `FORMA_TOOLCHAIN`, set it
+in the agent’s environment as well. For other operations supply only the
+required executable paths.
 
-   Scopes that work:
+## Assign a native question
 
-   | Work | Scope |
-   | --- | --- |
-   | the first restatement | Restate the brief: supply every `passage:` item `./forma missing` lists, in one Restate answer. Stop when no item a Restate answer can supply is left that waits for nothing; a `span:` item whose `why` is `no-model` or `unexamined` is not yours. |
-   | the first model | Supply the `cover:` item with one TLC or Alloy model that covers every part. Stop when your model is accepted. |
-   | slots | Fill slots: every `slot:` item in the missing list, an answer of its own for each. Stop when no `slot:` item that waits for nothing is left. |
-   | an explanation | Explain one surprise: supply `explain:<surprise>` in one Explain answer. Supply no other item. |
-   | a repair | Repair the model `<model>`: supply `repair:<ruling>/<model>` in one Repair answer. |
+For an examination, copy the contract and Base into the session folder.
 
-   Name no parts in a first restatement's scope: the agent proposes them, and
-   you confirm the part list. A restatement's scope also leads the agent to the
-   `findings:`, `restate:` and `span:` items a Restate answer supplies. The
-   brief is yours: the standing text keeps agents out of the project folder, so
-   to have an agent draft a brief document, have it write the document in its
-   own folder, and copy it into `design/brief/` yourself.
+```bash
+mkdir "$work/spec"
+cp "$source_root/spec/checks.md" "$work/spec/"
+cp -R "$source_root/base" "$work/base"
+```
 
-4. The agent asks for an item's inputs into one folder, writes its answer into
-   another, following the paths its answer kind requires, and submits it,
-   declaring its session. Restatement and model files use their project paths;
-   a Restate answer's `removed.md`, Explain files (`explain.md` and
-   `weaker/<key>.<ext>`) and Repair metadata (`repair.md`, and `removed.md`
-   where it removes) are relative to the answer folder's top
-   ([door.md §answer-holds](../../spec/door.md#answer-holds)):
+After [the payment walkthrough](start-a-project.md), you could give this
+scope to an agent.
 
-   ```bash
-   cd ~/agents/w01
-   ./forma give "passage:design/brief/orders.md#payments" packet
-   # the agent reads packet/, then writes answer/design/README.md,
-   # answer/design/parts/orders/README.md, and the part's other pages
-   ./forma answer "passage:design/brief/orders.md#payments" answer \
-     --provider <provider> --model <model> --session w01
-   ```
+> Read revisions 2 and 3 of `lost-reply`. Follow the provider’s decision
+> at minute 15. Explain why the result changes and whether it covers a
+> retry sent before the deadline but delivered later. Inspect the current
+> revision for any related limit. Work from saved evidence only. Stop
+> after reporting the conclusion, assumptions and cases still open.
 
-   - A relative folder is read from the current folder, and must lie outside
-     the project. `give` writes into a folder that is absent or empty.
-   - `give` writes the packet: the files the item rests on, the contracts that
-     bind the answer under `forma/`, the base pages under `base/`, and
-     `item.json`. A Restate packet holds the whole brief and every page, so one
-     Restate answer, submitted for any one `passage:` item, may cover every
-     passage: each passage its pages cite leaves the list.
-   - The answer folder holds only regular files, at the paths its kind holds: a
-     stray file, a link or an empty folder refuses it. On a Mac, delete any
-     `.DS_Store` that Finder leaves in it.
-   - `answer` prints `accepted` with each file written, or `refused` with every
-     reason, each naming the contract section that refused it.
+The agent can do this work from the session folder with these commands.
 
-5. When an answer is refused, nothing in the record changes. The agent reads
-   each reason's section, corrects every reason at once, and submits again,
-   never the same files unchanged:
+```bash
+./forma read lost-reply --revision 2 --json
+./forma read lost-reply --revision 3 --json
+./forma handoff lost-reply --json
+```
 
-   - Forma checks the door first: the item is missing and an agent's, the folder
-     is outside the project and holds only what its kind holds, the session has
-     made no decision, and an explainer wrote none of the model. Only when those
-     pass are the answer's own files checked, so a corrected answer can meet new
-     reasons.
-   - The reasons are kept on this machine only, under the item: `forma missing`
-     shows them beneath it, and the next `give`, into a new empty folder,
-     returns them in `item.json` under `refused`.
-   - Each answer counts one of your allowance, accepted or refused, except one
-     refused before it counts: an unknown or repeated option, an argument missing
-     or empty, a folder that is not a folder, the clock rule, or the allowance
-     spent. When answers run out, the item `allow` appears beside the account;
-     allow more with:
+Check the explanation against the record. The first model permits a
+second charge at the boundary. The changed retention time covers all
+arrival times in the second model. A later arrival still falls outside
+that search. If the agent treats the current wording as the wording of
+the original run, have it check `fromRevision`.
 
-     ```bash
-     forma decide allow --answers 100 --by "Your Name"
-     ```
+For a modelling assignment, add permissions explicitly. The agent can
+prepare a revision privately with `./forma unpack lost-reply inputs`.
+Review everything in the authoring folder before permitting a save. Use
+`./forma save inputs --replace N` with the revision the agent inspected.
+Check the stored inputs before authorising `./forma examine lost-reply retry`.
+Omitting `retry` would run every current question in the examination.
 
-6. Run what is owed:
+### Include Intent when relevant
 
-   ```bash
-   forma run
-   ```
+After [linking the payment Check](review-a-check.md), give the agent
+its full ID and name the additional records in scope.
 
-   It prints each run as it ends, and opens a surprise for each result that
-   answered and does not match its question's expected outcome, unless that
-   surprise is already open or ruled on that basis. Runs are owed as soon as a
-   TLC or Alloy model is accepted (its rows' `enabled` questions, its `phases`
-   question and, on Alloy, its `facts` question), more as its slots are filled;
-   and as soon as you confirm a lifecycle and a journey of its part, on the
-   part's lifecycle model `lifecycles-<part>`, which needs no Model answer
-   ([models.md §lifecycle-model](../../spec/models.md#lifecycle-model)).
+```bash
+./forma intent read behavior:payments
+./forma handoff behavior:payments:charge-once --json
+```
 
-7. Repeat. Several agents can work at once on independent items. Forma takes
-   answers one at a time under its writer's lock.
+Ask which part of the Check each examination covers, which assumptions
+the Blueprint supports and which implementation tests are still needed.
+A newer version of a Check can require review of one link while a model
+result remains current. Verify the whole dependency list before permitting
+a link renewal. Leave the [Intent report](review-a-check.md#hand-on-the-result)
+to the person applying the Check.
 
-- **The first model covers every part.** While no TLC or Alloy model exists, a
-  Model answer is accepted only when its model covers every part on the part
-  list. A later model may cover fewer parts only while a question on a model it
-  splits from has current evidence whose outcome is `unanswered`, or, for a
-  model on another engine than every model it splits from, while a claim it
-  covers is owed another engine
-  ([models.md §one-model-first](../../spec/models.md#one-model-first)).
-- **Keep sessions apart.** A session that answers never decides, and a session
-  that decides never answers. The agent that wrote a model never explains its
-  surprises; on a lifecycle model, neither does the agent that wrote its part's
-  confirmed lifecycle pages. Give each agent its own session name.
+## Assign a design item
+
+Begin in the project with the [brief and intake](build-a-design-argument.md).
+Use `forma missing --json`. Find an agent item with no outstanding
+prerequisites. Use the exact item and subject in the reading. See the
+[items reference](../reference/items.md).
+
+[Prepare a fresh session](#prepare-a-session). This time the agent
+receives its guidance with the packet. Choose a scope like one of these,
+replacing placeholders with the actual items.
+
+| Assignment | Scope |
+| --- | --- |
+| First restatement | Cover the brief in one Restate answer. Propose the parts. Report unresolved choices and omissions. |
+| First model | Supply the `cover:` item with one TLC or Alloy model covering every part. Stop when the model is accepted. |
+| Slots | Supply the listed ready `slot:` items, with a separate answer for each. Stop when none of those items is ready. |
+| Explanation | Explain one named surprise. You may replay the model to obtain the packet. Read `differ` and any `cannot` in the JSON response before interpreting it. Submit only the assigned Explain answer. |
+| Repair | Supply `repair:<ruling>/<model>` in a Repair answer. Follow the ruling and check the freeze before submission. |
+
+A session with these instructions works outside the project. If you want
+help drafting the brief, ask for the draft in the session folder. Read it
+and put the approved text in `design/brief/` yourself.
+
+### Request and answer an item
+
+In the [orders brief](build-a-design-argument.md#write-the-brief) the
+first uncovered passage has the following address. From the new session
+folder the agent requests a packet.
+
+```bash
+item='passage:design/brief/orders.md#payments'
+./forma give "$item" "$PWD/packet" --json
+```
+
+`give` requires a new or empty folder. The packet contains `item.json`,
+available inputs under their project paths, the relevant contracts under
+`forma/` and guidance under `base/`. A single Restate answer can cover
+several passages.
+
+Review the [Restate inputs](../../spec/door.md#project-inputs) before
+sharing a packet. The packet copies regular files in the brief, including
+material the brief reader ignores. If the reader follows a link to an
+external document, the packet can omit that document. Supply required
+text as regular Markdown files. Check refusal reasons for private details.
+
+The agent prepares a separate `answer` folder using the
+[paths for its kind](../../spec/door.md#answer-holds). Use the provider,
+model and unique session name from the assignment in place of `PROVIDER`,
+`MODEL` and `SESSION`.
+
+```bash
+./forma answer "$item" "$PWD/answer" \
+  --provider "PROVIDER" --model "MODEL" --session "SESSION"
+```
+
+For an Explain item, `give` can replay a trusted model when a local run's
+name or basis is missing, unreadable or different. Missing output alone
+does not trigger replay. Authorise replay before the request. Check the
+command's `--json` output for changed inputs in `differ` and any problem
+reported in `cannot`. An unavailable run can leave the packet incomplete.
+Replay spends no allowance and records no new evidence. See [ruling on a surprise](rule-on-a-surprise.md).
+
+### Handle refusals
+
+A refusal changes no tracked design record. The agent should address every
+reason before resubmitting. Forma checks the submission conditions first,
+then the answer’s contents. Correcting an earlier error can reveal another
+one. A repaired environment can make unchanged files valid.
+
+The [answer rules](../../spec/door.md#forma-answer) distinguish failures
+before counting from a counted refusal. An existing folder in the wrong
+location or with invalid contents can cost an answer. For a counted
+refusal the JSON gives `accepted: false` and `reasons`. An early refusal
+gives `refused`.
+
+Forma keeps reasons locally only for an item then missing with an
+agent supplier. Look in `forma missing` or the next packet's `refused`
+field. An extra witness or fault submitted without a listed item can
+cost an answer while leaving no refusal history for that item.
+
+### Run and review
+
+Review the whole project before authorising execution. `forma run`
+has no question selector. It can start newly eligible work as earlier
+runs finish, including reductions and eligible retries. A chargeable
+run spends allowance when it starts, even if it writes no evidence.
+From the project directory, run the following commands.
+
+```bash
+forma run
+forma missing
+forma account
+```
+
+Inspect skipped work as well as completed results. The
+[question table](../../spec/evidence.md#questions) gives the prerequisites.
+Only eligible rows produce enabled questions. A phases question requires
+a Phases row. Forma derives a lifecycle model from confirmed lifecycle
+pages. That model needs no Model answer.
+
+When more allowance is justified, use `forma decide allow`. A refusal or
+an incomplete model can also require correction before more runs would
+help. An agent may run design questions only with permission to use the
+allowance.
+
+## Keep the design work independent
+
+- Give each agent its own session identity. Keep the developer’s decisions
+  separate from answers. A session that has written a model cannot explain
+  its surprises. For lifecycle models check the authors of the confirmed
+  lifecycle pages.
+- Give a model and its repair to one writer at a time. Split independent
+  items by path and part. The writer lock serialises submissions and
+  leaves responsibility for agreeing the design with you.
+- Begin with one TLC or Alloy model covering all parts. A smaller successor
+  needs the circumstances in [the splitting rule](../../spec/models.md#one-model-first).
+- Check the account and box after each round. Use [Running sessions](../../base/running.md)
+  to plan explanations, rulings, repairs and any further work.

@@ -126,8 +126,8 @@ export function journeyRules(ctx, models, records, slots, unchecked = []) {
  * The span rules (account.md §journey-rules): for each span of two parts (forms.md §surface), `{ span, parts, owed, why, carried,
  * examined }`. A span is owed a claim or journey of both its parts examined on a model covering both, or the
  * developer's carry of it: a claim is examined there when its base evidence is current and answered; a journey when its
- * path evidence is, and for a must-not journey its refusal evidence too. `why` is `no-entry`, `no-model` or
- * `unexamined` while it is owed.
+ * path evidence is, and for a must-not journey its refusal evidence too. Keep the reason the span lacks an examination
+ * even with a carry, since only account.md §standing can say whether its basis holds.
  */
 export function spanRules(ctx, models, records) {
   const out = [];
@@ -155,7 +155,7 @@ export function spanRules(ctx, models, records) {
       }
     }
     const why = examined.length ? null : !claims.length && !journeys.length ? 'no-entry' : !covering.length ? 'no-model' : 'unexamined';
-    out.push({ span: span.name, parts: span.parts, owed: !carried && why !== null, why: carried ? null : why, carried, examined });
+    out.push({ span: span.name, parts: span.parts, owed: !carried && why !== null, why, carried, examined });
   }
   return out;
 }

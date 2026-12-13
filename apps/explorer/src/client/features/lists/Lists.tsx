@@ -57,12 +57,14 @@ function List({ id, title, children }: { id: string; title: string; children: Re
   );
 }
 
-function Head({ columns }: { columns: { label: string; num?: boolean }[] }) {
+type Column = { label: string; num?: boolean };
+
+function Head({ columns }: { columns: Column[] }) {
   return (
     <thead>
       <tr>
         {columns.map(({ label, num }) => (
-          <th key={label} className={cx(text.cap, num && styles.num)}>
+          <th key={label} scope="col" className={cx(text.cap, num && styles.num)}>
             {label}
           </th>
         ))}
@@ -71,10 +73,29 @@ function Head({ columns }: { columns: { label: string; num?: boolean }[] }) {
   );
 }
 
-function ClaimSchedule({ groups }: { groups: Lists['claims'] }) {
+/** Repeat the column name beside each value on narrow sheets. */
+function Row({ columns, cells }: { columns: Column[]; cells: ReactNode[] }) {
   return (
-    <table className={styles.schedule}>
-      <Head columns={[{ label: 'claim' }, { label: 'standing' }, { label: 'section' }]} />
+    <tr>
+      {columns.map(({ label }, i) => (
+        <td key={label} className={typeof cells[i] === 'number' ? styles.num : undefined}>
+          {cells[i] != null && (
+            <>
+              <span aria-hidden="true" className={cx(text.cap, styles.label)}>{label}</span>
+              <span>{cells[i]}</span>
+            </>
+          )}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+function ClaimSchedule({ groups }: { groups: Lists['claims'] }) {
+  const columns = [{ label: 'claim' }, { label: 'standing' }, { label: 'section' }];
+  return (
+    <table className={styles.schedule} aria-label="Claims">
+      <Head columns={columns} />
       <tbody>
         {groups.map((group) => [
           <tr key={group.title} className={styles.group}>
@@ -85,13 +106,11 @@ function ClaimSchedule({ groups }: { groups: Lists['claims'] }) {
             </th>
           </tr>,
           ...group.rows.map((row) => (
-            <tr key={row.ref.id}>
-              <td>
-                <Ref to={row.ref} />
-              </td>
-              <td>{row.says}</td>
-              <td>{row.section && <PageLink to={row.section.sectionId}>{row.section.heading}</PageLink>}</td>
-            </tr>
+            <Row key={row.ref.id} columns={columns} cells={[
+              <Ref to={row.ref} />,
+              row.says,
+              row.section && <PageLink to={row.section.sectionId}>{row.section.heading}</PageLink>,
+            ]} />
           )),
         ])}
       </tbody>
@@ -100,18 +119,13 @@ function ClaimSchedule({ groups }: { groups: Lists['claims'] }) {
 }
 
 function AssumptionSchedule({ schedule }: { schedule: Lists['assumptions'] }) {
+  const columns = [{ label: 'assumption' }, { label: 'answered by' }, { label: 'claims', num: true }];
   return (
-    <table className={styles.schedule}>
-      <Head columns={[{ label: 'assumption' }, { label: 'answered by' }, { label: 'claims', num: true }]} />
+    <table className={styles.schedule} aria-label="Assumptions">
+      <Head columns={columns} />
       <tbody>
         {schedule.rows.map((row) => (
-          <tr key={row.ref.id}>
-            <td>
-              <Ref to={row.ref} />
-            </td>
-            <td>{row.provider}</td>
-            <td className={styles.num}>{row.claims}</td>
-          </tr>
+          <Row key={row.ref.id} columns={columns} cells={[<Ref to={row.ref} />, row.provider, row.claims]} />
         ))}
         {schedule.bounds.map((group) => [
           <tr key={group.model.id} className={styles.group}>
@@ -127,13 +141,7 @@ function AssumptionSchedule({ schedule }: { schedule: Lists['assumptions'] }) {
             </th>
           </tr>,
           ...group.rows.map((row) => (
-            <tr key={row.ref.id}>
-              <td>
-                <Ref to={row.ref} />
-              </td>
-              <td>{row.provider}</td>
-              <td className={styles.num}>1</td>
-            </tr>
+            <Row key={row.ref.id} columns={columns} cells={[<Ref to={row.ref} />, row.provider, 1]} />
           )),
         ])}
       </tbody>
@@ -142,46 +150,36 @@ function AssumptionSchedule({ schedule }: { schedule: Lists['assumptions'] }) {
 }
 
 function ExaminationSchedules({ examination }: { examination: Lists['examination'] }) {
+  const models = [{ label: 'model' }, { label: 'engine' }, { label: 'covers' }, { label: 'established', num: true }];
+  const corrections = [{ label: 'correction' }, { label: 'on' }];
+  const decisions = [{ label: 'decisions' }, { label: 'by, as declared' }];
   return (
     <>
-      <table className={styles.schedule}>
-        <Head columns={[{ label: 'model' }, { label: 'engine' }, { label: 'covers' }, { label: 'established', num: true }]} />
+      <table className={styles.schedule} aria-label="Models">
+        <Head columns={models} />
         <tbody>
           {examination.models.map((model) => (
-            <tr key={model.ref.id}>
-              <td>
-                <Ref to={model.ref} />
-              </td>
-              <td>{model.engine}</td>
-              <td>{model.covers}</td>
-              <td className={styles.num}>{model.established}</td>
-            </tr>
+            <Row key={model.ref.id} columns={models} cells={[
+              <Ref to={model.ref} />, model.engine, model.covers, model.established,
+            ]} />
           ))}
         </tbody>
       </table>
       {examination.corrections.length > 0 && (
-        <table className={styles.schedule}>
-          <Head columns={[{ label: 'correction' }, { label: 'on' }]} />
+        <table className={styles.schedule} aria-label="Corrections">
+          <Head columns={corrections} />
           <tbody>
             {examination.corrections.map((correction) => (
-              <tr key={correction.ref.id}>
-                <td>{correction.kind}</td>
-                <td>
-                  <Ref to={correction.ref} />
-                </td>
-              </tr>
+              <Row key={correction.ref.id} columns={corrections} cells={[correction.kind, <Ref to={correction.ref} />]} />
             ))}
           </tbody>
         </table>
       )}
-      <table className={styles.schedule}>
-        <Head columns={[{ label: 'decisions' }, { label: 'by, as declared' }]} />
+      <table className={styles.schedule} aria-label="Decisions">
+        <Head columns={decisions} />
         <tbody>
           {examination.decisions.map((maker) => (
-            <tr key={maker.by}>
-              <td className={styles.num}>{maker.count}</td>
-              <td>{maker.by}</td>
-            </tr>
+            <Row key={maker.by} columns={decisions} cells={[maker.count, maker.by]} />
           ))}
         </tbody>
       </table>

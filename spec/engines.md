@@ -1,45 +1,62 @@
 # The engines
 
-Spells out [SPEC.md](SPEC.md) for how each engine is
-driven: the engine text a model's files hold; `model.md` and its tables; what
-each slot holds on each engine; how code composes each question for TLC, Alloy
-and the lifecycle engine, and the replay; and the form of a kept trace. Which
-questions are asked, what their evidence holds and when it is current are
-[evidence.md](evidence.md)'s; which slots exist and when they are owed,
-[models.md](models.md)'s. `M<n>` is line n of [SPEC.md](SPEC.md).
+For a [design argument](SPEC.md#the-record), Forma generates questions
+from the restatement, the model and its slots. Each design run puts one
+question to TLC, Alloy or the lifecycle engine. The command `forma run`
+can run several questions.
+
+This contract defines the input forms, the operations each engine performs
+and the traces Forma retains. The [model contract](models.md) defines
+which slots exist and when they are owed. The [evidence contract](evidence.md)
+defines which questions Forma asks, the records it writes and when they
+are current.
+
+A [named examination](SPEC.md#examinations) has its own
+[native operations](checks.md#tools). `forma examine` runs the operations
+the author specified. Their answers confer no design standing.
 
 <a id="engine-text"></a>
 
 ## Engine text
 
-Code reads engine text only through the engine's own parser, from the toolchain
-[evidence.md §toolchain](evidence.md#toolchain) pins: SANY for TLA+, Alloy's own parser
-for Alloy. Where a check needs a question the files do not ask, code generates a
-module that asks it, such as one applying each operator to its parameters, and
-has the parser read that (M33–34, M103).
+Forma reads native source only through the parsers in the
+[pinned toolchain](evidence.md#toolchain). It uses SANY for TLA+ and
+Alloy's own parser for Alloy. When a check requires an expression absent
+from the files, Forma generates a module and submits it to the parser.
+For example, a module can apply each operator to the parameters in its row.
 
-Alloy's parser is used two ways. Its command line's `commands` parses and
-type-checks a file with every module it opens, and reports an error by line and
-column. Its language server lists each signature, field, predicate, function,
-assertion and command a file defines, with its source range, but never a fact or
-an `open`. A range counts lines and characters from zero, and Alloy ends a line
-at a line feed, a carriage return or the two together, so code counts a file's
-lines the same way wherever it reads a range (M103).
+Alloy provides two views of a file.
 
-**What a parser gave may be kept**, in the operating system's temporary folder
-and nowhere in the project, under the SHA-256 of every file the parser read,
-the pinned tool and the code that reads its output. A kept result is used only
-under that key, so it gives exactly what parsing again gives, and deleting it
-changes nothing (M54).
+- On the command line, `commands` parses and type-checks the file and
+  every module it opens. It reports errors by line and column.
+- The language server lists each signature, field, predicate, function,
+  assertion and command the file defines, with its source range. It omits
+  facts and `open` declarations. Ranges count lines and characters from
+  zero. Wherever Forma uses a range, it counts a line feed, a carriage
+  return or a carriage return followed by a line feed as one line ending.
+
+Forma may cache a parser result in the operating system's temporary
+directory, outside the project. The SHA-256 key identifies the parser
+request, every input file, the pinned tool and the code that reads the
+output. Forma may reuse the result only for that key. Removing the cache
+has no effect on the result.
 
 <a id="model-md"></a>
 
 ## `model.md`
 
-A model is a set of engine files covering a set of parts, and carries an action
-table, a state projection and its bounds (M94–101). A TLC or Alloy model writes
-them in `model.md`; a lifecycle model has none
-([models.md §lifecycle-model](models.md#lifecycle-model)).
+A [model](SPEC.md#models-and-slots) covers a set of parts. For TLC and
+Alloy, `model.md` gives the action table, state projection and bounds for
+the model's engine files. A [lifecycle model](models.md#lifecycle-model)
+uses the confirmed lifecycles of one part directly. It has no `model.md`
+or engine files.
+
+`model.md` begins with the model's name as a level-1 heading, followed by
+the field table. Each of `## Bounds`, `## Actions`, `## Misbehaviours` and
+`## Phases` must occur once, in any order. Each section contains only its
+table. The file admits no other material. The
+[table and cell rules](forms.md#page-rules) apply. Each reference to an
+entry must have the form `<part>/<key>`.
 
 ```markdown
 # Tenant documents, whole system
@@ -78,548 +95,814 @@ them in `model.md`; a lifecycle model has none
 | documents/document | d \in Docs | DocPhase(d) |
 ```
 
-`model.md` is a level-1 heading, the model's name; the field table; and the four
-sections `## Bounds`, `## Actions`, `## Misbehaviours` and `## Phases`, each
-once, in any order, each holding only its table. Nothing else stands in it. Its
-tables follow [forms.md §page-rules](forms.md#page-rules)'s rules for tables and
-cells, and every reference in it is written `<part>/<key>` (M59–60, M94–101).
-
+<a id="fields-m94101"></a>
 <a id="model-fields"></a>
 
-### Fields (M94–101)
+### Fields
 
 | Field | Value |
 | --- | --- |
 | Engine | `tlc` or `alloy` |
-| Parts | the parts the model covers: keys of parts on the part list, each once |
-| Entry | the root engine file, by its name. For `tlc`, a `.tla` file that defines `Init`, a state predicate, and `vars`, the tuple of every variable the model declares, each once; code composes the next-state relation from the Actions and Misbehaviours tables ([§composition](engines.md#composition)), so an own `Next` is not used. For `alloy`, an `.als` file, the root module, whose own facts give the initial state and the transitions |
-| Type invariant | for `tlc`, the name of a state predicate the model's files define, which every question on the model checks; for `alloy`, `-` |
+| Parts | The parts the model covers. Give one or more keys from the part list, each once, separated by `, `. |
+| Entry | The name of the root engine file, including its extension |
+| Type invariant | For `tlc`, the name of a state predicate defined in the model's files. For `alloy`, `-` |
 
-A model's engine files are the files at the top of its folder with its engine's
-extension, `.tla` for `tlc` and `.als` for `alloy`, so a module is opened or
-extended by its name alone and never by a path (M50, M94).
+The model includes every file with its engine's extension at the top
+of its folder. The entry must be one of these files. Modules open or
+extend one another by name alone.
 
-Code composes files and definitions of its own beside a model's, each named from
-`Forma` or `forma`, and a slot defines `Claim`, `Target`, `Fault` or `End`
-([models.md §slots](models.md#slots)). Those names are kept for them on every
-engine: no engine file of a model has a name beginning `Forma` or `forma`; none
-defines a name beginning so; on TLC none defines `Invariant`, `Property`,
-`Fairness`, `Target`, `Fault` or `End`, and on Alloy none defines anything the
-language server lists ([§engine-text](engines.md#engine-text)) named `Claim`,
-`Target`, `Fault` or `End`, since a slot defines those; and no parameter or Over
-the tables below name begins so, since code binds a row's parameters and an Over
-around its own names (M103, M112–115).
+- For `tlc` the extension is `.tla`. The entry must define the state
+  predicate `Init` and `vars`, a tuple containing every declared variable
+  once, in any order. Forma checks the type invariant on every question.
+  It [composes the next-state relation](engines.md#composition) from the
+  Actions and Misbehaviours tables. The entry may define `Next`. Forma
+  ignores it when composing that relation.
+- For `alloy` the extension is `.als`. The facts of the root module give
+  the initial state and the transitions.
 
+Forma reserves the prefixes `Forma` and `forma` for generated files and
+definitions. The prefix check ignores case. No engine file name, definition
+name, row parameter or parameter in **Over** may begin with either prefix.
+The following names also belong to [slots](models.md#slots).
+
+- On TLC the model must define none of `Invariant`, `Property`, `Fairness`,
+  `Target`, `Fault` or `End`.
+- On Alloy no definition the [language server](engines.md#engine-text)
+  lists may be named `Claim`, `Target`, `Fault` or `End`.
+
+<a id="bounds-m101"></a>
 <a id="bounds"></a>
 
-### Bounds (M101)
+### Bounds
 
-`| Bound | Value | Meaning |`. **Meaning** says what the row bounds, in the
-developer's terms, such as "two people, two tenants, one document"; the basis
-line shows it (M269–271; [account.md §basis-line](account.md#basis-line)). An agent
-writes the bounds; the developer carries them
-([decisions.md §carry](decisions.md#carry)), and a changed bound makes
-new questions ([evidence.md §names](evidence.md#names)) (M127–130,
-M215–216, M237–238).
+The table is `| Bound | Value | Meaning |`. An agent writes the bounds.
+The developer [carries them](decisions.md#carry). **Meaning** describes
+the limit in the developer's terms, for example
+"two people, two tenants, one document". It appears on the
+[basis line](account.md#basis-line).
+A changed bound gives [new questions](evidence.md#names). The old
+questions retain their evidence.
 
-Each engine, and its rows:
+Each claim takes all the model's bounds except that a TLC liveness claim
+omits `constraint`. Forma writes configuration values and command bounds
+from the forms below. It refuses a value outside its form, including any
+additional configuration or command text.
 
-- **`tlc`**: `constant <Name>`, exactly one for each constant the entry and the
-  modules it uses declare, and none for any other name; optionally one
-  `constraint`, whose Value is a state predicate written in the cell as native
-  text, which may use what the model's files define, so that the bound is in the
-  row and a change to it is a changed bound; it bounds every question on the
-  model but a liveness claim's, and the evidence of every question it bounds
-  carries it as a bound; and one `choose <Operator>` for each operator of the
-  model's files whose definition uses `CHOOSE`, its Value `-`
-- **`alloy`**: `scope`, once: what follows `for` in a command, in the scope form
-  below, such as `3 but exactly 1 Doc`; optionally `steps`, a number of steps or
-  a range `m..n` of them, such as `5` or `1..10`, and `int`, the integer
-  bitwidth, a number of at least 1; each at most once
+#### TLC bounds
 
-A `choose` row records a trade: `\E` in `Init` explores every choice while
-`CHOOSE` picks one, so what the pick leaves unexplored is a bound the result
-carries, and its Meaning says what is not explored, in the developer's terms.
-Code checks that the operator it names is defined in the model's files
-([models.md §model-answer](models.md#model-answer)); that the agent recorded
-every `CHOOSE` is not checked, since code reads no engine text but through the
-parser, and so it stands with the encoding's fidelity among what the account
-cannot know ([account.md §cannot-know](account.md#cannot-know)).
+| Bound | Occurrences | Value |
+| --- | --- | --- |
+| `constant <Name>` | Once for each constant declared by the entry and the modules it uses. No other constant may have a row. | A constant value in the form below |
+| `constraint` | At most once | A native state predicate written in the cell. It may use definitions from the model's files. |
+| `choose <Operator>` | Once for each operator in the model's files whose definition uses `CHOOSE` | `-` |
 
-A constant's Value is written in a small form, which code reads itself because it
-is Forma's, not the engine's: an integer; a string in double quotes; `TRUE` or
-`FALSE`; a range `m..n` of integers; or a set `{…}` of such values or of
-model-value names, a model-value name being letters, digits and underscores.
-Reduction shrinks values in this form (M101, M148;
-[evidence.md §surprises](evidence.md#surprises)).
+A constant value is an integer, a string in double quotes, `TRUE`, `FALSE`,
+an integer range `m..n` or a set `{…}`. Integers may be negative. A set
+may be empty or contain comma-separated values in these forms, including
+sets, and model-value names. A model-value name consists of ASCII letters,
+digits and underscores and may occur only within a set. Forma reads the
+values itself and uses their structure to
+[reduce a surprise](evidence.md#surprises).
 
-An Alloy scope is written in a small form too, read by code for the same reason:
-a default number; or a default number, ` but ` and one or more signature bounds
-separated by `, `; or signature bounds alone. A signature bound is a number,
-after `exactly ` or not, then a space and the signature's name, as in
-`exactly 1 Doc`; a name is letters, digits and underscores, with `/` after each
-module it is qualified by. Steps and the bitwidth have their own rows and never
-stand in the scope (M101).
+Every question on the model except a liveness claim's questions records
+and applies the constraint when present. Changing the predicate in the
+cell changes the bound.
 
-Code writes a configuration's constants and a command's bounds from these values,
-so a value not in its form is refused, and nothing but a bound can stand in one
-(M101, M127–128).
+In `Init`, `\E` explores every choice and `CHOOSE` selects one. The
+**Meaning** of a `choose` row must describe which choices remain
+unexplored. Forma [checks that the operator exists](models.md#model-answer)
+in the model's files. It does not check whether the agent has recorded
+every use of `CHOOSE`. Both completeness and fidelity to the design remain
+[matters for judgement](account.md#cannot-know).
 
-A claim's bounds on a model are every row of its Bounds, but for a liveness claim
-on a TLC model the `constraint` row, which does not bound it (M101, M139–140,
-M215–216).
+#### Alloy bounds
 
+| Bound | Occurrences | Value |
+| --- | --- | --- |
+| `scope` | Once | The scope following `for` in an Alloy command, for example `3 but exactly 1 Doc` |
+| `steps` | At most once | A number of steps or a range `m..n`, for example `5` or `1..10` |
+| `int` | At most once | The integer bitwidth, a decimal integer of at least 1 with no leading zero |
+
+Forma accepts three forms of scope.
+
+- A default number alone.
+- A default number followed by ` but ` and one or more signature bounds.
+- One or more signature bounds alone.
+
+Separate signature bounds with `, `. Each bound has an optional `exactly `,
+a number, a space and a signature name, as in `exactly 1 Doc`. Names
+consist of letters, digits and underscores. Each qualifying module name
+ends in `/`. Steps and bitwidth must appear only in their own rows.
+
+<a id="actions-m9698"></a>
 <a id="model-actions"></a>
 
-### Actions (M96–98)
+### Actions
 
-`| Action | Operator | Parameters |`. One row for each action of each part the
-model covers, and no other. **Action** names the action, `<part>/<action>`.
-**Operator** is an operator (TLC) or predicate (Alloy) defined in the model's
-files that performs it; for TLC it is an action. No two rows of the Actions and
-Misbehaviours tables name one operator, so a fault composed in place of one
-action's operator changes that action alone (M114). **Parameters** lists its
-parameters in order, each with its native domain, `p \in People` for TLC or
-`p: Person` for Alloy; or `none`, which an empty cell is not. A parameter's name
-is letters, digits and underscores, given once in its row. The parameters are
-separated by the commas that stand outside every bracket of a domain and every
-string, so a domain such as `eligible[A, B]` is one (M103).
+The table is `| Action | Operator | Parameters |`. It must contain exactly
+one row for each action of each covered part and no other rows.
 
-For Alloy, **Operator** is the predicate's name alone, without its module, and
-the model's files define exactly one predicate of that name. A parameter ranges
-over atoms: its domain is one whole native expression giving a set of them,
-which may speak of the parameters before it, with no multiplicity such as `set`
-or `lone` and no arrow, since code observes a row's bindings as tuples of atoms
-(M103).
+- **Action** names the action as `<part>/<action>`.
+- **Operator** names the TLC action operator or Alloy predicate that
+  performs the action. The model's files must define it. An operator may
+  appear in only one row across Actions and Misbehaviours. This identifies
+  the single action a fault replaces.
+- **Parameters** lists the parameters in order, each with its native
+  domain, as in `p \in People` for TLC or `p: Person` for Alloy. For an
+  operator with no parameters the cell must contain `none`. An empty cell
+  is invalid.
 
+Each parameter name consists of letters, digits and underscores and must
+occur only once as a binding in its row. A domain may refer to earlier
+parameters. Commas separate parameters only outside parentheses, square
+brackets, braces and double-quoted strings. A domain such as
+`eligible[A, B]` remains intact.
+
+On Alloy, **Operator** gives the unqualified predicate name. The model's
+files must define exactly one predicate with that name. Each parameter
+ranges over atoms. Its domain must be a single native expression for a set
+of atoms, without an arrow or a multiplicity such as `set` or `lone`.
+Forma observes bindings as tuples of atoms over the domains the row gives.
+Acceptance by the parser does not establish equality with the domains in
+the predicate declaration.
+
+<a id="misbehaviours-m9698"></a>
 <a id="model-misbehaviours"></a>
 
-### Misbehaviours (M96–98)
+### Misbehaviours
 
-`| Row | Item | Operator | Parameters |`. One row for each item not struck of
-the menu of each world row with a seam in the parts the model covers
-([forms.md §menu](forms.md#menu)), and no other but a row for a struck item of
-such a row. **Row** names the world row, `<part>/<row>`; **Item** is the item as
-[forms.md §menu](forms.md#menu) writes it; **Operator** and **Parameters** are
-as for Actions.
+The table is `| Row | Item | Operator | Parameters |`. For every world row
+with a seam in a covered part, the table must contain exactly one row for
+each unstruck [menu item](forms.md#menu). It may contain one row for each
+struck item. No other rows are permitted.
 
+**Row** names the world row as `<part>/<row>`. **Item** gives the
+[menu key](forms.md#menu) used in paths. **Operator** and **Parameters**
+follow the rules for Actions.
+
+Forma selects strikes before checking independent support for a carry.
+Loss of that support leaves the exclusion in force. A struck item has
+neither an `enabled` nor a `misbehaviour` question. TLC omits its row.
+Alloy observes the row if present and excludes a matching step unless an
+Actions row also matches. Strikes have no effect on the lifecycle model.
+
+<a id="phases-m99100"></a>
 <a id="model-phases"></a>
 
-### Phases (M99–100)
+### Phases
 
-`| Lifecycle | Over | Expression |`. One row for each lifecycle of each part the
-model covers, and no other. **Lifecycle** names it, `<part>/<lifecycle>`.
-**Over** names one parameter and its native domain, as a Parameters item does.
-**Expression**, in that parameter, gives the entity's phase: for TLC, a state
-function whose value is a string equal to a phase as its lifecycle writes it;
-for Alloy, an atom of the signature named by the phase, each hyphen written as an
-underscore. For Alloy, the model's files define exactly one signature of that
-name for each phase, an atom of two of them is in no one phase, and an Over's
-domain and its Expression are each one whole native expression giving a set of
-atoms.
+The table is `| Lifecycle | Over | Expression |`. It must contain exactly
+one row for each lifecycle of each covered part and no other rows.
+**Lifecycle** names the lifecycle as `<part>/<lifecycle>`. **Over** binds
+one parameter with its native domain, in the form used in **Parameters**.
+**Expression** gives the phase of the entity that parameter identifies.
 
-The tables also serve questions with no slot: whether each row's operator is
-enabled, whether each Phases expression gives one of its lifecycle's phases,
-and, for Alloy, whether the model's facts admit an instance (M99–103, M131–135;
-[evidence.md §questions](evidence.md#questions)).
+- On TLC the expression is a state function returning the phase as a
+  string, exactly as the lifecycle names it.
+- On Alloy the domain in **Over** and the value in **Expression** must
+  each be one native expression for a set of atoms. For each phase the
+  model's files must define exactly one signature of the same name,
+  with each hyphen replaced by an underscore. The projection must
+  give exactly one atom belonging to exactly one of the lifecycle's phase
+  signatures. An atom in two signatures fails this test.
+
+Forma also uses the tables for
+[questions without slots](evidence.md#questions). These test whether a
+row's operator is enabled, whether each projection returns a phase of
+its lifecycle and, on Alloy, whether the facts admit an instance.
 
 <a id="slot-forms"></a>
 
 ## What each slot holds
 
-Every Markdown form below follows [forms.md §page-rules](forms.md#page-rules)'s
-rules for tables and cells. A field
-table is `| Field | Value |` with the rows given, each once. A fenced block is one
-fenced code block with the info string `tla` or `alloy`. A slot holds what its
-form gives and nothing else (M59–60, M107–108).
+A slot must contain exactly the material specified for its kind and
+engine. Each Markdown form follows the
+[table and cell rules](forms.md#page-rules). A field table has the columns
+`| Field | Value |` and exactly one row for each specified field. A
+native block is one fenced code block with the info string `tla` or
+`alloy`. Native text must define only the names required for the slot.
+It must introduce no variables, constants or modules. Only a fault's
+definition may take parameters.
 
-**Encoding** (M112): the native property, or why this engine cannot express it.
+### Encoding
 
-Each engine, and what the file holds:
+The encoding states the native property or gives a reason why the engine
+cannot express the claim.
 
-- **TLC, `encoding.tla`**: exactly one of `Invariant`, a state predicate, and
-  `Property`, a temporal formula; for a claim of kind liveness, `Property` and
-  `Fairness` (below)
-- **Alloy, `encoding.als`**: exactly one assertion, `assert Claim`
-- **lifecycle, `encoding.md`**: a forbidden form (below), for a claim of kind
-  safety or structure; a claim of kind liveness gives a reason, since a
-  forbidden form is no liveness property
-- **any, `encoding.md`**: a field table with the one row `Cannot express`: why
-  this engine cannot express the claim
+| Engine | File | Required content |
+| --- | --- | --- |
+| TLC, safety or structure | `encoding.tla` | Either the state predicate `Invariant` or the temporal formula `Property`, never both |
+| TLC, liveness | `encoding.tla` | Both `Property` and `Fairness` |
+| Alloy | `encoding.als` | Exactly one assertion, `assert Claim` |
+| Lifecycle, safety or structure | `encoding.md` | One forbidden form |
+| Any engine | `encoding.md` | A field table with the single row `Cannot express` giving the reason |
 
-`Fairness` is a conjunction of terms. Each term is `WF_vars` or `SF_vars` of one
-operator of the Actions table, applied to its row's parameters by their names in
-the row's order, to which constant-level conditions on those parameters may be
-conjoined. Each of the row's parameters is bound once, over the domain its row
-gives, written as the row writes it: either by the one `\A` the term stands
-under, which asks fairness of each binding by itself, or by one `\E` at the head
-of the action inside `WF_vars` or `SF_vars`, which asks it of the row whatever
-the binding. A term of a row with no parameter stands alone (M72, M112).
+A lifecycle model requires the reason for every liveness claim. A
+forbidden form can exclude a combination or transition but cannot express
+liveness.
 
-**Witness** (M113), `witness-<key>.md`: a field table with the one row `Meaning`,
-what is reached, in the developer's terms; then, on TLC, one fenced `tla` block
-defining exactly `Target`, a state predicate; on Alloy, one fenced `alloy` block
-defining exactly `pred Target`; on a lifecycle model, a combination or a
-transition to reach (below).
+On TLC, `Fairness` is a conjunction of terms. Each term applies `WF_vars`
+or `SF_vars` to one operator from Actions. The application must use the
+row's parameter names in row order. It may conjoin constant-level
+conditions on those parameters with the action.
 
-**Misbehaviour witness** (M113, M134–135), `<item>.tla` or `<item>.als`: native
-text only. On TLC, exactly one definition, `Target`, a state predicate that holds
-once the misbehaviour has happened; on Alloy, exactly one predicate,
-`pred Target`.
+Bind each parameter once over its domain as written in the row. Only
+whitespace outside strings may differ. A parameter can be bound in either
+of two places.
 
-**Fault** (M114, M297–300), `fault-<key>.md`: a field table
+- One `\A` outside the term requires fairness separately for each
+  binding. Its domains must be constant-level.
+- One `\E` at the head of the action inside `WF_vars` or `SF_vars`
+  requires fairness for the action over those bindings collectively.
+  A parameter with a state-dependent domain must be bound here.
+
+A term for an operator with no parameters stands alone, without a
+quantifier.
+
+### Witness
+
+`witness-<key>.md` begins with a field table. Its only row, `Meaning`,
+describes the target in the developer's terms. The target follows the
+table.
+
+| Engine | Target |
+| --- | --- |
+| TLC | One `tla` block defining exactly `Target`, a state predicate |
+| Alloy | One `alloy` block defining exactly `pred Target` with no parameters |
+| Lifecycle | One combination of phases or one transition to reach |
+
+### Misbehaviour witness
+
+A misbehaviour witness contains only native text. The target describes
+a state reached once the misbehaviour has occurred. On TLC, `<item>.tla`
+defines exactly one state predicate, `Target`. On Alloy, `<item>.als`
+defines exactly one predicate, `pred Target`, with no parameters.
+
+### Fault
+
+`fault-<key>.md` begins with this field table.
 
 | Field | Value |
 | --- | --- |
-| Action | on TLC and Alloy, an action of the model's Actions table, as its row writes it; on a lifecycle model, `-` |
-| Mechanism | the mechanism removed, in the developer's terms |
+| Action | On TLC and Alloy, an action exactly as named in the model's Actions table. On a lifecycle model, `-`. |
+| Mechanism | The mechanism removed, in the developer's terms |
 
-then, on TLC, one fenced `tla` block defining `Fault`, an action taking the
-parameters of the action's operator; on Alloy, one fenced `alloy` block defining
-`pred Fault` with the parameters of the action's predicate; on a lifecycle
-model, an overlay `| Lifecycle | Phase | Action | Outcome |`, whose rows replace
-cells of the part's lifecycles: Lifecycle one of them by its key, Phase one of
-its phases, Action an action it has as a column, at least one row and each cell
-at most once, and Outcome written as [forms.md §lifecycles](forms.md#lifecycles)
-writes a lifecycle cell, empty as a lifecycle cell may be. Code composes a fault
-in its action's row alone on TLC, and on Alloy in place of the action's
-predicate, wherever the model's files use it; with its overlay over the
-lifecycles on a lifecycle model; so only that action, or those cells, differ,
-and the claim's encoding and the type invariant are unchanged by construction
-(M114; [§composition](engines.md#composition)).
+The replacement follows the field table.
 
-**Schedule** (M115, M304–306), `schedule.md`: these tables, each once and told by
-its columns, and for a journey that should happen its end.
+- On TLC one `tla` block defines `Fault`, an action taking the parameters
+  of the action's operator.
+- On Alloy one `alloy` block defines `pred Fault` with the parameters of
+  the action's predicate.
+- On a lifecycle model an overlay table
+  `| Lifecycle | Phase | Action | Outcome |` replaces one or more cells.
+  **Lifecycle** names a lifecycle of the part by key. **Phase** names one
+  of its phases and **Action** one of its action columns. Each cell may
+  appear at most once. **Outcome** follows the
+  [lifecycle cell rules](forms.md#lifecycles) and may be empty.
 
-1. An entity table `| Entity | Value |` giving, each once, the native value, a
-   constant-level expression, of every entity the journey names and of every
-   entity a step with a case moves, the entity a step acts on being the one
-   [lifecycle-tool.md §stepping](lifecycle-tool.md#stepping) gives. On Alloy a value
-   is an expression giving one atom, the entity's: the atom it gives in the first
-   state.
-2. When the journey has a start table, a start table `| Start |` with one row: a
-   native state predicate for the state the journey starts from.
-3. A steps table `| Step | Bindings |`, one row per step of the journey, numbered
-   as the journey numbers them, in order. Bindings gives each parameter of the
-   step action's operator as `<parameter> = <native expression>`, the pairs
-   separated by `; ` where it stands outside every bracket of an expression and
-   every string; or `none` when the operator has no parameters.
-4. For a journey that should happen, its end, which the journey's path question
-   asks of the state after its last step
-   ([evidence.md §questions](evidence.md#questions)): a field table with the one row
-   `Meaning`, how `End` reads the journey's `Expected end`, in the developer's
-   terms; then, on TLC, one fenced `tla` block defining exactly `End`, a state
-   predicate over the model's variables and constants; on Alloy, one fenced
-   `alloy` block defining exactly `pred End`, with no parameters, a predicate
-   over the last state. A must-not journey's schedule has no end and defines no
-   `End` (M115).
+During [composition](engines.md#composition) Forma changes only the
+selected action row on TLC, the predicate used throughout the model on
+Alloy, or the listed cells on a lifecycle model. The claim's encoding and
+the TLC type invariant remain byte for byte unchanged. The expected
+outcome `caught` matches a recorded `violation` only when the claim's
+own property fails. A type violation cannot satisfy that expectation.
 
-**Lifecycle forms** (M119–120). A forbidden form, and a lifecycle witness's
-target, is one of two tables, naming lifecycles of the model's part by key, whose
-questions are asked once each lifecycle they name is confirmed:
-`| Lifecycle | Phase |`, phases that must never hold together (for a witness,
-must be reached together), at least one row and at most one per lifecycle; or
-`| Lifecycle | From | Action | To |` with one row, a move that must never be
-taken (for a witness, must be taken), its Action one the lifecycle has as a
-column and From and To phases of it.
+### Schedule
+
+`schedule.md` supplies the native values and bindings for a journey on
+TLC or Alloy. Forma identifies the tables by their columns. Each required
+table must occur once.
+
+1. The entity table `| Entity | Value |` must give a constant-level native
+   expression for every entity the journey names and every entity a step
+   with a case moves. [Journey stepping](lifecycle-tool.md#stepping)
+   determines which entity each step acts on. Each entity may occur only
+   once. The table is required even when it has no rows. On Alloy the
+   expression must give one atom. Its value in the first state identifies
+   the entity throughout the journey.
+2. The start table `| Start |` is required exactly when the journey has
+   start rows. Its single row gives a native state predicate for the
+   state in which the journey begins.
+3. The steps table `| Step | Bindings |` has one row per journey step,
+   with the same numbering and order. **Bindings** must bind exactly the
+   parameters of the operator in the step's Actions row, each
+   once. Write each binding as `<parameter> = <native expression>`.
+   Separate bindings with `; ` outside parentheses, square brackets,
+   braces and double-quoted strings. Use `none` for a parameterless
+   operator.
+4. A journey that should happen requires an end. A field table with the
+   single row `Meaning` explains in the developer's terms how `End`
+   represents the journey's `Expected end`. One native block must follow
+   that table immediately. On TLC a `tla` block defines exactly `End`, a
+   state predicate over the model's variables and constants. On Alloy an
+   `alloy` block defines exactly `pred End`, a predicate with no parameters.
+   The [path question](evidence.md#questions) tests the predicate in the
+   state after the last step. A must-not journey has no end in its
+   schedule and must define no `End`.
+
+### Lifecycle forms
+
+A forbidden form and a lifecycle witness each use one of two tables.
+**Lifecycle** names a lifecycle of the model's part by key. Forma asks
+the question only when every lifecycle named in the form or in a
+fault overlay for that question is confirmed.
+
+- A combination `| Lifecycle | Phase |` has at least one row and at most
+  one per lifecycle. Each phase must belong to the named lifecycle. All
+  rows must hold together to violate the prohibition or reach the target.
+- A transition `| Lifecycle | From | Action | To |` has exactly one row.
+  **From** and **To** name phases of the lifecycle. **Action** names one
+  of its action columns. Taking that action from the first phase to the
+  second violates the prohibition or reaches the target.
 
 <a id="composition"></a>
 
 ## Composing a question
 
-Code composes every question of a claim, and every question of a model, on the
-same model bytes and the same bounds, except that on TLC a liveness claim's
-questions leave the model's constraint out ([§tlc](engines.md#tlc)) (M136–138).
-A slot's native text, the file itself or its fenced block
-([§slot-forms](engines.md#slot-forms)), enters the generated files as written;
-only current slots are composed, so a slot owed again composes nothing until it
-is accepted again. A question on a TLC or Alloy model reads its model's
-`model.md` and every engine file of the model, and every question its slots'
-files (M168–169). The generated files are, on TLC, `FormaExam.tla` and
-`FormaExam.cfg`; on Alloy, `FormaExam.als` and, for a fault, the copy of the
-model file it rewrites under that file's name; on the lifecycle engine,
-`lifecycles.json`, the data form, and `question.json`, what it asks. The same
-inputs compose the same bytes, so composing again tells currency
-([evidence.md §currency](evidence.md#currency); M166–167).
+For the [design ceremony](SPEC.md#the-ceremony), Forma uses the same model
+bytes and bounds for the questions on a model. A [TLC](engines.md#tlc)
+liveness claim omits the model's constraint from all its questions. A
+[reduction](evidence.md#reductions) substitutes smaller bounds for the
+question it repeats. A [weaker form](evidence.md#weaker) replaces the
+encoding in a base question.
 
-A step with a case is taken only as its case: in each lifecycle of the action's
-part that has the action as a column, the entity the schedule gives for it moves
-from its phase, as the Phases read it before the step, to the outcome the
-lifecycle's cell gives the case in that phase, as they read it after; a phase
-whose cell refuses the case gives no move. A step with a case whose action no
-lifecycle of its part has as a column is asked as its operator alone, and the
-evidence's `cases` lists it (M115, M304–306).
+An ordinary design question requires current slots. A slot due again
+must be accepted again before it can supply that question. For
+[reductions and weaker forms](evidence.md#questions), Forma reconstructs
+the original question from filled slots. The same rule applies when
+[replaying a run for an explanation](evidence.md#rerun). These operations
+can use a filled slot that is [owed again or kept](models.md#slot-currency)
+if the question still composes. Replay changes no tracked file.
+
+Forma reads the files for the [slots](engines.md#slot-forms) used in the
+question. It copies their native text, whether a whole file or a fenced
+block, into the generated files as written. For TLC and Alloy it also
+reads `model.md` and every engine file of the model. The same inputs
+produce the same bytes. Forma recomposes the question to
+[check currency](evidence.md#currency).
+
+| Engine | Generated files |
+| --- | --- |
+| TLC | `FormaExam.tla` and `FormaExam.cfg` |
+| Alloy | `FormaExam.als` and, for a fault, a modified copy of the model file under its original name |
+| Lifecycle | `lifecycles.json` for the model data and `question.json` for the question |
+
+If Forma cannot compose a question, `forma run` skips it and reports the
+reason. The attempt supplies no result and leaves existing evidence for
+that question unchanged. An engine that starts but fails to answer gives
+`unanswered`, subject to the [run limits](evidence.md#limits).
+
+### Starting conditions
+
+On TLC and Alloy, Forma checks the [journey's start](forms.md#journeys)
+for each entity in the schedule and each lifecycle to which that entity
+belongs. It uses the [Phases table](engines.md#model-phases) to test the
+following conditions, even for the empty path before a refusal at step
+one.
+
+| Lifecycle | Start row for this entity and lifecycle | Required state |
+| --- | --- | --- |
+| Initially present | Present | The projection gives the listed phase. |
+| Initially present | Absent | The projection gives the initial phase. |
+| `entered by` an action | Present | The entity belongs to **Over** and the projection gives the listed phase. |
+| `entered by` an action | Absent | The entity lies outside **Over**. Forma asks for no phase while it is absent. |
+
+A journey with start rows also has a separate `start` question. It asks
+whether the schedule's start predicate and all the starting conditions
+hold together in a reachable state. A `path` or `refusal` question must
+satisfy the starting conditions in its own search.
+
+### Scheduled steps and cases
+
+Each scheduled step applies its Actions operator to its bindings. For a
+step with a case, Forma also checks every lifecycle of the action's part
+that has that action as a column. For each such lifecycle it reads the
+scheduled entity's phase before and after the step. The corresponding
+cell in the source phase must give the resulting phase for that case.
+A refusal in any such cell precludes the move.
+
+If a step names a case but no lifecycle of the part has the action as
+a column, Forma tests the operator alone. For `path` and `refusal`,
+`cases` lists the numbers of all such steps tested by that question.
+
+For a must-not journey whose refused step is n, `path` asks whether steps
+1 through n − 1 can occur in order. The separate `refusal` question tests
+whether step n is enabled after that prefix, with its bindings and case.
+A result of `not enabled` alone cannot show that the prefix is reachable.
 
 <a id="tlc"></a>
 
 ### TLC
 
-The wrapper is a module that extends the model's entry and holds the slots' text
-and code's definitions, among them `FormaConstraint`, the constraint row's
-predicate as the row writes it. The configuration gives each constant of the
-Bounds its value, `FormaConstraint` as the constraint unless it is left out, and
-the question as an invariant or a property. A fault is composed in its action's
-row alone: that row's `FormaRow<n>` applies `Fault` in place of the row's
-operator, and nothing of the model's files is overridden, so a definition of the
-model's own that uses the action's operator, as a misbehaviour defined through the
-action may, is unchanged (M114). A
-value the configuration cannot hold, a range, a negative integer or a string with
-an escape, at any depth, is given by a definition in the wrapper that the
-configuration substitutes for the constant (M101, M114).
+The wrapper `FormaExam.tla` extends the entry module. It contains the
+slots' native text and the definitions Forma generates for the question.
+`FormaExam.cfg` assigns the constants and names the initial predicate and
+next-state relation or the specification. It lists the type invariant
+first, then the question's invariant or temporal property.
 
-The next-state relation is code's: each row of the Actions table, and each
-Misbehaviours row of an item not struck ([forms.md §menu](forms.md#menu)), is a
-definition of its own, `FormaRow<n>`, the row's operator over its parameters'
-domains, so TLC names the row of every step; the relation is their disjunction,
-and the entry's own `Next`, if any, is not used. A path or start adds one step
-variable. Without a start the journey begins at `Init`, in a state where the
-Phases give each entity of the schedule its lifecycle's initial phase, with its
-first step; with one, the model takes the next-state relation until the start
-holds in a state where the Phases give the journey's start phases, every entity
-the start table does not list being in its lifecycle's initial phase, and then
-the scheduled steps, each free step before the start being a row's own
-definition with the step variable's frame inside it, so TLC still names the row.
-A path with no step to take, a must-not journey refused at its first step with
-no start, takes none: its relation never holds, and it is answered in the first
-state (M96–100, M115). A should-happen journey's path asks the schedule's `End`,
-which the wrapper holds as the slot writes it, of the state after the last step
-(M115). Without a start, every state of a path's search follows from `Init` by
-the scheduled steps alone, the k-th step leading to depth k + 1 of the
-breadth-first search, so the depth the search reached
-([evidence.md §measures](evidence.md#measures)) tells whether a behaviour took
-every step: a should-happen journey's path of n steps that found `not reached`
-at depth n + 1 took them all, and `End` held after the last in none of its
-behaviours ([evidence.md §outcomes](evidence.md#outcomes)). With a start, free
-steps come before the scheduled ones, and the depth does not tell.
+Forma writes constant values in the configuration. If a value contains
+a range, a negative integer or a string with an escape at any depth, the
+wrapper defines the value and the configuration substitutes that
+definition for the constant. A value containing a model-value name
+always stays in the configuration, even when it also contains one of
+those forms. Only the configuration can introduce a model value.
 
-Each kind, and what TLC is asked:
+Where a constraint applies, the wrapper defines `FormaConstraint` with
+the predicate as written in the Bounds row. The configuration names it
+as the constraint. TLC drops behaviours that cross a constraint. This
+can exclude a behaviour that violates a temporal property. A liveness
+claim therefore omits the constraint from its base, faults, witnesses,
+reductions and weaker forms. A search that exceeds its limits without
+the constraint is `unanswered`.
 
-- **`base`, `weaker`, a reduction of a base**: the encoding's `Invariant` as an
-  invariant, or its `Property` as a temporal property, a liveness claim's under
-  its `Fairness`
-- **`fault`, a reduction of a fault**: the same, with the faulted row's
-  `FormaRow<n>` applying `Fault`
-- **`witness`, `misbehaviour`**: an invariant that `Target` does not hold:
-  violated, it is `reached`
-- **`enabled`**: an invariant that the row's operator is enabled for no binding
-  of its parameters over their domains: violated, it is `reached`
-- **`path`**: an invariant that the steps asked have not all been taken, for a
-  should-happen journey with `End` holding in the state after the last:
-  violated, it is `reached`
-- **`start`**: an invariant that the start has not held where the Phases give
-  the start phases: violated, it is `reached`
-- **`refusal`**: after the steps before the refused one, an invariant that the
-  refused step's operator, with its bindings and as its case, is not enabled:
-  violated, it is `enabled`
-- **`phases`**: an invariant that each Phases expression gives one of its
-  lifecycle's phases
+#### Transitions and faults
 
-A search that ends without violating the question's own invariant or property is
-`no violation`, `not reached` or `not enabled`, as its kind asks (M110–115,
-M131–135). Every question checks the model's type invariant first
-([§model-fields](engines.md#model-fields)): a state that breaks it ends the
-search with `violation` of the type invariant, whatever the question, since a
-state outside the model's own types answers no question faithfully. When TLC
-names a conjunct by its place in a module, code names the invariant that place
-belongs to: the question's when it is in the wrapper, the
-type invariant when it is in a model file (M114).
+Forma numbers the Actions rows from one in table order, followed by
+the Misbehaviours rows in table order after omitting
+[struck items](forms.md#menu). Each `FormaRow<n>` applies the row's
+operator with its parameters existentially bound over their domains in
+order. `FormaNext` is the disjunction of those definitions, or `FALSE`
+when there are no rows. This lets TLC identify the row for a step.
+Forma does not use the entry's `Next` as the next-state relation.
 
-The search is TLC's breadth-first model checking with one worker, so a violated
-invariant's trace is a shortest one; a violated temporal property's is the
-behaviour TLC's check finds, which need not be. Simulation, symmetry reduction
-and deadlock checking are never used. A liveness claim's questions, its base,
-faults and witnesses, its reductions and its weaker forms, leave the model's
-constraint out: TLC drops every behaviour that passes beyond a constraint, so
-under one a temporal property could hold only because the behaviour that breaks
-it was cut; without it, a run whose behaviours are too many to search is
-unanswered (M136–142).
+For a fault, only the selected `FormaRow<n>` applies `Fault` in place of
+its operator. No definition in the model files is overridden. A
+misbehaviour or other definition that calls the original operator
+continues to use it.
+
+#### Journey search
+
+The `start` question uses `Init` and `FormaNext` without a step variable.
+It tests the invariant `FormaNoStart` that the start predicate and the
+[starting conditions](engines.md#composition) do not hold together.
+A violation gives `reached`. This search takes no scheduled steps.
+
+Only `path` and `refusal` add the variable `formaStep`. Both use
+`FormaInit` as the initial predicate and `FormaPath` as the next-state
+relation. For a journey that should happen, the path includes all its
+steps. For a must-not journey, both searches include only the steps
+before the refused one in their next-state relation.
+
+- **Without a start table**, the initial state must satisfy `Init` and
+  the starting conditions. `formaStep` starts at 1. Only scheduled steps
+  can follow.
+- **With a start table**, the initial state must satisfy `Init` and
+  `formaStep` starts at 0. While it is 0, the search may take any number
+  of free steps through `FormaNext`. Each `FormaRow<n>` includes
+  `FormaFree`, which requires `formaStep = 0` and `UNCHANGED formaStep`.
+  TLC can therefore still name the row. `FormaReady` holds when
+  `formaStep = 0` and the start predicate and starting conditions hold
+  in the same state. The first scheduled step can begin in any such state.
+
+`FormaPath` is the disjunction of the required `FormaStep<k>`
+definitions and, with a start table, `FormaNext`. Scheduled step k
+requires `formaStep = k`, except that step one with a start table
+requires `FormaReady`. The step applies the operator with its bindings,
+checks any case and sets `formaStep' = k + 1`. No free step can follow
+a scheduled step.
+
+After the prefix, TLC tests `ENABLED` on the refused step's operator
+applied to its bindings and conjoined with any case condition. TLC
+does not take the refused step. For a refusal at step one the prefix
+is empty.
+
+- Without a start table, `FormaPath` never holds. TLC tests the empty
+  path and the refusal in the initial state.
+- With a start table, reaching `FormaReady` completes the empty path.
+  The refusal test applies in each state satisfying `FormaReady`.
+
+On a should-happen path the wrapper includes `End` exactly as supplied.
+The path reaches its target only if `End` holds in the state after the
+last step. Without a start table the initial state has depth 1 and
+step k leads to depth k + 1. If a completed search of an n-step path
+reports `not reached` at [depth](evidence.md#measures) n + 1, some
+behaviour took every step and none satisfied `End` after the last.
+The [outcome](evidence.md#outcomes) includes the reason
+`the expected end does not hold after step <n>`. With a start table,
+free steps contribute to the depth, so this inference is unavailable.
+
+#### Questions and outcomes
+
+| Question | Test | If violated | If the search completes without a violation |
+| --- | --- | --- | --- |
+| `base`, `weaker` or reduction of a base | Check `Invariant` as an invariant or `Property` as a temporal property. A liveness claim uses `Fairness`. | `violation` of the property | `no violation` |
+| `fault` or reduction of a fault | Apply the same test with `Fault` in the selected row. | `violation` of the property | `no violation` |
+| `witness` or `misbehaviour` | `Target` never holds. | `reached` | `not reached` |
+| `enabled` | No binding over the row's domains enables its operator. | `reached` | `not reached` |
+| `path` | No behaviour completes the requested steps with `End` satisfied where required. | `reached` | `not reached` |
+| `start` | No reachable state satisfies both the start predicate and the starting conditions. | `reached` | `not reached` |
+| `refusal` | After the prefix the refused step is never enabled with its bindings and case. | `enabled` | `not enabled` |
+| `phases` | In every reachable state each expression gives a phase of its lifecycle for every entity in **Over**. | `violation` of `phases` | `no violation` |
+
+For liveness the specification is
+`Init /\ [][FormaNext]_vars /\ Fairness`. A constant-level `Invariant`
+or negated `Target` is conjoined with `vars = vars` in the wrapper so
+that TLC checks it as a state predicate, including in the initial state.
+
+On every question the [type invariant](engines.md#model-fields)
+takes precedence. A state that violates it ends the search with
+`violation` of that invariant, even when the question's own test fails
+in the same state. When TLC identifies a violated conjunct by source
+position, Forma attributes a position in the wrapper to the question's
+invariant and a position in a model file to the type invariant.
+
+TLC uses breadth-first model checking with one worker. An invariant
+violation yields a shortest trace. A temporal violation yields the
+behaviour TLC finds, which need not be shortest. Forma uses no simulation,
+symmetry reduction or deadlock checking for these design runs.
 
 <a id="alloy"></a>
 
 ### Alloy
 
-The wrapper, `FormaExam`, opens the model's entry and holds the slots' text,
-code's observers and one command at the question's bounds: `for <scope>`, then
-`<steps> steps` and `<int> Int` for those the Bounds give, after ` but ` when the
-scope is its default number alone and after `, ` when it holds signature bounds.
-The model's own facts give its behaviour. An instance answers the command: a
-`run` that finds one has reached, or found enabled, what it asks; a `check` that
-finds one, a counterexample, has found a violation (M101, M110–115, M131–135).
+The wrapper `FormaExam` opens the entry module and contains the slots'
+native text, the observers and one command, `FormaQuestion`. The model's
+facts specify its behaviour. Each run uses Alloy's default solver on the
+pinned Java runtime in a temporary directory of its own.
 
-Each kind, and its command:
+The command's bounds begin with `for <scope>`. Where the Bounds specify them,
+Forma appends `<steps> steps` and `<int> Int` in that order. It uses
+` but ` after a default number alone and `, ` after signature bounds or
+between additional bounds. The scope names signatures as seen from the
+entry. In the wrapper, Forma replaces a leading `this/` with the entry
+module's name and `/`. It prefixes other qualified names with the entry
+module and `/` unless they already begin with that module. Unqualified
+names stay unchanged.
 
-- **`base`, `weaker`, `fault`, a reduction**: `check Claim`, for a fault on the
-  faulted copy
-- **`witness`, `misbehaviour`**: `run { eventually Target }`
-- **`enabled`**:
-  `run { eventually (some <parameters> | <predicate>[<parameters>]) }`
-- **`phases`**:
-  `check { always (all <Over> | one <expression> and <expression> in <exactly one of the lifecycle's phase signatures>) }`,
-  since an expression can give no atom or several and an atom can be of two
-  signatures
-- **`path`**: a `run` of the steps asked, joined by Alloy's sequence operator
-  `;`, then, for a should-happen journey, `; End`, so that the run conjoins
-  `End` on the state after the last step
-- **`refusal`**: the same of the steps before the refused one, then the refused
-  step: found, it is `enabled`
-- **`start`**:
-  `run { eventually (<start> and <the Phases give the start phases>) }`
-- **`facts`**: `run {}`
+#### Commands and outcomes
 
-A path or refusal of a journey with a start stands under
-`eventually (<start> and <the Phases give the start phases> and …)`. A path, a
-refusal and a start each also ask that every entity of the schedule is exactly
-one atom, so a value that gives none or several is found by the path or start not
-being reached, and no case or start phase holds for want of an entity (M115).
+A `check` searches for a counterexample. An instance gives `violation`
+of the property checked. A completed check without one gives
+`no violation`.
 
-The observers are one signature, `FormaSteps`, a subset of Alloy's integers
-holding one of them, so the wrapper adds no atom to the model's universe and its
-facts mean what they mean alone. It has a variable field for each row of the
-Actions table and each Misbehaviours row, a struck item's too since the model's
-facts may still take it, equal in every state to the bindings for which the row's
-predicate holds from that state to the next; for each Phases row, one equal to
-its entities, the Over's domain, and one for each phase of its lifecycle, equal
-to the entities whose expression gives an atom of that phase's signature, so a
-trace's phases read as `phases` asks them and an entity in no phase is still
-listed; and, for a schedule, one for each entity it gives a value, not variable
-and equal in the first state to that value, so the engine names that entity's
-atom and a case or start phase is asked of that atom whatever the value gives
-later. The observers are written from the phase keys of the Phases rows'
-lifecycles. The wrapper also holds a fact that no step takes a struck
-misbehaviour: where a struck item's row holds for a step, an Actions row holds
-for it too; so every Alloy question asks of the behaviours that take none, and a
-model whose facts cannot go on without one is found by what it no longer reaches
-(M96–98, M148–151).
+- For `base`, `weaker`, `fault` and a reduction, the command is
+  `check Claim`. A weaker form supplies its own assertion. A fault and
+  a reduction of a fault use the modified copy of the model.
+- The `phases` command checks the conjunction of the tests for all Phases
+  rows. Each test has the form
+  `check { always (all <Over> | one <expression> and <expression> in <exactly one of the lifecycle's phase signatures>) }`.
+  The expression fails the test if it gives no atom, several atoms or
+  one atom that belongs to none or several of the phase signatures.
 
-An observer is part of the state the solver searches: a row's predicate or a
-Phases expression that a state and its step do not settle, as one with a
-past-time operator, can make a behaviour need more steps observed than alone, and
-one that then needs more than the Bounds give is not found; code does not check
-for it. A row of k parameters is observed by a relation of k columns over the
-universe, which the solver cannot hold once the universe's size to the power k
-passes what it can count; every run on such a model then ends unanswered, with
-the engine's reason (M139–141). A schedule's start, entity values and bindings
-enter the wrapper as the definitions
-[models.md §slot-answer](models.md#slot-answer) checks, each the whole
-body of its own, a step is its action's predicate applied to its bindings'
-functions, and its `pred End` enters as the slot writes it (M115). A fault copies
-the model file that defines the action's predicate, the entry or a module it
-opens, with the range Alloy's language server
-gives that predicate replaced by the slot's `pred Fault` and a predicate of the
-action's name and parameters that applies `Fault` to them, so only that action
-differs (M114). The solver is the one Alloy uses by default, on the pinned Java
-runtime, and each run has a temporary folder of its own.
+A `run` searches for an instance. An instance gives `reached` and a
+completed search without one gives `not reached`. For `refusal` alone
+the two outcomes are `enabled` and `not enabled`.
+
+- For `witness` and `misbehaviour` the command is
+  `run { eventually Target }`.
+- For `enabled` the command is
+  `run { eventually (some <parameters> | <predicate>[<parameters>]) }`.
+  For a parameterless row, the predicate alone replaces the quantified
+  application.
+- For `facts` the command is `run {}`.
+- For `start` the search is
+  `run { eventually (<start> and <starting conditions>) }`.
+- For `path` the search joins the requested steps with Alloy's sequence
+  operator `;`. For a journey that should happen it appends `; End`,
+  requiring `End` in the state after the last step. For a must-not
+  journey the sequence stops before the refused step.
+- For `refusal` the sequence includes the refused step. An instance
+  therefore shows that step in the trace.
+
+The [outcome rules](evidence.md#outcomes) require a readable command
+summary for the requested command and operation. An instance must
+supply its states and a loop that closes on one of them. Failure to
+meet these requirements gives `unanswered` with the reason.
+
+#### Scheduled journeys
+
+For `path` and `refusal` without a start table, the
+[starting conditions](engines.md#composition) must hold in the first
+state and the sequence must begin there. Reaching those conditions
+later is insufficient. With a start table the search asks
+`eventually (<start> and <starting conditions> and …)`. The sequence
+begins in a state satisfying both. An empty prefix still requires a
+valid starting state.
+
+In all three searches, `start`, `path` and `refusal`, every scheduled
+entity must denote exactly one atom in the first state. That atom
+identifies the entity even before it enters **Over**. A value giving no
+atom or several prevents a matching instance. No case or start phase
+can hold merely because the entity is missing.
+
+The start predicate, each entity value and each binding form the whole
+body of separate [checked definitions](models.md#slot-answer). The
+start is a predicate. Values and bindings are functions. Each step
+applies the action's predicate to its binding functions and requires
+any case conditions. The wrapper includes `pred End` as supplied where
+the path requires it.
+
+#### Observers and strikes
+
+The observers belong to one signature, `FormaSteps`, a subset of
+Alloy's integers containing exactly one integer. It adds no atom to the
+model's universe. Only the scheduled entity fields are fixed. All other
+fields vary with the state. Forma generates the phase observers from
+the phase keys in the lifecycles named by the Phases rows.
+
+| Field for | Value |
+| --- | --- |
+| Each Actions and Misbehaviours row, including a struck item's row | In each state, the bindings for which the predicate holds from that state to the next. A parameterless row records whether the predicate holds. |
+| Each Phases row | In each state, the entities in the domain of **Over**, including those with no phase |
+| Each phase of that lifecycle | In each state, the entities in **Over** whose expression includes an atom of the phase signature |
+| Each scheduled entity | A fixed field equal to its value in the first state, even if the expression later gives a different value |
+
+One fact in the wrapper applies to all struck items with rows. If a
+struck row matches a step, at least one Actions row must also match
+that step. A match with another misbehaviour alone cannot satisfy this
+requirement. The fact applies to every command. If the model's facts
+require an excluded step, the command can have no instance.
+
+Observers form part of the state that Alloy searches. A state and its
+outgoing step need not determine the value of a row's predicate or a
+Phases expression. For example, a past-time operator can distinguish
+otherwise identical states. A behaviour may therefore require more
+steps with observers than it would on its own. Alloy misses the
+behaviour if that number exceeds the step bound. Forma does not detect
+this difference.
+
+For a row with k parameters, the observer uses a k-column relation
+over the universe. If the size of the universe raised to the power k
+exceeds the solver's capacity to count tuples, every run on that
+model is `unanswered` with the engine's reason.
+
+#### Faults
+
+Forma copies the file defining the action's predicate, whether it is
+the entry or a module the entry opens. It replaces the source range
+reported by Alloy's language server with the slot's `pred Fault` and a
+predicate with the action's original name and the parameters from its
+row. That predicate applies `Fault` to the parameters. Every use of the
+action's predicate in the model now calls the replacement. The model
+files in the project remain unchanged.
 
 <a id="lifecycle-engine"></a>
 
 ### The lifecycle engine
 
-The data form holds the model's part's confirmed lifecycles, each lifecycle of
-the part whose confirmation is in force
-([models.md §lifecycle-model](models.md#lifecycle-model)), each with its initial phase
-and the action that enters it, if any, and its cells as the picks in force fill
-them ([lifecycle-tool.md §as-read](lifecycle-tool.md#as-read);
-M199–201); and the part's actions, with their guards and cases. A fault's
-overlay replaces the cells it lists, an empty outcome being an unspecified
-transition. `question.json` holds what is asked. Each kind, and what the
-lifecycle engine is asked:
+The [lifecycle model](models.md#lifecycle-model) covers one part.
+`lifecycles.json` contains the part's actions with their guards and
+cases, and all its lifecycles whose confirmations are in force, in
+lifecycle key order. Each lifecycle gives its entity, phases, initial
+phase, entering action if any, end phases, action columns, unaffected
+actions and [cells with the picks in force](lifecycle-tool.md#as-read).
+A fault's overlay then replaces the cells it lists. An empty outcome
+leaves the transition unspecified.
 
-- **`base`**: that no reachable combination of phases holds the forbidden form,
-  or that no move the form forbids is taken: found, it is a `violation`
-- **`witness`**: the combination or the transition to reach: `reached`
-- **`fault`**: the base question with the fault's overlay laid over the cells:
-  the `violation` is `caught`
-- **`lifecycle-path`**: the journey, stepped as
-  [evidence.md §lifecycle-journeys](evidence.md#lifecycle-journeys) says
+`question.json` determines which operation the engine performs. The
+bound for each result is `phase level`.
 
-The engine holds one entity of each lifecycle, every case possible and guards
-unevaluated, and enumerates every reachable combination of phases breadth first.
-An entity starts in its lifecycle's initial phase, but one whose lifecycle is
-`entered by` an action starts absent: that action makes it present in the
-initial phase, and is refused while it is present already; any other action of
-its lifecycle is refused while it is absent. An action with a case moves every
-lifecycle that has it as a column as that case's cell says, and is refused in a
-combination where one of them refuses it; a lifecycle that lists it as unaffected
-stays. A cell that is empty, or that a choice poses with no pick in force, after
-the overlay of a fault, admits its action to every phase of its lifecycle, since
-what is unspecified may do anything and the abstraction keeps safety only by
-admitting more; the exploration flags each such cell it
-meets ([evidence.md §flags](evidence.md#flags)). A
-combination is reached when it holds every row of a combination form; a
-transition is taken when, in a reachable combination, the action moves that
-lifecycle from the row's phase to its other. The shortest journey to what was
-asked is the trace. It runs inside Forma within the lifecycle engine's time
-limit, its memory Forma's own (M117–121).
+| Question | Operation | Outcomes |
+| --- | --- | --- |
+| `base` | Search for the forbidden combination or transition. | `violation` of `forbidden form` if found, otherwise `no violation` on completion |
+| `witness` | Search for the target combination or transition. | `reached` if found, otherwise `not reached` on completion |
+| `fault` | Repeat the base question with the overlay in place. | A `violation` counts as `caught`. Completion without one gives `no violation`. |
+| `lifecycle-path` | Step the [confirmed journey](evidence.md#lifecycle-journeys) or its requested prefix without a schedule. | `admitted` or `refused` at a stated step |
+
+#### Exploring combinations
+
+For `base`, `witness` and `fault` the engine explores reachable
+combinations of phases breadth first. It holds one entity per lifecycle,
+considers every case of every action and leaves guards unevaluated.
+
+1. An entity begins in its initial phase unless its lifecycle is
+   `entered by` an action. In that case it begins absent. The entering
+   action makes it present in the initial phase and is refused while
+   it is present. Other actions of that lifecycle are refused while it
+   is absent.
+2. Every lifecycle with a column for the action takes the step
+   simultaneously. Each uses the outcome for the current phase and the
+   selected case, or the cell itself for an action without cases. A
+   refusal in any participating lifecycle prevents the whole step.
+   An unaffected lifecycle stays as it was.
+3. After any overlay, an empty cell or case outcome and a choice with
+   no pick in force each admit every phase of that lifecycle as a
+   successor. The search includes every combination of the permitted
+   successors. A completed base search with no violation
+   [flags](evidence.md#flags) each such cell or case it encounters.
+
+A combination matches when all its rows hold in the same reachable
+state, including the initial state. A transition matches when the
+specified action moves the named lifecycle from **From** to **To** in
+a step from a reachable state. The trace is a shortest journey to the
+match. Exploration runs inside Forma with its own time limit and
+Forma's memory. Exhausting the time limit gives `unanswered`.
+
+#### Stepping a journey
+
+A `lifecycle-path` uses the journey's entities and steps. It checks no
+`End` predicate. A start the model cannot hold gives `refused` at step
+0. Meeting an unspecified cell that leaves the next move unchecked
+prevents Forma from asking the journey question. Any earlier evidence
+remains available but ceases to be current.
 
 <a id="replay"></a>
 
 ### The replay
 
-The engine's own evaluator computes every value code shows from a trace. TLC
-prints a trace's states and not the values of other expressions in them, so when
-the model has Phases rows code replays each trace the evidence keeps
-([§trace](engines.md#trace),
-[evidence.md §surprise-file](evidence.md#surprise-file)) through the engine: a
-second run whose initial state and steps are the trace's states as the engine
-printed them, with the Phases expressions, each step's bindings and the
-schedule's entity values added as variables, so the engine prints each entity's
-phase in every state, the bindings of each step's operator and each entity's
-value. The replay is part of its run, at its bounds and within the time the run
-has left, and answers no question. Every name it adds begins `Forma`, so none
-clashes with a name the model's files define or bind, a model value's included.
-When the model has no Phases rows no replay is made, and the trace is kept
-without phases or bindings. When the engine refuses or fails the replay, the
-trace is kept without phases or bindings, with the engine's reason. Alloy needs
-no replay: its observers give the rows, bindings and phases in the run itself.
-The lifecycle engine's trace is in phases already (M166–167, M173–175).
+The engine evaluates the values that Forma shows for a trace. TLC
+prints state values but does not print the result of every expression
+in those states. When the model has Phases rows, Forma replays each
+[trace](engines.md#trace) that the evidence or a
+[surprise](evidence.md#surprise-file) retains.
+
+The replay is a second TLC execution within the original run. It uses
+the run's bounds and remaining time and answers no further question.
+The initial state and successive states come from the values TLC
+printed. For a loop the replay includes the step back to its target.
+Added variables let TLC print the following values.
+
+- Each entity's phase in each state, from the Phases expressions.
+- The parameter bindings for each step, from the row's operator or
+  the scheduled arguments.
+- The schedule's entity values.
+
+Every added name starts with `Forma`. The replay assigns model values
+through constants of its own so that it need not redeclare names the
+model defines or binds.
+
+Forma skips replay if there are no Phases rows or the run has no time
+left. A replay can also fail if TLC refuses it, reports an error or
+runs out of time, or if Forma cannot read the original or replayed
+state values. In each case Forma keeps the trace without phases or
+bindings and records the reason in `replay`. The original outcome stands.
+
+Alloy's observers supply the rows, bindings and phases during the run.
+The lifecycle engine records phases directly. Neither needs a replay.
 
 <a id="trace"></a>
 
 ## The trace
 
-Only a surprise, its reductions and weaker forms, a `start` question and a
-claim's `witness` question that reached its target keep a trace, since nothing
-else reads one: an agent explaining a path surprise is handed its journey's
-start trace ([evidence.md §rerun](evidence.md#rerun);
-[door.md §gives](door.md#gives)), and the basis line names each witness by the
-journey that reached it ([account.md §basis-line](account.md#basis-line))
-(M173–175, M269–271). Evidence keeps one, so, only in a `start` or `witness`
-question that found `reached`, a reduction or weaker form that found a
-violation, and a surprise whose run gave one
-([evidence.md §surprise-file](evidence.md#surprise-file)). A trace holds no
-state's values: those are in `runs/` only.
+When a design run supplies a trace, the [tracking rules](SPEC.md#tracking)
+limit which records retain it. The record includes both `trace` and
+`rendered` or neither.
 
-Each key of `trace`, and what it holds:
+| Record | Condition |
+| --- | --- |
+| [Surprise](evidence.md#surprise-file) | The run gives a trace for the unexpected result. |
+| `start` or a claim's `witness` evidence | The outcome is `reached`. |
+| Reduction or weaker form evidence | The outcome is `violation`. |
 
-- **`states`**: the trace's states in order, the first numbered 0, each with
-  `rows`, absent in the first, the rows that took the step into it, and
-  `phases`, each entity's phase there
-- **`loop`**: for an Alloy trace and for a TLC trace of a temporal property that
-  loops back, `{ "to", "rows" }`: the number of the state the last state's step
-  loops back to, and the rows that take that step, as a state's `rows` are;
-  `"stutter"` for one that ends stuttering
-- **`replay`**: on TLC, the replay's reason when it gave no phases or bindings
-  ([§replay](engines.md#replay))
+The [explanation packet](door.md#gives) for a path surprise includes
+the journey's start trace when available. Forma may
+[regenerate engine output](evidence.md#rerun) for that packet. The
+[basis line](account.md#basis-line) identifies each reached claim
+witness by the journey that reached it. A retained trace contains no
+raw state values. Those remain in `runs/` only.
 
-A row is `{ "action": <part>/<action> }`, `{ "misbehaviour": <part>/<row>/<item> }`
-or `{ "operator": <name> }` for a step the engine names outside the tables. On TLC
-and Alloy each row has its `bindings`, from each parameter to its value as the
-engine printed it; on the lifecycle engine an action's row has its `case`
-instead, or `-`. On TLC a step has one row; on Alloy, every row whose predicate
-holds for it, none where none does. An Alloy atom is named without its module
-and, when its signature is declared `one`, without its number, unless two atoms
-of the trace would then be named alike, which keep the engine's own labels; an
-entity the schedule gives a value is named by it, by each name when it gives one
-atom several; on the lifecycle engine an entity is named as the journey names it,
-or by its lifecycle's key (M166–167, M173–175).
+### Trace fields
 
-A trace kept without phases or bindings has no `phases` key in any state and no
-`bindings` key in any row, and its `replay` says why.
+- `states` lists the states in order, numbered from 0. Each state after
+  the first has `rows` for the step into it. The initial state omits
+  `rows`. In each state, `phases` maps each lifecycle to the phases of
+  its entities.
+- `loop` is `{ "to", "rows" }` for an Alloy trace or a TLC temporal trace
+  that loops back. The number `to` identifies the state to which the
+  final step returns. Its `rows` have the same form as the rows of a
+  step into a state. A TLC trace ending in stuttering has
+  `"stutter"` as its `loop`.
+- `replay` gives the reason a TLC trace has no phases or bindings
+  [after replay or when replay was skipped](engines.md#replay).
+  In that case every state omits `phases` and every row omits `bindings`,
+  including the rows of a loop.
 
-`rendered` lists, in byte order of `entry`, for each action and world row the
-trace's rows name, and for a `refusal` its journey, whose refused step the
-rendering shows ([presentation.md §rendering](presentation.md#rendering)), its
-`entry`, `pin` and `content`, its canonical content as
-[design.md §pins](design.md#pins) gives it; and for a fault, `fault`, the fault
-slot's path, with its `mechanism`. So a trace shows what it meant when it ran
-([presentation.md §rendering](presentation.md#rendering); M166–167, M201–203).
+### Rows and entity names
+
+A row identifies the step by one of three forms.
+
+- `{ "action": <part>/<action> }` identifies an action.
+- `{ "misbehaviour": <part>/<row>/<item> }` identifies a world row and
+  menu item.
+- `{ "operator": <name> }` identifies a step the engine names outside
+  the tables.
+
+On TLC and Alloy the row also has `bindings` mapping parameter names to
+their engine values, subject to the replay exception above. A TLC step
+has one row. Where replay gives several binding tuples, Forma uses the
+first one TLC prints. An Alloy step includes every matching row, once
+per binding, and has an empty list when no predicate holds. On the
+lifecycle engine an action row has `case` in place of `bindings`. Its
+value is the case taken, or `-` for an action without cases.
+
+For each Alloy entity in **Over**, the trace gives the first matching
+phase in lifecycle order, or `null` if no phase matches. This projection
+can show a phase even when the separate `phases` question detects an
+ambiguous result.
+
+Forma omits an Alloy atom's module and, for a signature declared `one`,
+its number. If this would give two atoms in the trace the same name,
+both keep their original labels. A scheduled entity takes the name the
+schedule gives its value. If several names denote one value, Forma
+shows all those names. On the lifecycle engine an entity takes the name
+the journey gives it or its lifecycle's key.
+
+### Rendering
+
+`rendered` records the entries named in the trace, including its loop.
+It lists each distinct action and world row and, for a `refusal`, the
+journey whose refused step the [rendering](presentation.md#rendering)
+shows. The entries appear in byte order of `entry`. Each gives `entry`,
+`pin` and `content`, the [canonical content](design.md#pins) at the time
+of the run. For a fault, Forma appends a record with `fault`, the slot's
+path, and `mechanism`, the mechanism removed.

@@ -1,524 +1,654 @@
 # The design folder
 
-Spells out [SPEC.md](SPEC.md) for `design/`, leaving
-its decisions and receipts to their own contracts: the brief, its passages,
-coverage and additions; what a thing's parts are and where it is filed; the
-journeys code adds; units and what a confirmation pins; and the Restate answer,
-with removal and re-filing. The pages' forms and the premises code adds are
-[forms.md](forms.md)'s, and the lifecycle tool is
-[lifecycle-tool.md](lifecycle-tool.md)'s. It owns, relative to the project
-folder, `design/brief/**`, `design/README.md`, every part's and span's
-`README.md`, every part's `actions.md`, `boundary.md` and `omissions.md`, and
-every thing's page, `design/parts/<part>/<kind>/<key>/README.md` or
-`design/spans/<span>/<kind>/<key>/README.md`.
-[project.md](project.md) lays out the whole tree and names the owner of every
-other path. `M<n>` is line n of [SPEC.md](SPEC.md).
+A [design argument](SPEC.md#the-record) starts with the brief and the
+developer's [intake](decisions.md#intake). Agents restate the brief in
+[fixed forms](forms.md). Forma checks the pages, resolves their references
+and runs the [lifecycle tool](lifecycle-tool.md). The developer reviews
+the [restatement](SPEC.md#the-restatement) against the passages it cites.
+
+Neither a [named examination](SPEC.md#examinations) nor an
+[Intent Check](SPEC.md#intent) is required. An [examination subject](checks.md#subjects)
+may cite a Markdown file under `design/`. The citation records the SHA-256
+of the file's bytes. It confers no design standing.
 
 <a id="paths"></a>
 
 ## The paths this contract owns
 
-| Path | Form | Written by | Read by |
+All paths are relative to the project folder. The [project contract](project.md)
+names the owners of the remaining paths. Agents can read the brief and
+the pages. The developer can review them in the project, in decision
+showings and in the account.
+
+| Path | Form | Supplied by | Use |
 | --- | --- | --- | --- |
-| `design/brief/**` | [§brief](design.md#brief) | the developer, or agents directly for the developer to review; never Forma (M48, M240) | code, for passages, coverage and pins ([§passages](design.md#passages), [§coverage](design.md#coverage), [§units-and-pins](design.md#units-and-pins)); agents; the developer |
-| `design/README.md` | [forms.md §part-list](forms.md#part-list) | agents, through Restate answers ([§restate](design.md#restate)) | code, for the part list, the checks and the reading order; everyone, where reading starts |
-| `design/parts/<part>/README.md`, `design/spans/<span>/README.md` | [forms.md §part-readme](forms.md#part-readme), [§spans](forms.md#spans) | agents, through Restate answers | code, for the checks and the reading order; agents; the developer |
-| `design/parts/<part>/actions.md`, `boundary.md`, `omissions.md` | [forms.md §part-tables](forms.md#part-tables) | agents, through Restate answers | code, for the checks, the lifecycle tool and pins, and for what models and evidence rest on; agents; the developer, in what decisions show and in the account |
-| `design/parts/<part>/<kind>/<key>/README.md`, `<kind>` one of `lifecycles`, `journeys`, `claims`, `premises`, `choices`; `design/spans/<span>/<kind>/<key>/README.md`, `<kind>` one of `journeys`, `claims` | [forms.md §thing-pages](forms.md#thing-pages) | agents, through Restate answers; Forma, for a redirect's claim sentence or new journey ([decisions.md §redirect](decisions.md#redirect)) | as the tables |
+| `design/brief/**` | [Brief](design.md#brief) | The developer or an agent writing directly for the developer to review | [Passages](design.md#passages), [coverage](design.md#coverage) and [pins](design.md#units-and-pins) |
+| `design/README.md` | [Part list](forms.md#part-list) | An agent in a [Restate answer](design.md#restate) | Part list, checks and starting point for the reading order |
+| `design/parts/<part>/README.md`, `design/spans/<span>/README.md` | [Part](forms.md#part-readme) or [span](forms.md#spans) front page | An agent in a Restate answer | Checks and reading order |
+| `design/parts/<part>/actions.md`, `boundary.md`, `omissions.md` | [Part tables](forms.md#part-tables) | An agent in a Restate answer | Checks, lifecycle analysis, pins, models, evidence, decision showings and the account |
+| `design/parts/<part>/<kind>/<key>/README.md`, `design/spans/<span>/<kind>/<key>/README.md` | [Thing pages](forms.md#thing-pages) | An agent in a Restate answer or Forma on a [redirect](decisions.md#redirect) | The same uses as the part tables |
 
-Forma writes a page only when it takes in an accepted answer or makes a
-redirect, each with a receipt line (M52, M220–222, M236). A change to a page
-that neither made, the developer's own edit included, counts for nothing
-(M238, M326–329; [door.md §change](door.md#change)).
+In a part, `<kind>` is `lifecycles`, `journeys`, `claims`, `premises` or
+`choices`. In a span it is `journeys` or `claims`. Each of these entries
+with its own folder is a **thing**.
 
-Under each model a thing is examined at the path its folder has under `design/`:
-`design/parts/billing/claims/invoice-terms/` is examined in
-`models/<model>/parts/billing/claims/invoice-terms/` (M50–51, M107–108). A
-journey code adds has, under each model, the folder its page would have
-([§code-journeys](design.md#code-journeys)), and no folder under `design/`.
+Forma writes a page only when it accepts an answer or records a redirect.
+A redirect can replace an existing claim's sentence or add a journey.
+Forma writes a [receipt line](door.md#receipts) for each page it writes.
+A [direct edit](door.md#change), even by the developer, counts for nothing.
+
+Each [model](SPEC.md#models-and-slots) uses the same relative path for a
+thing as the design does. For example, `design/parts/billing/claims/invoice-terms/`
+corresponds to `models/<model>/parts/billing/claims/invoice-terms/`.
+A [journey Forma adds](design.md#code-journeys) has the model folder its
+page would have, but no folder under `design/`.
 
 <a id="brief"></a>
 
 ## The brief
 
-`design/brief/` holds the developer's documents and the sources supplied with
-them (M48):
+Read every `.md` file under `design/brief/` as UTF-8. Match the extension
+in any letter case and ignore other files. Treat each such file under
+`design/brief/sources/` as a supplied source and the rest as developer
+documents. Forma writes nothing here and requires no receipts.
 
-- **every `.md` file under `design/brief/` outside `design/brief/sources/`**: a
-  document of the developer's
-- **every `.md` file under `design/brief/sources/`**: a supplied source, with
-  its provenance
+Read a symbolic link to a file outside `design/brief/` at the link's
+path. Use that path to check the extension and classify the file.
+Ignore a link to a file inside the brief and read the file at its own
+path.
 
-A file's `.md` is matched in any letter case. A symbolic link to a file outside
-`design/brief/` counts as a file at the link's path; one to a file inside it is
-not read, since that file is read as itself. Any other file under
-`design/brief/` is no part of the brief and is ignored. Forma writes nothing
-here, and checks nothing here by a receipt (M48).
+[Agents](SPEC.md#agents) may write the brief directly. Forma records no
+passage authorship. The developer can review the result through
+[coverage](design.md#coverage), [citations](design.md#passages), changes
+to [pins](design.md#units-and-pins) and the [showing](presentation.md#showings)
+of each confirmation beside its cited passages.
 
-Agents may write the brief directly, for the developer to review (M240,
-M308–310). Who wrote a passage is not recorded (M286): the developer reviews
-what agents write through what follows from it, coverage
-([§coverage](design.md#coverage)), citations and staleness
-([§passages](design.md#passages), [§units-and-pins](design.md#units-and-pins)),
-and each confirmation shown beside the passages it cites
-([presentation.md §showings](presentation.md#showings)).
+Read the text as CommonMark without extensions. A table is a paragraph.
+Exclude front matter, a YAML block between `---` lines at the start of
+the file. A source's front matter must be a mapping that includes the
+following four provenance fields. Each value must be a string containing
+at least one non-whitespace character.
 
-A document is CommonMark Markdown read with no extension, so a table is read as
-a paragraph. Front matter, a YAML block between `---` lines at the top of a
-file, is not part of its text. A source's front matter has four fields, each a
-string holding a character other than whitespace: `title`; `author`; `date`, a
-calendar date that exists written `YYYY-MM-DD`, or `YYYY-MM` or `YYYY` when no
-more is known, or `unknown`; and `origin`, where the source came from and who
-saved it. A source without all four is not citable until it has them (M48); its
-passages are still to be covered, by omissions
-([§coverage](design.md#coverage)).
+| Field | Value |
+| --- | --- |
+| `title` | The source's title |
+| `author` | The source's author |
+| `date` | An existing calendar date in `YYYY-MM-DD` form, `YYYY-MM` or `YYYY` when only the month or year is known, or `unknown` |
+| `origin` | Where the source came from and who saved it |
+
+A source without valid provenance remains part of the brief. Until all
+four fields are valid, its passages cannot be cited and must be
+[covered by omissions](design.md#coverage).
 
 <a id="passages"></a>
 
 ## Passages
 
-Code addresses and hashes every passage of the brief (M158).
+Forma [tracks](SPEC.md#tracking) each passage by its address and the
+hash of its text. A heading of any level starts a passage unless it is
+inside a block quote or list item. The passage includes the heading and
+all subsequent blocks up to the next qualifying heading or the end of
+the file. A heading inside a block quote or list item belongs to that
+block. Blocks before the first qualifying heading form an opening passage.
 
-- **A passage** is the section of one heading that stands in no block quote or
-  list item, whatever its level: the heading line and every block after it, up
-  to the next such heading. A heading
-  inside a block quote or a list item belongs to its container and starts no
-  passage. Text before a file's first heading is the file's opening passage.
-- **Its address** is `<path>#<slug>`, the path relative to the project folder,
-  so beginning `design/brief/`. The slug follows GitHub's rule for heading
-  anchors as stated here, which governs: the heading's text with its inline
-  markup removed and an image read as its alt text, lowercased; every character
-  other than a letter (Unicode category L), a digit (category Nd), a space, a
-  hyphen or an underscore removed; each
-  space replaced by a hyphen. A slug already given in the same file, in file
-  order, takes the suffix `-<n>`, `n` the least number from 1 that gives a slug
-  not yet given. An opening passage's address is its path alone.
-- **Its hash** is the SHA-256, in UTF-8, of its canonical text: the canonical
-  texts of its top-level CommonMark blocks, link reference definitions
-  included, in order, joined by one blank line. A block's canonical text is its
-  source with every run of whitespace, the characters of Unicode's `White_Space`
-  property, collapsed to one space and its ends
-  trimmed, except the lines of fenced code at any depth, kept as written less
-  trailing whitespace; a block that holds fenced code is the collapsed text
-  before, between and after its fences and the fences' lines, in order, joined
-  by line feeds. The heading line is part of the text. A line ends at a line
-  feed, a carriage return, or the two together.
+**Address.** Use the file's project-relative path, beginning
+`design/brief/`. The opening passage has that path alone as its address.
+A headed passage has the address `<path>#<slug>`. Use these rules to
+construct its GitHub-style heading anchor.
 
-So rewrapping a paragraph changes no hash, and any other edit in a section
-changes its hash. Renaming a heading changes the passage's address: citations of
-the old address no longer resolve ([§at-read](design.md#at-read)), and the new
-address is uncovered until a Restate answer covers it
-([§coverage](design.md#coverage)).
+1. Read the heading's text without inline markup. Keep inline code as text,
+   use the alt text of each image and read line breaks as spaces.
+2. Convert the text to lower case. Keep only Unicode letters (category
+   `L`), decimal digits (category `Nd`), spaces, hyphens and underscores.
+3. Replace each space with one hyphen.
+4. Assign slugs in file order. If the slug is already in use in this file,
+   append `-<n>`, choosing the smallest integer `n` from 1 upwards that
+   gives an unused slug.
+
+**Hash.** Use SHA-256 on the UTF-8 bytes of the passage's canonical text.
+A line ends at a line feed, a carriage return or a carriage return followed
+by a line feed. Construct the text as follows.
+
+1. Take the source of each top-level CommonMark block in order, including
+   the heading and link reference definitions.
+2. Outside fenced code, collapse every run of Unicode `White_Space`
+   characters to one space and trim both ends. For a block containing
+   fenced code at any depth, apply this rule separately to the text
+   before, between and after the fences.
+3. Keep each line of fenced code, including the fences, as written except
+   for trailing whitespace. Join the code lines and the non-empty collapsed
+   pieces of the block in source order with one line feed between them.
+4. Join the canonical blocks with one blank line between them.
+
+Rewrapping a paragraph preserves its hash. Changing only the case of a
+heading changes the passage hash but preserves its address. If a rename
+changes the slug, citations to an address that disappears no longer
+[resolve](design.md#at-read). An uncited new address needs
+[coverage](design.md#coverage). When two headings share a slug before
+numbering, check which passage each address identifies after the change.
 
 <a id="coverage"></a>
 
 ## Coverage and additions
 
-Every entry cites the brief passages it restates (M79). A passage is covered
-when an entry or the part list cites it, or an omission names it, the entries
-being every page's and every journey code adds
-([§code-journeys](design.md#code-journeys)). Every passage of every document and
-source is to be covered: an uncovered passage is missing work for a Restate
-answer, whose agent chooses the part that restates it (M79–81), by the item
-`passage:` ([account.md §items](account.md#items)).
+Every entry must cite the passages it restates. Every passage of every
+document and source must be covered. A page contributes to coverage
+only if its [form](design.md#at-read) and [receipt](door.md#read-checks)
+pass their checks. Either of the following covers a passage.
 
-An entry that cites only sources, none of the developer's documents, is an
-addition: it is `added` whatever its `Origin` says (M81–82).
+- The passage is citable and the part list, an entry on a page or a
+  [journey Forma adds](design.md#code-journeys) cites it.
+- An omission names the passage. This also covers a passage of a source
+  without valid provenance.
 
+After intake, the [account](account.md#items) groups `passage:` items
+by address. A `passage:<address>` item requires a Restate answer. Its
+reason is `uncovered` for a passage without coverage or `unresolved`
+for a citation that identifies no citable passage. An item can have
+both reasons. The agent chooses the part in which to restate the passage.
+
+An entry is an addition if its `Origin` is `added` or if all its citations
+are to supplied sources. A source-only entry counts as `added` even when
+its page says `stated`. A citation to a developer document alongside a
+source allows an entry to remain `stated`.
+
+<a id="what-a-things-parts-are-and-where-it-is-filed"></a>
 <a id="filing"></a>
 
-## What a thing's parts are, and where it is filed
+## Parts and filing
 
-A claim's parts are those its `Parts` names; a journey's are the parts of the
-actions its steps name, whatever folder holds it (M84–85). A claim or journey of
-several parts belongs to their span, and filing it in a span folder or a part's
-changes neither its parts nor its pin, so filing never changes what it is judged
-by (M85–87). No rule refuses a claim or journey for where it is filed. Its
-folder decides only where its bare references are read
-([forms.md §page-rules](forms.md#page-rules)), which stated unit holds it when
-it is stated ([§units](design.md#units)), where its decisions and its folders
-under the models sit ([§paths](design.md#paths);
-[decisions.md §filing](decisions.md#filing)), and where it is read
-([forms.md §reading-order](forms.md#reading-order)).
+A claim concerns the parts listed in `Parts`. A journey concerns the parts
+whose actions its steps name. Take each distinct part once, in code-point
+order. A claim or journey concerning several parts belongs to their span.
 
+A claim or journey may be filed in a part or a span, regardless of the
+number or identity of its parts. Re-filing with equivalent references
+preserves the parts used to judge it and its pin. Filing has four effects.
+
+- Resolve [bare references](forms.md#page-rules) within the filing part.
+- Include a stated claim in the folder's [stated unit](design.md#units).
+- File new [decisions](decisions.md#filing) and the corresponding
+  [model folders](design.md#paths) under that part or span.
+- Use that folder's [reading order](forms.md#reading-order).
+
+<a id="journeys-code-adds"></a>
 <a id="code-journeys"></a>
 
-## Journeys code adds
+## Generated journeys
 
-Code adds journeys of three kinds. None is a page, so no answer can change or
-remove one, and no page may take one's key (M87–90). Each has the journey form
-([forms.md §journeys](forms.md#journeys)) without a heading, and for a pick's
-journeys without `Origin`, is stepped like any journey
-([lifecycle-tool.md §stepping](lifecycle-tool.md#stepping)), is a unit
-([§units](design.md#units)) judged like any other journey, and counts wherever
-journeys count (M131–135, M195–198). Under each model it has the folder its page
-would have, `journeys/<key>/` in the folder of the part or span it belongs to
-([§paths](design.md#paths)), and its decisions are filed in that part's or
-span's `decisions/` ([decisions.md §filing](decisions.md#filing)).
+Forma adds journeys from picks, lifecycle analysis and rulings. None is
+a page. An answer cannot edit or remove one directly, and a page must
+never use a reserved key. Each generated journey has the
+[journey form](forms.md#journeys) without a heading. A pick's journeys
+also omit `Origin`.
 
-| Journey | Key | Belongs to | Read from | Goes with |
+The [lifecycle tool](lifecycle-tool.md#stepping) steps each of these
+journeys. Each is a [unit](design.md#units) and counts under the same
+[design rules](SPEC.md#the-ceremony) as a written journey. Each model
+uses the [path](design.md#paths) `journeys/<key>/` under the appropriate
+part or span. Forma files decisions on the journey in that part's or
+span's [`decisions/` folder](decisions.md#filing).
+
+| Journey | Key | Filed under | Read from | Removed with |
 | --- | --- | --- | --- | --- |
-| a pick's | `<choice>-<pick>`; and, when the alternatives differ at one step, `<choice>-not-<other>` | the choice's part | the choice's page, while a pick of it is in force ([decisions.md §pick](decisions.md#pick)) | its choice |
-| an offered one | `reach-<lifecycle>--<phase>` | the lifecycle's part | the lifecycles as read ([lifecycle-tool.md §shortest](lifecycle-tool.md#shortest)); once confirmed, what its confirmation showed | its lifecycle; once confirmed, its part |
-| a kept one | `kept-<twelve hexadecimal digits>`, as its ruling names it | the part or span its ruling's `Journey` reference names | its ruling's `## Kept` ([decisions.md §kept-journeys](decisions.md#kept-journeys)) | that part or span |
+| Picked alternative | `<choice>-<pick>` | The choice's part | The choice page while the [pick](decisions.md#pick) is in force | The choice |
+| Other alternative when the two differ at one step | `<choice>-not-<other>` | The choice's part | The same choice page and pick | The choice |
+| Offered journey | `reach-<lifecycle>--<phase>` | The lifecycle's part | The [shortest journey](lifecycle-tool.md#shortest) or the journey recorded in the confirmation | The lifecycle while generated afresh, the part when read from a confirmation |
+| Kept journey | `kept-<twelve hexadecimal digits>` | The part or span named in the ruling's `Journey` reference | The ruling's [`## Kept` section](decisions.md#kept-journeys) | That part or span |
 
-**A pick's journeys.** The pick is confirmed as written (M199–201):
-`<choice>-<pick>` is the picked alternative, its fields, start rows and steps.
-When the alternatives differ at one step, `<choice>-not-<other>` is the other
-alternative as a must-not journey refused at that step: Polarity `must not`,
-Expected end `-`, Refused step that step's number, its start rows and steps as
-written. Both cite the choice's passages and have no `Origin`.
+**Picks.** A pick confirms `<choice>-<pick>` with the chosen alternative's
+fields, start rows and steps as written. If the alternatives
+[differ at one step](forms.md#choices), the pick also confirms
+`<choice>-not-<other>`. Use the other alternative's start rows and steps.
+Set `Polarity` to `must not`, `Expected end` to `-` and `Refused step` to
+the number of the differing step. Both journeys cite the choice's passages.
 
-**Offered journeys.** Once a lifecycle's confirmation is in force, the tool
-offers, for each of its phases but the initial one that a shortest journey
-reaches ([lifecycle-tool.md §shortest](lifecycle-tool.md#shortest)) and that no
-confirmed journey other than an offered one reaches
-([lifecycle-tool.md §stepping](lifecycle-tool.md#stepping)), in whatever part or
-span it is filed, that shortest journey as a should-happen journey of the
-lifecycle's part (M195–198): Expected end
-`<the entity's Names> reaches <phase>.`; each step's Actor the Names of its
-action's actor, its Arguments and Entity `-`, its Case the step's case or `-`;
-no start table; `Origin` `added`; citing the lifecycle's passages. The tool
-admits it, since it found it by stepping the part's lifecycles as
-[lifecycle-tool.md §stepping](lifecycle-tool.md#stepping) does.
+**Offered journeys.** The key `reach-<lifecycle>--<phase>` identifies the
+lifecycle and phase independently of other confirmations. Neither
+[key](forms.md#page-rules) can contain two consecutive hyphens, so the
+separator is unambiguous. No page or other offer in the part can take
+that key.
 
-Its key is `reach-<lifecycle>--<phase>`. Keys hold no two hyphens together
-([forms.md §page-rules](forms.md#page-rules)), so the double hyphen tells the
-lifecycle from the phase, no two offered journeys share a key, no page can take
-one, and a key never depends on what is confirmed.
+Find the [latest decision](decisions.md#in-force) whose `On` names the
+offer. If it is a confirmation, read the journey from its
+[`## Journey` section](decisions.md#confirm) while the part exists, even
+if the confirmation has lapsed. Keep that key and those steps even if
+the lifecycles now give a different shortest path. Generate no other
+journey under the same key.
 
-Where the latest decision whose `On` names an offered journey's key is a
-confirmation, current or lapsed
-([decisions.md §in-force](decisions.md#in-force)), the journey is read from that
-confirmation's `## Journey` ([decisions.md §confirm](decisions.md#confirm)),
-whatever the lifecycles now say, and stays a journey of its part (M89–90); it
-keeps its key, and no journey is generated under that key. Generating it again
-would ask the developer afresh each time its shortest path moved, though the
-journey they confirmed still reaches the phase. Every other offered journey is
-generated afresh at every read; a declined one is known by its pin as well as
-its key. A lifecycle edit that breaks a confirmed offered journey shows as a
-conflict ([lifecycle-tool.md §findings](lifecycle-tool.md#findings)), cleared by
-repairing the lifecycle, by posing a choice, or by the developer's later
-decline, after which a journey is offered afresh. A journey code adds that is
-read from a decision keeps the references and citations it was confirmed with:
-one that no longer resolves makes its pin `missing` ([§pins](design.md#pins)),
-so its confirmation lapses and it is put to the developer again. While a written
-journey that reaches the phase awaits its confirmation, the offered journey
-waits for it ([account.md §items](account.md#items)).
+A lifecycle change that breaks the saved journey produces a
+[conflict](lifecycle-tool.md#findings). Repair the lifecycle, pose a
+choice or record a later developer decline. A decline releases the key
+for a fresh offer and identifies the declined journey by pin as well as
+by key.
 
-**Kept journeys.** A *model wrong* ruling keeps a surprise's trace as a must-not
-journey; its `## Kept` holds that journey under its key with the reference that
-files it in the claim's part or span (M205–206). It goes with that part or span,
-and its ruling keeps the record.
+At each read, generate the remaining offers afresh. For each confirmed
+lifecycle the tool can check, consider every phase except the initial one.
+Offer a journey to the phase when its key is free and both conditions
+hold.
+
+- The tool can find a [shortest journey](lifecycle-tool.md#shortest)
+  to that phase through the part's lifecycles.
+- No confirmed journey other than an offered one
+  [reaches the phase](lifecycle-tool.md#stepping), wherever that journey
+  is filed.
+
+If a written journey reaches the phase and awaits confirmation, the offer
+[waits for it](account.md#items). Use the shortest journey the tool
+admitted, with no start table, and the following values.
+
+| Field | Value |
+| --- | --- |
+| `Polarity` | `should happen` |
+| `Expected end` | `<the entity's Names> reaches <phase>.` |
+| `Refused step` | `-` |
+| `Origin` | `added` |
+| `Cites` | The lifecycle's citations |
+| `Step` | The step number, starting at `1` |
+| `Actor` | The `Names` of the action's actor |
+| `Action` | The key of the action in the shortest journey |
+| `Arguments`, `Entity` | `-` |
+| `Case` | The step's case or `-` |
+
+**Kept journeys.** A `model wrong` ruling keeps each
+[eligible trace](decisions.md#kept-journeys) as a must-not journey in
+the claim's part or span, with the last step as the refused step. The
+ruling records the journey, its name and its pin in `## Kept`, or the
+reason the trace is ineligible. Use the first twelve hexadecimal digits
+of the surprise's basis digest in the key. Read the journey from the
+ruling in force for that surprise while its part or span exists. A later
+ruling replaces the earlier one as the source of the journey. Both
+decisions remain on record.
+
+A journey read from a decision retains its recorded references and
+citations. If one no longer resolves, its [canonical value](design.md#pins)
+includes `missing`. When the pin changes, the earlier confirmation lapses.
+The journey returns to the developer if no other decision applies.
 
 <a id="units-and-pins"></a>
 
 ## Units and pins
 
-The developer confirms units, and a confirmation pins its unit's meaning as it
-was shown (M161–165, M193–198).
+The [developer](SPEC.md#the-developer) confirms a **unit**. A **pin**
+identifies the content of a unit or entry by the hash of its canonical
+text. One confirmation can cover several entries, each with its own pin.
 
 <a id="units"></a>
 
 ### Units
 
-| Unit | Name | Holds |
+| Unit | Name | Contents |
 | --- | --- | --- |
-| the part list | `parts` | the table of `design/README.md` |
-| a part's or span's stated entries | `<part or span>/stated` | every stated action, claim, premise, boundary row and surface row of the part or span, together; a part or span with none has no such unit (M194–195, M296–297) |
-| an added action, claim, premise or boundary row | `<part or span>/<kind>/<key>`, `<kind>` one of `actions`, `claims`, `premises`, `boundary` | that entry |
-| an added surface row | `<part>/surface/<direction>/<name>` | that row |
-| a lifecycle | `<part>/lifecycles/<key>` | that lifecycle, stated or added |
-| a journey | `<part or span>/journeys/<key>` | that journey, stated or added, written or added by code |
-| an omission | `<part>/omissions/<address>` | that omission |
+| Part list | `parts` | The table in `design/README.md` |
+| Stated entries of a part or span | `<part or span>/stated` | All stated actions, claims, premises, boundary rows and surface rows together. A span has only stated claims in this unit. Omit the unit if empty. |
+| Added action, claim, premise or boundary row | `<part or span>/<kind>/<key>` | One entry of kind `actions`, `claims`, `premises` or `boundary` |
+| Added surface row | `<part>/surface/<direction>/<name>` | One row |
+| Lifecycle | `<part>/lifecycles/<key>` | One lifecycle, stated or added |
+| Journey | `<part or span>/journeys/<key>` | One journey, stated or added, written or generated |
+| Omission | `<part>/omissions/<address>` | One omission |
 
-A span's stated entries are its stated claims. Choices are picked, not
-confirmed, and are no unit. A pick's journeys are confirmed by their pick and a
-kept journey by its ruling, as well as by any confirmation
-([decisions.md §in-force](decisions.md#in-force)) (M199–201,
-M205–206).
+The developer picks a choice. The choice itself has no confirmation unit.
+A pick can confirm its journeys and a ruling can confirm a kept journey
+at its recorded pin. Apply the [decision rules](decisions.md#in-force)
+to these decisions and any separate confirmations or declines.
 
 <a id="pins"></a>
 
 ### Canonical text, pins and entry names
 
-An entry's canonical text is one line per field, in the order its form lists the
-fields, each `<Field>: <value>`, with:
+Hash the UTF-8 bytes of the canonical text with SHA-256. Write the hash
+as 64 lowercase hexadecimal digits. All sorting below is in Unicode
+code-point order. Join lines with one line feed between consecutive lines
+and none after the last.
 
-- keys, `Origin` and the page's heading left out, since they name the entry
-  rather than say what it means; the names of phases and cases kept, since they
-  are what a lifecycle means;
-- every value's whitespace collapsed as in [§passages](design.md#passages);
-- every reference replaced by what it names: an action by its Sentence, followed
-  by ` (cases <its cases>)` when it has cases and ` (guard <its Guard>)` when it
-  has one; a boundary row by its Names, followed by
-  ` (<Kind>, <Side>, <Seam>, <Isolation>)`, so a change to what an action needs
-  or to how a row behaves stales what names it; a premise by its Statement; a
-  choice by its Question; a lifecycle by its entity's Names; a part by its
-  Purpose; in `Rests on`, a `store:` item by `store <the row's Names>` and a
-  `choice:` item by `choice <the choice's Question>`; an event keeps its key,
-  which is its name, and another part's event is
-  `<event> (<that part's Purpose>)`;
-- every citation replaced by its passage's hash;
-- a reference or citation that names nothing that counts, which only a read of
-  the project can meet ([§at-read](design.md#at-read)), replaced by
-  `missing <as written>`, a citation of an address that is no citable passage
-  included;
-- the items of a list, once replaced, sorted and joined by `, `; a list written
-  `none` has the empty string as its value.
+**Fields.** Use one line `<Field>: <value>` per field, in the order given
+by its [form](forms.md), regardless of the order on the page. Omit the
+entry's key, `Origin` and the page heading. Keep phase and case names.
+Collapse each run of Unicode `White_Space` in a value to one space and
+trim the ends as for [passages](design.md#passages).
 
-Beyond its fields:
+Replace each citation with its passage hash. Replace each reference
+with the following text, including references in lists, cells and steps.
 
-- a lifecycle has a line `Cell: <phase> | <action> | <outcome>` for each cell,
-  the action replaced by what it names as every reference is,
-  the outcome its phase, `None.`, `choice <the choice's Question>`, `(empty)`,
-  or, for a cell of cases, each `<case>: <outcome>`, these sorted and joined by
-  `; `; `Initial` reads `<phase>` or `<phase>, entered by <action>`;
-- a journey has a line `Start: <lifecycle> | <entity> | <phase>` for each start
-  row, then a line `Step <n>: <actor> | <action> | <arguments> | <entity> | <case>`
-  for each step;
-- a choice has, for `a` and then `b`, a line `Alternative a` or `Alternative b`,
-  that alternative's lines as a journey's for the fields it has, with no `Origin`
-  or `Cites` line since it has neither, then a line
-  `Effect: <lifecycle> | <phase> | <action> | <outcome>` for each effects row;
-- an omission is `Passage: <its passage's hash>` and `Reason: <its reason>`.
+| Reference | Canonical value |
+| --- | --- |
+| Action | Its `Sentence`. Append ` (cases <its cases>)` if it has cases, then ` (guard <its Guard>)` if it has a guard. |
+| Boundary row | Its `Names` followed by ` (<Kind>, <Side>, <Seam>, <Isolation>)`, including `-` for an inapplicable field |
+| Premise page | Its `Statement` |
+| Choice | Its `Question` |
+| Lifecycle | Its entity's `Names` |
+| Part, including a promise's `Provider` | Its `Purpose` from the part list |
+| `store:` item in `Rests on` | `store <the row's Names>` |
+| `choice:` item in `Rests on` | `choice <the choice's Question>` |
+| Event emitted by this part | Its key |
+| Event emitted by another part | `<event> (<that part's Purpose>)` |
 
-The cell, start and effect lines are sorted; the steps keep their order. A unit
-of one entry has that entry's canonical text. `<part or span>/stated` holds each
-of its entries' texts preceded by a line naming its kind, `actions`, `claims`,
-`premises`, `boundary` or `surface`; `parts` holds, for each row,
-`Purpose: <purpose>` and `Cites: <hashes>`; each sorts these entries' texts.
-Sorting is in code-point order, and lines are joined by one line feed, with none
-after the last.
+On a [read](design.md#at-read), use `missing <as written>` for a
+reference whose target is absent or counts for nothing, and for a citation
+without a citable passage. Apply the replacement to the missing reference
+within a compound value. For example, if the row in `store:records` is
+missing, the value is `store missing records`. For an omission, use the
+hash of any existing passage, even one that cannot be cited. Use
+`missing <as written>` if the passage no longer exists.
 
-This rule is part of the contract: a change to it changes pins, and so lapses what
-they pinned as a change of meaning would, so it changes only as this contract does.
+Sort the items of each list **after** replacement and join them with
+`, `. A list written `none` gives the empty string. Keep the space after
+the field's colon even when its value is empty. A `Guard` of `none` is
+a literal value.
 
-**A pin** is the SHA-256 of a canonical text in UTF-8: a unit's pin is that of
-its text, and an entry's pin that of its own text alone, whatever unit holds it.
-So renaming a key or a heading, re-filing, reordering a list or a table's rows,
-and rewrapping a paragraph change no pin, and any change to what an entry says,
-to an action or row it names, or to a passage it cites changes it (M161–165). An
-entry's pin is what a slot's receipt line records for each entry it was written
-for, and what a question's evidence records for each entry it read or its trace
-names (M166–169, M176–177); a choice's, a claim's and a premise's are what
-picks, acceptances and carries pin.
+**Additional lines and special fields**
 
-**An entry's name.** Wherever a record names an entry, it is named
-`<part or span>/<kind>/<key>`, the kind being `actions`, `boundary`,
-`lifecycles`, `journeys`, `claims`, `premises` or `choices`; a surface row
-`<part>/surface/<direction>/<name>`; an omission `<part>/omissions/<address>`.
-So an added entry's name is its unit's ([§units](design.md#units)).
+- For a lifecycle, write `Initial` as `<phase>` or
+  `<phase>, entered by <action>`. After the fields append one
+  `Cell: <phase> | <action> | <outcome>` line per cell. Sort these lines.
+  An outcome is a phase, `None.`, `choice <the choice's Question>` or
+  `(empty)`. For a cell with cases, sort the `<case>: <outcome>` strings
+  and join them with `; `. An unspecified case outcome is `(empty)`.
+- For a journey, append one `Start: <lifecycle> | <entity> | <phase>`
+  line per start row, sorted. Then append
+  `Step <n>: <actor> | <action> | <arguments> | <entity> | <case>` for
+  each step in step order.
+- For a choice, take `a` then `b`. Write `Alternative a` or `Alternative b`
+  on its own line, followed by that alternative's journey lines without
+  `Origin` or `Cites`. Append one
+  `Effect: <lifecycle> | <phase> | <action> | <outcome>` line per effects
+  row, sorted within the alternative. Use the same outcome forms as for
+  cells.
+- An omission has exactly two lines, `Passage: <its passage's hash>`
+  and `Reason: <its reason>`, in that order.
+
+**Unit text.** Use the entry's own text for an individual unit. Construct
+the two collective forms as follows.
+
+- For `<part or span>/stated`, prefix each entry's text with a line
+  giving its kind, `actions`, `claims`, `premises`, `boundary` or `surface`.
+  Sort the complete prefixed texts and join them with one line feed.
+- For `parts`, write `Purpose: <purpose>` and `Cites: <hashes>` on
+  consecutive lines for each row. Sort the complete two-line texts and
+  join them with one line feed.
+
+**Effect of a change.** A unit's pin hashes its unit text. An entry's
+pin hashes only its own text, whichever unit contains it. Changing the
+canonical rules requires a change to this contract. It can change pins
+and cause decisions to lapse just as a change to the text can.
+
+Renaming an entry key or a page heading, re-filing with equivalent
+references, reordering lists or unordered table rows and rewrapping a
+paragraph preserve the entry pin. A change to a field, a referenced value
+or a cited passage changes the pin when it changes the canonical text.
+For example, a change to an action's guard changes the text of references
+to the action. A new `Origin` can change which unit holds an entry even
+though `Origin` contributes no line to its text.
+
+A slot's receipt records the pin of each entry the slot was written for.
+Design evidence records the pin of each entry the question read or its
+trace names. A pick pins the choice, a risk acceptance pins the claim
+and a carry of a premise page pins that premise.
+
+**Entry names.** Records name entries as `<part or span>/<kind>/<key>`.
+The kinds are `actions`, `boundary`, `lifecycles`, `journeys`, `claims`,
+`premises` and `choices`. Use `<part>/surface/<direction>/<name>` for a
+surface row and `<part>/omissions/<address>` for an omission. An added
+entry with its own [unit](design.md#units) has the same name as the unit.
 
 <a id="confirmation-pins"></a>
 
 ### What a confirmation pins
 
-A confirmation pins its unit as it was shown, by the unit's pin then, which the
-decision records ([decisions.md §decision-file](decisions.md#decision-file)). It stays
-current while the unit's pin is the same, and it attaches to that content, not
-to the unit's name, a key or a file's bytes, so a unit rewritten with the same
-meaning-carrying text keeps it (M161–165). A receipt's hash of a file is never a
-pin. A change to what a confirmed entry says changes its pin, so no answer
-changes a confirmed entry without the developer confirming it again, and claims
-stay the developer's (M237–238).
+The [decision file](decisions.md#decision-file) records the unit's pin
+as shown to the developer. A confirmation applies by subject type and
+pin. A new unit name, key or file layout alone cannot invalidate it.
+The receipt's hash of the file checks its bytes and never serves as the
+confirmation pin.
+
+An accepted answer can change a claim or another confirmed entry. If
+the unit's pin changes, the earlier confirmation no longer covers it.
+The unit counts as confirmed only if a developer decision confirms its
+current pin. The [decision rules](decisions.md#in-force) also govern
+supersession and the effect of an `abstraction too coarse` ruling.
 
 <a id="restate"></a>
 
 ## The Restate answer
 
-A Restate answer writes the pages of one or more parts or spans and names those
-it removes; Forma gives it the brief's passages and the current restatement
-([door.md §gives](door.md#gives)), and takes it in when its forms
-parse, its references resolve and the lifecycle tool runs (M230). One answer may
-write several parts, so parts that refer to one another enter together
-(M302–304).
+A [Restate packet](door.md#gives) contains the regular files of the
+brief and the current restatement pages. It omits symbolic links, even
+when the [brief reader](design.md#brief) follows them. A Restate answer
+supplies pages and names any removals. It may cover several parts or
+spans so that references between them can resolve in the same answer.
+Forma checks the complete proposed restatement before accepting any
+change.
 
 <a id="restate-holds"></a>
 
 ### What it holds
 
-Its folder ([door.md §answer-holds](door.md#answer-holds)) holds, at their paths
-in the project, any of `design/README.md`; a part's `README.md`, `actions.md`,
-`boundary.md` and `omissions.md`; a span's `README.md`; and thing pages
-([forms.md §thing-pages](forms.md#thing-pages)); and, at the folder's top,
-`removed.md`. It holds at least one page or one path in `removed.md`, and
-nothing else: no file of the brief, decision, receipt, evidence or model file,
-and no page under a key code gives ([§code-journeys](design.md#code-journeys))
-(M230, M238).
+The [answer folder](door.md#answer-holds) may contain only the following
+UTF-8 files. Supply each page at its project-relative path.
 
-`removed.md` holds one path a line, each the path of a thing, a part or a span,
-without a final `/`: `design/parts/<part>/<kind>/<key>`,
-`design/spans/<span>/<kind>/<key>`, `design/parts/<part>` or
-`design/spans/<span>`. Each names one that exists, once. Naming a part or span
-removes its `README.md`, its tables and every thing page in it. No empty file
-removes anything: a page is removed only by being named here.
+- `design/README.md`
+- A part's `README.md`, `actions.md`, `boundary.md` and `omissions.md`
+- A span's `README.md`
+- [Thing pages](forms.md#thing-pages) for parts or spans
+- `removed.md` at the top of the answer folder
+
+The answer must supply at least one page or name at least one path in
+`removed.md`. Refuse any brief file, decision, receipt, evidence or model
+file, and any page under a [reserved journey key](design.md#code-journeys).
+
+In `removed.md`, give one existing path per line, once only, with no
+blank lines, surrounding whitespace or final `/`. Use one of these forms.
+
+| Path | Pages removed |
+| --- | --- |
+| `design/parts/<part>/<kind>/<key>` | The thing's `README.md` |
+| `design/spans/<span>/<kind>/<key>` | The thing's `README.md` |
+| `design/parts/<part>` | The part's `README.md`, its tables and every thing page in it |
+| `design/spans/<span>` | The span's `README.md` and every thing page in it |
+
+Each named folder must contain a `README.md`. An empty `removed.md`
+removes nothing. A missing or empty page in the answer never requests
+removal.
 
 <a id="restate-applied"></a>
 
 ### How it is applied
 
-Code applies the answer to the restatement as it stands: from the pages that
-count now ([door.md §read-checks](door.md#read-checks);
-[§at-read](design.md#at-read)) it drops every page `removed.md` removes, then
-puts in every page the answer holds. That is the restatement after the answer,
-and [§restate-checks](design.md#restate-checks)'s checks are asked of it whole,
-with the brief as it is, so an answer may also mend what no longer holds as
-things stand: a citation of a renamed heading, a reference to a page that counts
-for nothing. Checks 2 and 3 refuse it for each failure in a page it holds, and
-for each failure elsewhere that the restatement before it did not have; a
-failure elsewhere that was there before is left to its own item and refuses
-nothing, so answers on different parts do not wait on each other. A refused
-answer changes no tracked file ([door.md §scratch](door.md#scratch) keeps its
-reasons on this machine), and its item stays missing with every failed check,
-each named by file, entry and field (M239).
+1. Start with the pages that count under the [file checks](door.md#read-checks)
+   and [design checks](design.md#at-read) on the current project.
+2. Drop the pages named for removal, then insert or replace every page
+   the answer supplies. A page may therefore be removed and supplied
+   again in one answer.
+3. Apply the [checks below](design.md#restate-checks) to the result with
+   the brief as it stands. The answer can repair references to pages that
+   no longer count and citations to headings that have changed.
+
+For checks 2 and 3, refuse every failure in a supplied page, including
+a failure already present there. Elsewhere, refuse only failures the
+answer introduces. Compare failures by file, entry, field and reason.
+An existing failure in an untouched page remains with its own item.
+
+Refusal changes no tracked file. Forma reports each failed check with
+its file, entry and field where applicable. If the item was missing and
+listed an agent as a supplier, it stays missing and Forma keeps the
+reasons in [local scratch space](door.md#scratch).
 
 <a id="restate-checks"></a>
 
 ### Its checks
 
-1. **Form.** Every page the answer holds parses into its form
-   ([forms.md §page-rules](forms.md#page-rules) to
-   [§thing-pages](forms.md#thing-pages)), and `removed.md` into its own
-   ([§restate-holds](design.md#restate-holds)).
-2. **Resolution**, over the restatement after the answer:
-   - every key is well formed and unique as
-     [forms.md §page-rules](forms.md#page-rules) says, and no span has a part's
-     key;
-   - the part list has a row for every part and for nothing else
-     ([forms.md §part-list](forms.md#part-list));
-   - every reference resolves to an entry of its field's kind; every phase, case
-     and choice that a lifecycle, a journey, a cell or an effects row names is
-     one of its lifecycle's, its action's or its part's; every citation names a
-     passage of a document, or of a source with all its provenance
-     ([§brief](design.md#brief)); every omission names a passage; every part a
-     claim's `Parts` or a promise's `Provider` names exists;
-   - every liveness claim rests on a premise of class `fairness`;
-   - no journey page has a key code gives ([§code-journeys](design.md#code-journeys));
-   - every front page names only pages that exist
-     ([forms.md §reading-order](forms.md#reading-order)).
-3. **Placement.** Each action of a part is a column of each lifecycle of the
-   part or is in its `Unaffected`, and not both; every column, every
-   `Unaffected` item and every `entered by` action is an action of the part;
-   every cell holds what [forms.md §lifecycles](forms.md#lifecycles) allows for
-   its action; and each choice's effects tables give exactly the cells and cases
-   the choice poses ([forms.md §choices](forms.md#choices)).
-4. **The lifecycle tool runs to completion** over every lifecycle and journey
-   ([lifecycle-tool.md](lifecycle-tool.md)), when checks 1 to 3 hold; when they
-   do not it is not run, and they refuse the answer. Its findings never refuse
-   one ([lifecycle-tool.md §findings](lifecycle-tool.md#findings)), and a part
-   past [lifecycle-tool.md §shortest](lifecycle-tool.md#shortest)'s limit is
-   such a finding, `unchecked`: only the tool's failing refuses.
-5. **Nothing frozen moves.** The answer holds and removes no page the freeze holds,
-   whatever its bytes
-   ([models.md §freeze](models.md#freeze)), and removes or re-files nothing
-   an unruled surprise rests on ([§removal](design.md#removal)) (M143–147).
+1. **Form.** Each supplied page must parse under the
+   [shared rules](forms.md#page-rules) and its own form, including the
+   [thing page rules](forms.md#thing-pages). The answer and `removed.md`
+   must meet the [content rules](design.md#restate-holds).
+2. **Resolution.** Check the restatement after applying the answer.
+   - Each [key](forms.md#page-rules) must have the required form and be
+     unique where required. A part and a span must never share a key.
+   - The [part list](forms.md#part-list) must have exactly one row per
+     part and no other rows. Each part or span containing a page must
+     have its own `README.md`.
+   - Each reference must resolve to the kind of entry its field names.
+     Check the phases, cases and choices in lifecycles, journeys,
+     alternatives, cells and effects rows against the relevant lifecycle,
+     action or part.
+   - Each citation must name a passage of a developer document or of a
+     [source with valid provenance](design.md#brief). Each omission must
+     name an existing passage.
+   - Every part named in a claim's `Parts` or a promise's `Provider`
+     must exist. The provider of a promise must be another part.
+   - Each liveness claim must rest on a premise of class `fairness`.
+   - No journey page may use a [key Forma reserves](design.md#code-journeys).
+   - Every [reading order](forms.md#reading-order) must name only pages
+     that exist.
+3. **Placement.** In each lifecycle of the part, each action must occur
+   either as a column or in `Unaffected`, never both. Every action column,
+   `Unaffected` item and `entered by` action must name an action of that
+   part. Each cell must meet the [rules for its action](forms.md#lifecycles).
+   Both [alternatives of a choice](forms.md#choices) must give effects
+   for exactly the cells and cases that choice poses.
+4. **Lifecycle analysis.** If checks 1 to 3 give grounds for refusal,
+   skip this check. Otherwise the [lifecycle tool](lifecycle-tool.md)
+   must run to completion over every lifecycle and journey. Refuse the
+   answer if the tool fails to finish. Its [findings](lifecycle-tool.md#findings)
+   never cause refusal. Exceeding the [shortest journey limit](lifecycle-tool.md#shortest)
+   gives an `unchecked` finding.
+5. **Freeze.** Refuse an answer that supplies or removes a
+   [frozen page](models.md#freeze), even if its bytes are unchanged.
+   Also refuse [removal or re-filing](design.md#removal) of anything an
+   unruled surprise rests on.
 
+<a id="what-is-removed-what-is-re-filed-and-what-follows"></a>
 <a id="removal"></a>
 
-### What is removed, what is re-filed, and what follows
+### Removal and re-filing
 
-An entry before the answer, a thing or a row of a table, is the same entry after
-it when an entry of its kind and key stands in the same part or span after it,
-with the same pin if `removed.md` removed it and the answer holds it again. An
-entry after the answer that is the same as none before it is new. A thing before
-the answer that is the same as none after it, and a new thing, are one thing
-re-filed when they have the same kind, key and pin and no other such thing
-before or after the answer shares all three (M84–87). Every other entry before
-the answer is removed by it.
+Compare the entries before and after one answer. An entry can be a thing
+or a table row.
 
-Accepting the answer, Forma:
+1. **Same entry.** Match entries by kind and key in the same part or
+   span. For a surface row use its direction and name, and for an omission
+   its passage address. If `removed.md` removed the page and the answer
+   supplies it again, the pins must also match. An ordinary edit in place
+   needs no pin match.
+2. **Re-filed thing.** Among the unmatched things, pair an old thing with
+   a new one only if their kind, key and pin agree and exactly one thing
+   on each side has that combination.
+3. **Removed or new entry.** Treat unmatched entries from the old
+   restatement as removals and unmatched entries in the result as new.
+   Changing a key creates a new entry.
 
-- writes each page it holds and removes each page `removed.md` removes, with
-  their receipt lines ([door.md §receipts](door.md#receipts)); a folder whose page is
-  removed keeps its `decisions/`, which never move (M224), and is otherwise
-  removed;
-- moves, under each model, each re-filed thing's folder to its new path, with
-  all it holds, and, for a re-filed choice, the folders of its pick's journeys to
-  its new part's `journeys/` ([§code-journeys](design.md#code-journeys));
-- removes, under each model, what is kept for each removed entry: a thing's
-  folder; an action's evidence under `actions/<part>/<action>`; a world row's
-  folder under `world/<part>/<row>/`; and the folders of the journeys code adds
-  that go with it ([§code-journeys](design.md#code-journeys)) (M171–172;
-  [models.md §parts-change](models.md#parts-change);
-  [evidence.md §written-moved](evidence.md#written-moved));
-- leaves to an entry that is the same its slots and evidence, current or not as
-  [models.md §slot-currency](models.md#slot-currency) and
-  [evidence.md §currency](evidence.md#currency) say.
+**Open surprises.** Before accepting the answer, check each unruled
+surprise. Refuse removal or re-filing of any of the following.
 
-So a thing removed and added back in one answer with the same key and pin keeps
-its slots and evidence, while one removed in one answer and added in a later one
-is new: its slots are owed again and its questions run again against the
-allowance. There is no rename: a thing added under another key is new, and the
-decisions of the one removed, which stay where they were filed, are in force for
-it by kind and pin
-([decisions.md §in-force](decisions.md#in-force)). Re-filing a
-stated entry changes the stated units of both folders, whose confirmations then
-lapse ([§units](design.md#units)).
+- The entry its [question](evidence.md#questions) serves
+- Each entry its basis names
+- For any [generated journey](design.md#code-journeys) among those entries,
+  the choice, lifecycle, part or span it goes with
+- The part or span holding any of them
 
-The answer is refused when it would remove or re-file an entry on which an
-unruled surprise rests: the entry its question serves
-([evidence.md §questions](evidence.md#questions)); each entry its basis names;
-for a journey code adds, what that journey goes with
-([§code-journeys](design.md#code-journeys)); and the part or span that holds any
-of them (M145–147). Re-filing is refused as removal is, since it renames the
-questions of what it moves, and so the surprise. The developer rules first. That
-a Model answer may not drop such a part is
-[models.md §parts-change](models.md#parts-change)'s.
+Re-filing would rename the questions and therefore the surprise. The
+developer must rule first. A [Model answer](models.md#parts-change)
+cannot drop a part if doing so would remove what an open surprise rests on.
+
+**On acceptance.** Forma moves model folders first, then applies removals,
+then writes the supplied pages. It updates the [receipt lines](door.md#receipts)
+accordingly. Remove each page named for removal unless the answer supplies
+it again. For a removed thing, part or span, remove the rest of its folder
+except for its `decisions/` and any nested decision folders. Decisions
+never move.
+
+Apply the following changes under each model.
+
+| Change | Effect |
+| --- | --- |
+| Same entry | Keep the slots and evidence. Check [slot currency](models.md#slot-currency) and [evidence currency](evidence.md#currency) separately. |
+| Re-filed thing | Move its complete folder to the new path. Update receipt entries and evidence paths. For a choice, also move any folders of its pick's journeys to the new part's `journeys/`. |
+| Removed thing | Remove its model folder. |
+| Removed action | Remove its evidence with the stem `actions/<part>/<action>`. |
+| Removed world row | Remove `world/<part>/<row>/`. |
+| Removed choice, lifecycle, part or span | Also remove the model folders of the [generated journeys](design.md#code-journeys) that go with it. |
+
+The [model](models.md#parts-change) and [evidence](evidence.md#written-moved)
+contracts specify the changes to moved and removed records. Removing and
+restoring a thing with the same key and pin in one answer preserves its
+slots and evidence. Restoring it in a later answer creates a new thing.
+Its slots must be filled again and its questions run again against the
+allowance.
+
+Earlier decisions can still [apply by subject type and pin](decisions.md#in-force),
+even after a key change. Re-filing a stated claim changes the
+[stated units](design.md#units) of both folders. Their earlier confirmations
+no longer cover the changed units.
+
+If a carry names a claim in `Basis`, its [independent support](account.md#standing)
+depends on the claim at that name. If re-filing leaves no claim there,
+the carry loses support even if the claim keeps its pin.
 
 <a id="at-read"></a>
 
 ### When the project is read
 
-Whenever the project is read, the restatement is checked again as an answer's is
-([door.md §read-checks](door.md#read-checks); M247–249):
-checks 1 to 3, once, over the pages as they stand.
+At each [project read](door.md#read-checks), apply checks 1 to 3 once to
+the pages as they stand. A failure of a page's own form and a failure
+to resolve a reference have different effects.
 
-- **A page's own checks** are check 1's: that the page parses into its form
-  ([forms.md §page-rules](forms.md#page-rules) to
-  [§thing-pages](forms.md#thing-pages)). Its blocks, in order and nothing else;
-  each table's columns and each row's cells; each field once; no empty cell but
-  where [forms.md §page-rules](forms.md#page-rules) allows one; each cell
-  written as its form gives, a closed list's cell holding one of its values, and
-  `-` and `none` only where its form allows them; a list cell's items separated
-  as [forms.md §page-rules](forms.md#page-rules) says; a journey's steps
-  numbered from 1 in order, a must-not journey's refused step one of them and a
-  should-happen journey's `-`; a choice's two alternatives differing
-  ([forms.md §choices](forms.md#choices)). A page that fails one is
-  `change:<path>` with the failed checks, and counts for nothing (M238, M240;
-  [door.md §change](door.md#change)). Every rule about names is check 2's or
-  3's, even where the page alone answers it: a key's form and uniqueness, and
-  whether what a cell names exists.
-- **Any other failure** of check 2 or 3 makes no page a change: what holds it is
-  owed a Restate answer of its part or span, by the item `restate:<part or span>`,
-  or, for `design/README.md`, by the item `restate:parts`
-  ([account.md §items](account.md#items)), and is read as it stands meanwhile. What
-  holds it is the page that holds the reference, citation, key, cell, effects row
-  or front page's item; `design/README.md`, for a part list that does not match
-  the part folders; and both `README.md` files, for a span sharing a part's key.
-  A citation of an address that is no citable passage, as after the developer
-  renames a heading, is owed by the item `passage:` instead. A page in a part or
-  span folder that has no `README.md`, as a merge can leave, fails check 2 and is
-  owed by `restate:<that folder's key>`.
-- **What rests on a page that counts for nothing** is neither a change nor owed:
-  it waits until that page counts again (M238). For checks 2 and 3 a reference
-  into such a page, or a phase, case or cell of it, is taken as holding.
+**Check 1.** Check the [shared rules](forms.md#page-rules) and the form
+of each page, including [thing pages](forms.md#thing-pages).
 
-In a pin, a reference or citation to what does not count or does not resolve is
-`missing` ([§pins](design.md#pins)), so what pinned it lapses meanwhile, and the
-lifecycle tool reports `unchecked` on a lifecycle or journey it cannot check
-([lifecycle-tool.md §findings](lifecycle-tool.md#findings)). Check 4's refusal
-and check 5 belong to an answer alone.
+- Check the blocks and their order, the columns, the number of cells in
+  each row and the presence of each field exactly once.
+- Check empty cells, list separators, closed sets of values and the use
+  of `-` and `none` against the [cell rules](forms.md#page-rules) and the
+  individual form.
+- Check that journey steps are numbered consecutively from 1. A must-not
+  journey must identify one of them as its refused step. A should-happen
+  journey must give `-` for that field.
+- Check that the [alternatives of a choice](forms.md#choices) differ.
+
+A failure makes the page [`change:<path>`](door.md#change), with the failed
+checks. It counts for nothing. Rules about names belong to checks 2 and 3,
+even when one page suffices to check them. These include a key's form and
+uniqueness and the existence of anything a cell names.
+
+**Checks 2 and 3.** Read the page as it stands. These failures do not
+make it a change. After intake, assign the corresponding
+[item of missing work](account.md#items) as follows.
+
+| Failure | Where to report it |
+| --- | --- |
+| A citation names no citable passage, as after a heading rename | `passage:<address>` |
+| A part list disagrees with the part folders, or another failure belongs to `design/README.md` | `restate:parts` |
+| A part and a span share a key | Both `README.md` files, under `restate:<part or span>` |
+| A page lies in a part or span with no `README.md` | `restate:<that folder's key>` |
+| Any other failure | `restate:<part or span>` for the page containing the reference, key, cell, effects row or reading-order item |
+
+When a page counts for nothing, a reference into it or a dependency on
+one of its phases, cases or cells passes checks 2 and 3 provisionally.
+The dependency waits for the page to count again. It creates no further
+change or Restate item by itself.
+
+In [pins](design.md#pins), a reference or citation that cannot resolve
+or whose target counts for nothing contributes `missing` with the
+unresolved text. Earlier confirmations at a different pin lapse. The
+lifecycle tool reports [`unchecked`](lifecycle-tool.md#findings) on each
+lifecycle or journey it cannot check. A citation failure alone does not
+prevent stepping. Refusal under check 4 and the restrictions on an answer
+under check 5 apply only to submissions.
 
 <a id="repairs-redirects"></a>
 
 ### Repairs and redirects
 
-A Repair answer whose target is the restatement holds what a Restate answer holds
-and is checked and applied as one, its mechanism and its routing being
-[door.md §repair-answer](door.md#repair-answer)'s (M234); so is each lifecycle page in
-a Repair of a lifecycle model
-([models.md §model-repair](models.md#model-repair)). A page Forma writes for a
-redirect, a claim's new sentence or a new journey, is held to checks 1 to 4 as if
-an answer held it, and is then an ordinary page (M220–222;
-[decisions.md §redirect](decisions.md#redirect)).
+A Repair answer targeting the restatement supplies the same pages and
+removals as a Restate answer, with `repair.md` at the top of the answer
+folder. Apply the same checks and effects to the pages and removals.
+The [Repair rules](door.md#repair-answer) specify the mechanism and
+routing. The Restate rules also apply to each lifecycle page in a
+[lifecycle model repair](models.md#model-repair).
+
+For a [redirect](decisions.md#redirect), apply checks 1 to 4 to the
+proposed page as if an answer supplied it. A redirect may change the
+sentence of an existing claim or add a new journey. Refuse the redirect
+if a lifecycle finding blocks confirmation of the resulting unit or the
+write would overwrite an unaccepted change. An accepted redirect confirms
+the resulting unit and leaves an ordinary page with a receipt.

@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { project, answerFolder, tempFolder, writeFiles, read, tree, snapshot, forma, sha256, repo, hasToolchain } from './helpers/forma.mjs';
+import { project, answerFolder, tempFolder, writeFiles, read, readFixture, tree, snapshot, forma, sha256, repo, hasToolchain } from './helpers/forma.mjs';
 
 // These scenarios cross decisions.md §rulings, §in-force to §forma-decide, door.md §gives, §forma-answer to §receipts,
 // models.md §slot-answer to §freeze and account.md §items to §box. Every setup write uses the public
@@ -50,9 +50,9 @@ const field = (bytes, name) => bytes.split('\n').find(line => line.startsWith(`|
 const linesOfReceipt = async (dir, folder) => (await read(dir, `${folder}/receipt`)).trimEnd().split('\n').map(JSON.parse);
 
 async function setup({ secondClaim = false, spareFault = false, citedSource = false, runs = 100 } = {}) {
-  const pages = await snapshot(await project('account/lifecycle'));
+  const pages = await readFixture('account/lifecycle');
   if (citedSource) {
-    Object.assign(pages, await snapshot(await project('account/source')));
+    Object.assign(pages, await readFixture('account/source'));
     const claim = 'design/parts/p/claims/sticks/README.md';
     pages[claim] = pages[claim].replace(CITE, `${CITE}, design/brief/sources/reference.md#completion`);
   }
@@ -432,7 +432,7 @@ describe('models.md §model-repair native slot removal', () => {
     test(`models.md §model-repair: ${engine} removes a retired fault at every bounds digest and preserves model scope`,
       { skip: !hasToolchain && 'toolchain absent' }, async () => {
         const state = await setup();
-        const native = await snapshot(await project(`account/${engine}`));
+        const native = await readFixture(`account/${engine}`);
         const modelFiles = Object.fromEntries(Object.entries(native).filter(([path]) => path.split('/').length === 3));
         await accepted(state.dir, 'cover:p', modelFiles);
         const folder = 'models/core/parts/p/claims/sticks';

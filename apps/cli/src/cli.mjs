@@ -8,13 +8,15 @@
 // account (account.md §commands). Each command returns `{ status, stdout, stderr }`; this file prints it and
 // exits with its status, 0 when it did what was asked and 1 when it refused.
 
-import { realpathSync, statSync } from 'node:fs';
+import { lstatSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { commands as checkCommands, checkCommand, help, intentCommand } from './checks/commands.mjs';
 import { reasonLine } from './door/common.mjs';
 
 /** The commands and what each takes (spec/project.md §commands): positional arguments, and options with a value. */
 const COMMANDS = {
+  ...checkCommands,
   give: { positional: [2, 2], values: [], usage: 'forma give <item> <folder> [--json]' },
   answer: { positional: [2, 2], values: ['--provider', '--model', '--session'], usage: 'forma answer <item> <folder> --provider <name> --model <name> --session <id> [--json]' },
   run: { positional: [0, 0], values: [], usage: 'forma run [--json]' },
@@ -117,6 +119,8 @@ function parseLine(argv) {
         continue;
       }
       command = token;
+      // show and decide parse their own arguments, including repeated flags.
+      if (json && COMMANDS[command].passthrough) rest.push('--json');
       continue;
     }
     positional.push(token);
@@ -129,14 +133,18 @@ function parseLine(argv) {
   return { project, command, positional, values, json, rest, refused };
 }
 
-/** The project folder (spec/project.md §commands): the folder --project names, or else the current one; null when it names no folder. */
+/** Select an existing project folder without following a link at its root (spec/project.md §commands). */
 function projectFolder(project, cwd) {
+  if (project === '') return { problem: 'Give --project the path to an existing folder.' };
   const folder = resolve(cwd, project ?? '.');
   try {
-    return statSync(folder).isDirectory() ? folder : null;
+    const entry = lstatSync(folder);
+    if (entry.isSymbolicLink()) return { problem: '--project names a symbolic link. Select the real project folder.' };
+    if (entry.isDirectory()) return { root: folder };
   } catch {
-    return null;
+    // A missing or inaccessible folder is refused below.
   }
+  return { problem: `--project names ${folder}, which is no folder: name the project folder, or run forma inside it` };
 }
 
 /** The clock rule (door.md §clock) asked before a command that records: the reason it holds, or null. */
@@ -220,10 +228,28 @@ function lineReader(input, output) {
  */
 export async function main(argv, io = {}) {
   const cwd = io.cwd ?? process.cwd();
+  if (argv.length === 1 && ['help', '--help', '-h'].includes(argv[0])) return { status: 0, stdout: help };
+  if (argv.length === 1 && argv[0] === '--version') {
+    const { FORMA_VERSION } = await import('./version.mjs');
+    return { status: 0, stdout: FORMA_VERSION + '\n' };
+  }
+  const offset = argv[0] === '--project' ? 2 : 0;
+  if (argv[offset] === 'intent') {
+    const { root, problem } = projectFolder(offset ? argv[1] : null, cwd);
+    if (problem) return refusal([reason(problem)], false);
+    return intentCommand(root, argv.slice(offset + 1));
+  }
   const line = parseLine(argv);
   if (line.refused.length) return refusal(line.refused, line.json);
-  const root = projectFolder(line.project, cwd);
-  if (!root) return refusal([reason(`--project names ${resolve(cwd, line.project ?? '.')}, which is no folder: name the project folder, or run forma inside it`)], line.json);
+  const { root, problem } = projectFolder(line.project, cwd);
+  if (problem) return refusal([reason(problem)], line.json);
+  if (Object.hasOwn(checkCommands, line.command)) {
+    try {
+      return await checkCommand(root, line, cwd);
+    } catch (error) {
+      return refusal([reason(error.message, 'checks.md §project')], line.json);
+    }
+  }
   const [first, second] = line.positional;
   switch (line.command) {
     case 'give': {
@@ -302,7 +328,7 @@ if (isEntry()) {
   } catch (error) {
     result = { status: 1, stdout: '', stderr: `forma stopped on an internal error, a fault of Forma's and not of the project or the answer: ${error?.stack ?? error}\n` };
   }
-  process.exitCode = result?.status === 0 ? 0 : 1;
+  process.exitCode = result?.status ?? 1;
   // A reader that closes the pipe early, as `forma account | head` does, ends the command with its status and no more said.
   for (const stream of [process.stdout, process.stderr]) {
     stream.on('error', (error) => {

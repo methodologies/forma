@@ -1,88 +1,111 @@
 # Decisions
 
-Your judgment enters the record as decisions, made through `forma decide`, after
-`forma show`; made anywhere but at a terminal, a decision declares its session,
-which must have submitted no answer
-([decisions.md §who-decides](../../spec/decisions.md#who-decides)). Each is a
-file of its own, filed beside what it is on, and never changed, moved or
-removed ([decisions.md §decision-file](../../spec/decisions.md#decision-file)).
+A design argument depends on judgements a formal tool cannot make.
+The developer decides whether a restatement captures the brief, whether
+to rely on a premise and how to respond to evidence that challenges
+the design. Forma records the material reviewed and the decision made.
+
+The [decision file](../../spec/decisions.md#decision-file) stays beside
+its subject. Forma never edits, moves or removes it. The account works
+out which decisions apply to the design you have now.
 
 ## Shown, then decided
 
-`forma show` prints exactly what you would decide on, in your terms. Every kind
-except `intake` and `allow` prints a token
-([presentation.md §show-output](../../spec/presentation.md#show-output)). For
-those kinds, `forma decide` records the decision only when what it would show
-then is what the token was printed for, so you never decide on something that
-changed under you. At a terminal, with no `--shown` token, `forma decide` shows
-the decision and asks; for `intake` and `allow`, this interaction also requires
-that none of their own options was given.
+Inspect a decision with `forma show`. Its **showing** presents the subject
+in the terms of the design. For every kind except `intake` and `allow`
+you also get a token. Pass it to `forma decide` as `--shown TOKEN`.
+Forma reconstructs the showing and refuses a token for a different one.
+Read the new material before deciding.
+
+At a terminal you can ask `forma decide` to show the material and prompt
+for the missing choices. A redirect needs its proposed words or journey
+page up front. With `--shown`, or when supplying intake or allowance
+options that select a [non-interactive decision](../../spec/decisions.md#supplying-choices-or-answering-prompts),
+give all the required values.
+
+If either input or output is outside a terminal, supply your name and
+session as well. An agent [acting as developer](../../base/developer.md)
+declares its provider, model and session ID on every decision. Use a
+[separate session](the-door.md#sessions) for submitting design answers.
 
 ## Pinned to meaning
 
-A confirmation, pick or acceptance, or a carry of a premise page, pins the
-canonical text of what it is on: the meaning of its entries, with every reference
-replaced by what it names, and every citation by the hash of the passage it cites
-([design.md §pins](../../spec/design.md#pins)). A carry of a premise code adds
-(a store, bounds, a strike, a span) pins that premise's own lines. The intake,
-an allowance and a ruling pin what they showed, and never lapse; a `brief`
-decision pins the mechanism and the passages it names.
-Reflowing a page, or renaming a page's own heading, changes no pin. Changing what
-a claim says does, and so does changing a brief passage it cites. Renaming a
-heading in the brief moves the passage to a new address, so the citations of
-the old one no longer resolve. When the pin of what a decision is on changes, the
-decision lapses. A lapsed confirmation, pick, carry or `brief` decision is asked
-for again by its item, shown with what changed since. A lapsed decline counts as
-met, and its unit is owed a confirmation. No item asks for a lapsed acceptance,
-except `express:`: accept again yourself. Decisions on things that did not
-change stay in force, but a carry counts only while its basis claim is
-established.
+A **pin** identifies the material on which a decision depends. For a
+confirmation it covers the [canonical text](../../spec/design.md#pins)
+of the unit, including the entries it refers to and the hashes of the
+passages it cites. Renaming the page's own title or reflowing ordinary
+prose can leave this text unchanged. Changing a claim's requirement or
+the words of a passage it cites changes the pin. A heading edit in the
+brief can also remove the address of the cited passage.
+
+Different decisions use different material. A pick pins the choice, a
+risk acceptance the claim and a carry the premise. A carry of a model's
+bounds includes their stated meaning. Intake, allowance and ruling
+decisions pin the showing itself.
+
+When a pin changes, check `forma missing` for the work due now. A lapsed
+carry can create an item when a claim relies on it. A carry can also
+lapse while its own pin stays the same. If it relies on an established
+claim, check that claim's name and [independent support](evidence-and-standing.md#when-a-carry-depends-on-another-claim)
+under **Assumed**. Re-filing the claim can remove the name on which
+the carry depends.
 
 ## Which decision is in force
 
-Of the decisions on one subject at its current pin, the latest is in force.
-Earlier ones are superseded, and stay readable. Allowances are the exception,
-since every allowance counts; and of the `brief` decisions on a repair only the
-last can be in force. A ruling can revoke a carry. A
-decision whose subject no longer stands decides nothing until a subject of its
-kind and pin is added again
-([decisions.md §in-force](../../spec/decisions.md#in-force)).
+For most subjects Forma uses the latest eligible decision at the current
+pin. Decisions are ordered by recorded time, then name. Restoring an old
+pin can bring a decision back into force. A withdrawal can end a carry
+or risk acceptance without erasing the earlier judgement.
+
+The [selection rules](../../spec/decisions.md#in-force) also cover the
+effects of combining project copies.
+
+- The latest intake applies. Every allowance counts.
+- Each surprise has its own latest ruling. A ruling addressing several
+  surprises remains in force while it governs any one of them.
+- Only the latest `brief` decision for a ruling and model can apply. Its
+  pin must still match the mechanisms and, for `stated`, the passages it
+  names.
 
 ## The kinds
 
-| Kind | You decide |
+| Decision | Your judgement |
 | --- | --- |
-| intake | the situation, the allowance and the settings, once |
-| allow | more answers or runs, more engine time or memory, or other settings |
-| confirm, decline | that a unit of the restatement says what you mean, or not and why |
-| pick | between the two alternatives a choice poses |
-| rule | the verdict on a surprise, with its level and target |
-| carry | that a premise holds, with what would show it false |
-| accept | a claim's risk, without its examination |
-| redirect | a claim's sentence in your own words, or a new journey |
-| brief | after a real finding repaired a model: that the brief now states the mechanism, or that the difference is accepted |
+| `intake` | Describe the situation and set the initial allowance and settings. |
+| `allow` | Add resources or change settings. |
+| `confirm`, `decline` | Accept a unit of the restatement as accurate or explain what needs revision. |
+| `pick` | Choose between the two alternatives in a choice. |
+| `rule` | Decide the verdict, level and applicable target of a surprise. |
+| `carry` | Take responsibility for a premise and name what would show it false, or withdraw that commitment. |
+| `accept` | Accept the risk of leaving a claim unestablished, or withdraw that acceptance. |
+| `redirect` | Replace a claim's sentence with your own words or supply a new journey. |
+| `brief` | Cite where the brief states a mechanism added by a repair or explain why you accept the difference. |
 
-The [reference](../reference/decisions.md) gives each kind's options.
+See the [decision reference](../reference/decisions.md) for subjects,
+options and required words.
 
 ## Rulings
 
-A surprise is shown to you as a journey, with the agent's explanation and its
-recommended verdict, never preselected. You rule one of four verdicts
-([decisions.md §rulings](../../spec/decisions.md#rulings)):
+Read the evidence and the agent's explanation together. The agent makes
+a recommendation. Forma preselects no verdict. A [ruling](../how-to/rule-on-a-surprise.md)
+determines which part of the argument needs attention.
 
-- **model wrong**: the model misstates the design. The model is repaired. A
-  claim's violated base question whose trace tells a journey is kept as a
-  must-not journey of the claim's part or span, so the repaired model must
-  refuse it.
-- **property wrong**: the claim, or its encoding, says other than you mean. It is
-  restated, or its encoding refilled.
-- **abstraction too coarse**: the restatement lacks what the trace needs. The
-  parts are restated, and every earlier confirmation of a unit holding a claim
-  over those parts lapses, to be made again on the new restatement.
-- **real finding**: the design really does this. The repair goes where you
-  direct: to the brief, which you edit yourself; to a model, for an agent's
-  Repair; or to a premise, whose carry is revoked and asked again; for a
-  choice's premise, the pick's carry is revoked, while the pick's journeys and
-  cells stay. When it goes to a model, the box names the mechanism the repair
-  adds, under each claim established there: *not in the brief* until you decide
-  that the brief states it, or that the difference is accepted.
+- **Model wrong.** Repair the model's representation of the design.
+  An [eligible base violation](../../spec/decisions.md#kept-journeys)
+  becomes a journey the repaired model must refuse.
+- **Property wrong.** Restate the affected claims or repair their
+  encodings. Check that the property now distinguishes the behaviours
+  the claim distinguishes.
+- **Abstraction too coarse.** Restate the affected parts. Strictly
+  earlier `confirm` decisions lapse on units holding a claim whose parts
+  overlap those in the ruling. This rule applies specifically to `confirm`.
+  A redirect can still confirm a unit.
+- **Real finding.** Direct the change to the brief, a model or a premise.
+  You edit the brief yourself. A model repair can add a mechanism that
+  you must then reconcile with the brief. A premise ruling revokes
+  earlier carries at the target pin. For a choice, the pick still supplies
+  its journeys and cell values.
+
+After a ruling, read the [account and the box](../how-to/read-the-account-and-the-box.md)
+again. The decision explains what the developer judged. The repair
+receipts and subsequent evidence show how far the work has progressed.

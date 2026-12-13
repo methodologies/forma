@@ -1,315 +1,315 @@
-# The principles
+# Principles of formal examination
 
-Every page of the base follows from this one. It states the job and twelve
-principles. Each says why it holds, what follows from it, and where no check
-of Forma's reaches, so that only your care stands there. When no page covers
-your case, work it out from here.
+A model earns our confidence in two ways. It admits the behaviour we have
+reason to expect, including the failures we would prefer to avoid. Its
+properties distinguish that behaviour from the losses the design must
+prevent. A tool can examine either side of this argument. The connection
+between them deserves just as much care.
 
 ## The job
 
-An examination tries to find the cheapest way the design is wrong: the design
-as the brief states it, in the world as it is. It gives the design no help: it
-adds nothing that would make a claim hold. It does the design no harm: it
-invents no failure the design or the world could not have. Its product is not
-a green run. It is an account the developer can rely on without reading a
-model.
+Find the smallest credible sequence of events through which someone can
+suffer the loss. Establish how the design allows or prevents it. Preserve
+enough of the reasoning for another person to challenge either conclusion
+without first learning a modelling language.
+
+A named [examination](examine.md) can deal with a single aspect of a
+design. Define its scope and leave the rest open. The design argument
+starts from a brief and uses confirmed journeys, controls and decisions to
+establish claims on particular models. Each form of work benefits from
+the principles here. Only the design argument confers standing.
 
 ## 1. Three authorities
 
-The developer says what is wanted. An engine says what a model does. Sources
-say what the world's parties do. An agent has no authority of its own: it
-carries each of these to the others, and must not let the carrying decide.
+The people responsible for a design decide which behaviour they require.
+Sources and observations establish what the surrounding world can do.
+A formal tool answers the precise question it receives. Keep those
+authorities separate, especially when one answer would make another
+person’s decision easier.
 
-The account is worth something only if the same record gives the same account
-whoever did the work. Decisions, evidence and sources can be read again. An
-agent's say-so cannot, and an agent that settles something is not neutral: it
-leans to the reading that lets the work go on, or lets the run pass.
+Suppose a provider documents eventual delivery. The developer wants each
+recipient to see one message. A model in which every request produces
+exactly one delivery allows a clean search. The provider’s guarantee
+leaves duplicates possible. Ask the developer to choose a mechanism,
+obtain a stronger guarantee or accept a limitation. The successful search
+cannot settle that choice.
 
-- An open reading of the brief is posed as a choice, never settled by writing
-  one reading as an entry ([restate.md](restate.md)).
-- A claim's sentence is the developer's. A repair does what their words say
-  and no more.
-- A fact about a party of the world has a source, or it is a premise the
-  developer carries ([world.md](world.md), [stores.md](stores.md)).
-- An explanation recommends a verdict and decides nothing
-  ([explain.md](explain.md)).
-- Whoever holds the developer's role holds the owner's authority only as far
-  as the owner gave it ([developer.md](developer.md)).
+An agent can choose names, arrange a representation and recommend a repair.
+A choice between interpretations that changes an observable outcome needs
+an explicit basis. Cite the source for a guarantee, record a premise with
+its falsifier or pose the alternatives to the developer. An agent holding
+the [developer’s role](developer.md) can decide only within the authority
+the owner has given it.
 
-The small decisions are yours: a key, a variable's name. The test is whether
-another honest agent, deciding otherwise, would change the outcome of any
-question. No check sees a reading settled inside an entry marked `stated`.
+When a Check supplies the expectation, retain its exact wording, method
+and tests. A discrepancy between those materials and the design is useful
+evidence. Point to it before resolving the model in favour of one reading.
 
 ## 2. Claims come from stakes
 
-What matters is what someone outside the machine can lose. A claim is written
-from that loss, about the state that must hold whoever acts. A claim that
-repeats what an action assigns can only agree with that action.
+Start with who can lose what. A seat can be sold twice even when every
+booking process checks availability. Two processes can observe the same
+free seat. The rule about checking describes each process. The loss
+concerns the pair of tickets held by two passengers.
 
-A property read off an action asks whether the action does what it says,
-which it does by construction, and its fault is caught for the same reason. A
-property written from a loss says nothing of who acts or how, so every action,
-every misbehaviour and every interleaving is tried against it, the ones nobody
-thought of included.
+Write a claim that a passenger could dispute. Identify the state or history
+that would make the dispute justified. The property should still describe
+that loss if the mechanism meant to prevent it disappears. A property
+which simply repeats the assignment in one action often survives every
+change to the rest of the system.
 
-- Start a restatement from who can lose what ([restate.md](restate.md)).
-- A rule the brief states for one actor is restated of the state it protects.
-- A loss the world can cause whatever the design does is no invariant. Where
-  the brief says how the machine recovers, it is a claim of recovery.
-  Otherwise the claim stands as written, and may be the finding.
-- An encoding states the loss, not the action that prevents it
-  ([slot.md](slot.md)).
+Some losses can arise through the world alone. A network can delay a
+message past a deadline whatever the sender does. A promise to recover
+after the delay is a different claim. Preserve the stronger promise if
+the brief makes it. Show the conflict and let the developer decide whether
+a weaker promise is acceptable.
 
-No check sees that a stake is a real loss, or that a claim is broad enough.
+See [Restating the brief](restate.md) for identifying claims and
+[Filling a slot](slot.md) for representing them as properties.
 
 ## 3. Exact about the model
 
-An engine's answer is exact, about the model it was given, within the bounds
-it searched. Every error in an examination therefore lies in a translation:
-what matters into claims, the design and the world into a model, a claim into
-a property, the size of the real world into bounds.
+Read the operation and its target before reading the result. A witness
+establishes possibility. A violating trace refutes a property on a model.
+A completed bounded search covers the configurations it examined. A proof
+covers its discharged obligations under their assumptions. A clean sample
+leaves absence open. A resource limit can leave even a small question
+undecided.
 
-The engines search completely within what they are given, and none of them
-reads the brief. Rerunning finds nothing the run did not say. Rereading a
-translation against what it translates is where an error is found.
+Inspect the actual inputs. In a standalone TLC examination the module and
+configuration select the behaviour. In a design run Forma constructs the
+transition relation from the action table. Two operations can read the
+same module and examine different behaviours. Compare the initial
+conditions, permitted steps, fairness assumptions, bounds and target.
 
-- Before you trust a result, name the translations it rests on.
-- Know what each engine really does with what Forma composes
-  ([tlc.md](tlc.md), [alloy.md](alloy.md), [engines.md](engines.md)).
-- A run that ran out of time or memory has said nothing.
-
-No check sees whether a model is faithful to the design. Fidelity rests only
-on the journeys a model takes and refuses.
+Consult [Choosing a tool](engines.md), [TLC](tlc.md) and [Alloy](alloy.md)
+for the distinctions that affect interpretation. [Interpreting
+evidence](interpretation.md) follows a proof attempt and a search that
+expose different aspects of the same defect.
 
 ## 4. The chain
 
-A flaw becomes a finding only when every link holds: someone asked; the model
-can do the thing; the bounds let it happen; the property says what the claim
-says; the engine answered; the trace was read rightly. A repair then has to
-address the cause. A broken early link gives no error. It gives silence.
+Work backwards from a reassuring result. For each inference, identify
+the observation that would show it to be unwarranted. A defect early in
+the argument often leaves no diagnostic at the end.
 
-| Link | Whose | Breaks by | Then |
-| --- | --- | --- | --- |
-| someone asked | restating | a claim, a journey or a choice not written | silence |
-| the model can do it | modelling | an action guarded beyond its sentence, a misbehaviour made harmless, a step fused | silence |
-| the bounds let it happen | modelling | one contender, no repeat, nothing over a limit | silence |
-| the property says the claim | a slot | an encoding weaker than its sentence | silence; a stronger one is a false alarm |
-| the engine answered | the run | out of time or memory | missing work |
-| the trace was read rightly | explaining, ruling | a flaw explained away, a slip ruled a finding | a flaw kept as a must-not journey, or a wasted repair |
-| the repair addresses the cause | repairing | a guard that hides the symptom | silence |
+| Inference | Evidence worth seeking | A way it can fail |
+| --- | --- | --- |
+| The claim protects the stake | A loss the intended user would recognise | The requirement mentions successful delivery but omits the recipient. |
+| The model admits the failure | A trace through the disputed interval | One atomic action hides a stop between two writes. |
+| The bounds allow the trigger | A witness at the same bounds as the property | A capacity of three is modelled with only three potential users. |
+| The property detects the loss | A violation after removing a single protection | The property and the action repeat the same calculation. |
+| The operation answered | A report identifying the actual target, mode and extent | A simulator sampled some paths and ended normally. |
+| The trace justifies a design change | A reason the design permits each step | An actor chooses from information it cannot observe. |
+| The repair removes the cause | The original failure is prevented and the intended path still works | All requests are rejected. |
 
-The early links leave nothing behind when they break, so they need evidence
-that they held. That evidence is the rest of this page.
+Use this reading when two people disagree about a result. Locate the
+earliest inference they dispute. Running the same search for longer helps
+only if the dispute concerns how much the search reached.
 
-## 5. Loud before silent
+## 5. False alarms and missed failures
 
-Every translation can be wrong in two directions. For a question that expects
-no violation, a model that lets more happen than the design, or a property
-that asks more than its claim, errs toward a false alarm, which the developer
-sees and rules on. A model that lets less happen, or a property that asks
-less, errs toward silence: a flaw nobody sees. Aim to be exact, because every
-false alarm spends the developer's attention. Where you cannot be exact,
-choose the loud side and say that you did.
+A model that admits too much behaviour can produce a spurious violation.
+A model that admits too little can conceal a real one. The directions
+reverse when the purpose is to find a witness. An impossible step can
+make an unreachable target look easy to reach. A genuine path through
+the design may be the only support for a claim that useful work remains
+possible.
 
-For a question that expects `reached`, the directions reverse: more behaviour
-makes it match more easily. So a match is evidence only when the story that
-reached it is one the design allows. Read it.
+Aim for the behaviour the sources permit. Where a material choice remains,
+preserve the alternatives and show their consequences. If an approximation
+is unavoidable, prefer one whose error will be visible to the reviewer.
+Describe the direction of the error for the particular operation. A single
+approximation can be conservative for one purpose and misleading for the
+next.
 
-| Question | Expects | Wrongly matches when | Wrongly surprises when |
-| --- | --- | --- | --- |
-| base | no violation | the model lets less happen; the bounds keep the trigger out; the property asks less than its sentence; fairness names more than a premise does | the model lets more happen; the property asks more; fairness leaves out what a premise names; a state leaves the type invariant |
-| witness | reached | `Target` is weaker than the situation; a step the design would not take reaches it | `Target` is stronger; the bounds never hold a value it needs |
-| misbehaviour | reached | `Target` holds without the misbehaviour, or reads only a mark its own operator writes | the bounds leave it no room |
-| fault | caught: this claim's encoding violated | the fault removes more than one mechanism; the property restates the faulted action | another guard still prevents what the mechanism prevented; the fault breaks the type invariant first |
-| path | reached | the bindings are bent to what the model can take; `End` asks less than the expected end | a guard no action states refuses a step; the bounds lack an input; `End` asks more than the expected end |
-| refusal | not enabled | a guard no action states refuses the step; the bindings disable it for another reason than the journey's | a stated guard is missing |
-| enabled | reached | only a binding the design never gives enables it | a guard can never hold |
-| phases | no violation | a catch-all gives a key without giving the right one | an expression gives no key, or two |
-| lifecycle path | admitted, or refused at its step | a cell admits where a guard would refuse: phase level evaluates no guard | a cell refuses where the design admits |
+The design argument makes the expected outcome explicit. These are
+especially useful ways to challenge a match and to investigate a mismatch.
 
-- Model each action from its own sentence and guard. Never add a guard so
-  that a claim holds ([model.md](model.md)).
-- Every unstruck misbehaviour does what the world does, with effect.
-- Where the world or an actor chooses, every choice is possible.
-- Fairness goes only where a carried premise names it.
-- Every cap on the search is a declared bound.
-- An open reading posed as a choice is the cheapest loud side: one pick, and
-  no round of runs.
+| Design question | An undeserved match | A discrepancy worth investigating |
+| --- | --- | --- |
+| Base property | An extra guard prevents a failure, or an unwarranted fairness assumption rules out delay. | A violation requires a behaviour the source excludes, or the encoding demands too much. |
+| Claim witness | A weak target already holds before the event. | The target demands an extra event or an unavailable value. |
+| Misbehaviour | A flag changes without the external effect it is meant to represent. | The bounds leave no room for the failure. |
+| Planted fault | Removing two protections hides which one mattered. | Another protection suffices, or a TLC type violation occurs first. |
+| Start or path | Convenient bindings enable an impossible history. | An unstated guard or too strong an end condition blocks the journey. |
+| Refusal | Another guard disables the step for an unrelated reason. | The model omits the intended guard. |
+| Enabled action | Only an input the actor cannot supply enables it. | Its guard is inconsistent with every reachable state. |
+| Phases | A default maps an unexpected state to a plausible phase. | An expression gives no phase or more than one. |
+| Lifecycle path | A cell admits a step whose guard would fail. | The table excludes a transition the design allows. |
+| Alloy facts | One admissible instance omits all the contested objects. | A fact contradicts another fact or the chosen scope. |
 
-The loud side is no licence to invent. A behaviour the developer struck, or
-one a source rules out, is not put back to be safe. No check sees a guard no
-action states, or a property stronger or weaker than its sentence.
+Read the successful paths as carefully as the failures. Never put a
+behaviour back into a model after a source rules it out or a current
+decision excludes it. Record the dependency on that decision instead.
 
 ## 6. Between the steps
 
-Each action, read alone, usually does what its sentence says. Flaws live in
-what can happen between and around the steps: two at the same time; the same
-one twice; one that never comes, or comes late; one that stops halfway; two in
-the other order; one that acts on what is no longer true; two rules that are
-each right alone. Ask each of these of every action and every seam.
+Read each action in relation to its neighbours. A brief usually tells
+a coherent story about one participant. The following seven variations
+test what happens when the participants act independently.
 
-A brief is written one action at a time, in the order things go when nothing
-goes wrong. Nobody writes down the combinations, and their number is why
-review misses them and a search of a small model finds them.
+1. Let two participants attempt the same work concurrently.
+2. Deliver one operation twice.
+3. Delay a step past the point at which another participant relies on it,
+   or omit it altogether.
+4. Stop a participant after a partial effect and restart it from what
+   survived.
+5. Reverse the order of two effects that travel independently.
+6. Change a fact between the observation and the action based on it.
+7. Apply two locally valid rules to the same object and examine their
+   combined effect.
 
-- [shapes.md](shapes.md) lists the shapes these questions turn up.
-- Each hazard that could cost a stake becomes a claim, a journey that must not
-  happen, or a choice ([restate.md](restate.md)).
-- Our own services stop too, between any two things they do.
-
-No check asks these questions for you. An interaction nobody wrote down is
-not found.
+Apply the same variations to internal services, stores and outside
+parties. For each credible loss, record the claim it threatens, a journey
+the design must refuse or a choice that the brief leaves open.
+[Failure patterns](shapes.md) develops these variations.
 
 ## 7. The grain of a step
 
-A model's step is indivisible. The design's is indivisible only where a
-mechanism makes it so: one transaction at an isolation that prevents the
-interleaving, a lock, a conditional write, a single writer. Anywhere else a
-read and the write that depends on it are two steps, and asking another party
-is three: the request leaves, the party acts, the reply arrives, and the reply
-can be lost after the party acted. A step reads only what its actor holds.
-What another party holds reaches it as a message that can be late, lost or
-old. A stop can fall between any two steps, and loses what was not yet stored.
+A model step is indivisible. Establish what makes that true of the design.
+A transaction at an appropriate isolation level, a conditional write or a
+single writer with authority over **all** updates can justify one step.
+A read and its dependent write otherwise leave room for an intervening
+change.
 
-In Forma each step of a journey is one action, examined as one step, so the
-grain is set when the brief is restated. A grain too coarse removes the race
-from every model: the silent side.
+Separate the request, its effect at the other party and the arrival of a
+reply. The caller can lose the reply after the effect. Give each actor
+only the information it has received or retained. When it stops, distinguish
+what a restart can read from what another participant still remembers.
 
-- A read and the step that depends on it are two actions, unless the brief
-  names what makes them one. Then the claims that need it rest on a premise
-  ([restate.md](restate.md)).
-- An operator reads only what its actor holds ([model.md](model.md)).
-- What a store's isolation lets fall between a read and a write is in
-  [stores.md](stores.md).
-- Split only where something can fall between: another actor's action, a
-  misbehaviour, a stop.
+The restatement fixes much of this grain because a journey step names
+one action. Every model of that action can inherit the same omission.
+Split at a boundary where interference, failure or observation can change
+the outcome. Give the justification for combining steps in terms of the
+[store](stores.md) or the [surrounding world](world.md).
 
-No check sees that an action is indivisible in the design.
+## 8. Bounds that admit the interaction
 
-## 8. Small, but able to interact
+Choose bounds by constructing the behaviour the property must detect.
+Two competing writers need a common object. Testing a limit needs enough
+capacity to approach it and enough demand to exceed it. A retry needs a
+second attempt with the same identity while the first effect still matters.
+Multiplying the number of unrelated objects rarely helps with any of these.
 
-Most flaws show in small worlds. The smallest world worth searching has two of
-each thing that can contend, the same thing able to arrive twice, one more
-than each limit allows, and each unstruck misbehaviour able to happen. A bound
-grows only when a question needs it, and never shrinks to make a run finish
-without saying what it leaves out.
+Work out which events have to coexist. A model with two events and a
+queue of size one can expose reordering if the first event leaves the
+queue and waits elsewhere. Without that intermediate state, a larger
+queue may be essential. A witness at the chosen bounds settles this
+more reliably than intuition about size.
 
-Small is measured by the interactions, not by a number. A world one smaller
-than a race needs cannot show the race, however long the search runs. And a
-bound is a premise: the developer carries it, so it is said in their terms.
+When a model becomes too expensive, preserve the contested interaction
+and separate independent cases where the [modelling rules](model.md)
+permit it. Name the combinations the separation loses. Distinguish the
+size of the world represented from the time, memory and depth available
+to search it. A timeout cannot justify narrowing the promise.
 
-- Choose each constant from the interactions the claims need
-  ([model.md](model.md)).
-- When the whole cannot be searched, cut the search, not the system, and say
-  what the cut leaves out.
-- A witness that sits at the limit shows the bounds reach it
-  ([slot.md](slot.md)).
+## 9. Evidence for a successful search
 
-No check sees that the bounds hold two contenders or a repeat.
+A search can report no violation because the design protects the stake,
+because the trigger never arises or because the property fails to detect
+the loss. We need different observations to separate these explanations.
 
-## 9. A pass is earned
+In a reservation model, seek a state where two buyers contend for the last
+seat. Observe the effect of removing the conditional update. If both sales
+can complete and the property still holds, review how it identifies a
+passenger and a sale. If a second safeguard prevents the second sale,
+record what it protects. Removing both safeguards together would tell us
+less about the contribution of either.
 
-"No violation" is what a search says when the property holds, and also when
-the situation never arose, when nothing could have broken the property, when
-the model can do nothing, and when the bounds kept the trigger out. A pass
-counts only when each of those is ruled out.
+For a named examination, record the operations that support these
+inferences and explain how they relate. In a design argument Forma checks
+specific conditions for standing on each covering model.
 
-| Empty pass | Ruled out by |
-| --- | --- |
-| the situation never arose | a witness: the claim's situation is reached |
-| nothing could have broken it | a fault: one mechanism removed, this claim's encoding violated |
-| the world could not break it | every unstruck misbehaviour reached |
-| the model can do nothing | every row enabled, every confirmed journey taken |
-| the bounds kept the trigger out | the witness and the fault at the same bounds |
+- The claim’s unit has a current confirmation.
+- Current base evidence finds no violation of its property.
+- At least one planted fault is caught by that property.
+- There is at least one witness and every witness is reached.
+- The model meets its journey rules.
+- The premises the claim relies on are carried.
+- No surprise remains open on the model.
 
-Forma asks for this evidence and checks that it matches. Whether it is the
-evidence it claims to be is yours. A witness true in the first state, a fault
-that removes two mechanisms, a schedule bent to the model: each matches, and
-shows nothing.
-
-A violation you see in your own run before submitting is the examination
-working. Read it by the next principle. If the slip is yours, repair it there
-and nowhere else. If the design allows the story, submit your work as it is
-and say what you saw. Adding a guard, lowering a bound or weakening a property
-until the run is green turns a finding into an established claim.
+The evidence must meet the currency and common basis requirements in
+`account.md`, *Standing*. A witness in a more generous world cannot show
+that the base search reached the same situation. Even when the conditions
+hold, read the witness, fault and schedules. Their quality still depends
+on the choices made by their authors.
 
 ## 10. The first wrong step
 
-A trace is a story in which every step is allowed by the model. Read it in the
-brief's words and find the first place it parts from the design, the world or
-the claim: a first state the design cannot be in, a step the design or the
-world would not take, a last state that breaks the encoding and not the
-claim's sentence. If there is one, the model, a bound or the encoding is wrong
-there. If there is none, the design allows a story that breaks the claim. That
-is a finding.
+Translate a counterexample back into the vocabulary of the brief. Verify
+the initial state, each actor’s knowledge, the guard on each action and
+the effect it produces. Find the earliest step the design would refuse or
+would perform differently. If every step is credible, check the final
+observation against the claim. A property can reject a state that the
+claim allows.
 
-Every step is right about the model, so the trace can be wrong about the
-design only where the two part. In the model's terms nothing looks wrong. In
-the brief's words the parting shows: an actor acting on what it could not
-know, a step a guard forbids, a value no input could give.
+A liveness failure can depend on an absence. Look at the repeating part
+of the trace. Identify the action that waits, when it becomes enabled and
+whether the assumptions oblige anyone to take it. A scheduler that always
+eventually runs a continuously enabled action can still starve a request
+whose permission disappears and returns.
 
-- Find the cause by the smallest change that makes the surprise go away
-  ([explain.md](explain.md)).
-- Recommend the verdict by where the repair must land.
-- In a liveness trace the wrong step can be an absence: a step the design
-  would take that the loop never takes.
-- Read a trace that reached its target the same way before you rely on it.
+If a private trial reveals a modelling error, repair that error. If the
+design admits a genuine failure, preserve it for review. An added guard,
+a lower bound or a weakened property can turn the same defect into a clean
+search. [Explaining a surprise](explain.md) shows how to discriminate
+between causes and recommend a ruling. The developer decides.
 
-No check sees whether a trace was read rightly.
+## 11. The cost of a mechanism
 
-## 11. A mechanism has a price
+A lock excludes a competing writer. A stopped holder can leave the writer
+waiting indefinitely. Releasing the lock after a timeout allows another
+writer to take over while the first still has a request in flight. The
+protection has moved to the party that must recognise and reject the old
+request.
 
-Every repair of a design is a mechanism, something a team could build. Each
-prevents one thing and costs another: it strands some work, opens a window, or
-needs a promise from the world. Name the mechanism, name its price, and check
-that everything it touches can still finish.
+Describe a repair in terms someone could implement. Identify which step
+becomes impossible, what observation or guarantee makes that happen and
+which previously useful behaviour could disappear. Retain a journey
+through successful completion and examine progress separately wherever
+the claim requires it. A successful journey shows that some execution
+finishes.
 
-A guard refuses some legitimate step too. A lock is held by a holder that
-stopped. A key is recorded before its effect. Safety claims cannot show any of
-this, since a mechanism that refuses more makes every one of them easier to
-hold. Only liveness claims and the journeys that should happen can.
-
-- [mechanisms.md](mechanisms.md) gives each mechanism's price and the fault
-  that removes it.
-- A repair adds the smallest mechanism that prevents what must not happen,
-  inside the actions the restatement has ([model.md](model.md)).
-- A mechanism that only detects and repairs afterwards turns "always" into
-  "eventually". Whether that will do is the developer's to say.
-
-No check sees work stranded where no liveness claim or journey looks.
+A compensating action may restore a balance after a duplicate debit.
+It cannot withdraw a refusal another party already issued because the
+balance was too low. State the period of exposure and who can observe
+it. Changing a promise of prevention to one of eventual recovery needs
+the developer’s agreement. See [Mechanisms](mechanisms.md).
 
 ## 12. Say what was not examined
 
-The account is only as honest as its bounds, premises and omissions. Whatever
-the examination assumed, left out or could not reach is written where the
-developer carries it, with the observation that would show it false.
+An omission is useful information when the reader can see its consequence.
+Record the relevant assumptions, the cases just outside the bounds and
+the properties that the chosen operation cannot express. For a premise,
+identify an observation that would falsify it and the conclusion that
+would need review.
 
-The developer reads the account in place of the models. What is not written
-there does not exist for them, and a limit only you know is lost when your
-session ends.
+Keep these limits with the examination. For a design argument use the
+premises, bounds, explanations and decisions in its record. For a linked
+Intent Check describe how far the evidence bears on the expectation.
+Applying the Check to the implementation remains separate work.
 
-- An assumption a claim rests on is a premise with its falsifier, never a
-  silence ([restate.md](restate.md)).
-- The Bounds say, in the developer's terms, what each bound holds and what the
-  bounds leave out ([model.md](model.md)).
-- A claim an engine cannot express says so, with the reason.
-- Your report says what you assumed, left out and could not reach, and
-  where you chose the loud side.
+When the design changes, follow these dependencies back to the evidence.
+The same input can still have the same answer while the surrounding
+argument has become untenable. A new retry window can exceed the retention
+time assumed by a proof without changing any of its obligations.
 
 ## When two principles pull apart
 
-- **Loud against the developer's attention.** The loud side is for real doubt,
-  when no authority settles what the design or the world does. Where one does,
-  be exact. Ask first whether the doubt can be posed as a choice.
-- **Small against the allowance.** When the smallest world that can interact
-  does not finish, do not shrink it below the interactions. Cut the search and
-  say what the cut leaves out. If that does not finish either, an unanswered
-  run is the honest result.
-- **The grain against cost.** Splitting every action multiplies the states.
-  Split where something can fall between, and nowhere else.
-- **Posing against the developer's attention.** Pose a reading when the two
-  readings would change the outcome of some question. Where they would
-  not, it is yours to decide.
-- **A broad claim against the world.** A claim the world itself can break
-  raises a false alarm on every run. It gives way to the world as it is, never
-  to the model: a claim is not narrowed so that a model satisfies it.
+**Fidelity and tractability.** Splitting a step creates more states.
+Preserve a boundary across which an observable failure can occur. Combine
+the other steps only after accounting for what becomes unobservable.
+
+**Uncertainty and the developer’s attention.** Present material alternatives
+with a history that separates them. Settle incidental representation
+choices yourself. If no source resolves a consequential choice, record the
+uncertainty even when one reading would allow the work to finish.
+
+**Scope and cost.** A smaller result can be valuable if it still bears on
+the original concern. State exactly which inference it supports. Leave
+the larger question open when the available resources cannot settle it.
+
+**The promise and the world.** Preserve both when they disagree. A source
+can rule out an assumption the design needs. Showing that incompatibility
+can be the most useful result of the work.

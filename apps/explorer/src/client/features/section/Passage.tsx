@@ -12,7 +12,7 @@ import styles from './Passage.module.css';
 export function Passage({ section }: { section: Section }) {
   const openings = useOpenings(true);
   return (
-    <section className={styles.passage} id={section.id}>
+    <section className={styles.passage} id={section.id} tabIndex={-1}>
       <Prose html={section.html} />
       <aside className={cx(text.forma, styles.notes)}>
         <TargetContext value={openings.target}>

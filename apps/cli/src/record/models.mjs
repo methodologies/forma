@@ -830,14 +830,23 @@ export function writtenFor(restatement, model, slot, { claim = null, fault = nul
 
 // --- A slot's checks against its model and the restatement (models.md §slot-answer checks 2 to 5) ------------------------
 
+/** SANY counts columns from one, with a tab advancing to the next eight-column stop (engines.md §engine-text). */
+function offsetAfter(line, columns) {
+  if (!line.includes('\t')) return columns;
+  let at = 0;
+  for (let width = 0; width < columns && at < line.length; at += 1) width += line[at] === '\t' ? 8 - (width % 8) : 1;
+  return at;
+}
+
 /** The text SANY places at a location in a module's source; null for another module's (models.md §slot-answer check 4). */
-function textAt(source, at, module) {
+function textAt(lines, at, module) {
   if (!at || at.module !== module) return null;
-  const lines = source.split('\n');
   const [first, last] = at.line;
-  const [from, to] = at.column;
-  if (first === last) return lines[first - 1]?.slice(from - 1, to) ?? null;
-  return [lines[first - 1]?.slice(from - 1), ...lines.slice(first, last - 1), lines[last - 1]?.slice(0, to)].join('\n');
+  const start = lines[first - 1], end = lines[last - 1];
+  if (start === undefined || end === undefined) return null;
+  const from = offsetAfter(start, at.column[0] - 1), to = offsetAfter(end, at.column[1]);
+  if (first === last) return start.slice(from, to);
+  return [start.slice(from), ...lines.slice(first, last - 1), end.slice(0, to)].join('\n');
 }
 
 const QUANTIFIERS = { $BoundedForall: '\\A', $UnboundedForall: '\\A', $BoundedExists: '\\E', $UnboundedExists: '\\E', $TemporalForall: '\\AA', $TemporalExists: '\\EE' };
@@ -927,17 +936,15 @@ function fairnessReasons(terms, actions, textOf) {
   return reasons;
 }
 
-/** Why a TLC encoding's `Fairness` is not of engines.md §slot-forms's form against the model's Actions table (models.md §slot-answer check 4); none when it defines no Fairness. */
-function fairnessErrors(report, actions, source) {
-  const fairness = report.root.definitions.find((op) => op.name === 'Fairness');
-  if (!fairness) return [];
+/** Why the terms of a TLC encoding's `Fairness` do not match the model's Actions table (engines.md §slot-forms, models.md §slot-answer check 4). */
+function fairnessErrors(fairness, report, actions, textOf) {
   const errors = [];
   if (fairness.arity !== 0) errors.push('Fairness takes no parameters');
   const allowed = new Set([...actions.map((r) => r.operator), 'vars']);
   const constant = (name) => report.operators.some((op) => op.name === name && op.level === 0);
   // What a quantifier's set names is the row's domain, which fairnessReasons checks against the row as written (engines.md §slot-forms).
   for (const name of fairness.refersOutsideBounds ?? fairness.refers) if (!allowed.has(name) && !constant(name)) errors.push(`Fairness names ${name}, which is neither in the Actions table nor a constant-level definition`);
-  errors.push(...fairnessReasons(fairness.terms, actions, (at) => textAt(source, at, 'FormaSlot')));
+  errors.push(...fairnessReasons(fairness.terms, actions, textOf));
   return errors;
 }
 
@@ -1027,7 +1034,7 @@ async function alloySlotReasons(kind, native, model, files, faulted, fail) {
 }
 
 /** Check 3 of models.md §slot-answer for a TLC slot's native text, in a module extending the entry, with check 4's fault arity and fairness. */
-async function tlcSlotReasons(kind, native, model, files, ctx, fail) {
+async function checkTlcSlot(kind, native, model, files, ctx, fail) {
   const entry = model.entry.replace(/\.tla$/, '');
   const source = `---- MODULE FormaSlot ----\nEXTENDS ${entry}\n${native}\n====\n`;
   const report = await parse(files, 'FormaSlot', { 'FormaSlot.tla': source });
@@ -1056,7 +1063,15 @@ async function tlcSlotReasons(kind, native, model, files, ctx, fail) {
     if (ctx.faulted && fault.arity !== ctx.faulted.parameters.length) fail(`Fault takes the ${ctx.faulted.parameters.length} parameters of ${ctx.faulted.operator}`);
     if (fault.level > 2) fail(`Fault is an action; SANY reads it as ${LEVELS[fault.level]}`);
   }
-  for (const message of fairnessErrors(report, model.actions, source)) fail(message);
+  const fairness = defined('Fairness');
+  if (!fairness) return;
+  const lines = source.split(/\r\n?|\n/);
+  const textOf = (at) => textAt(lines, at, 'FormaSlot');
+  for (const message of fairnessErrors(fairness, report, model.actions, textOf)) fail(message);
+  // The basis names the full conjuncts of Fairness, including each outer bound (account.md §basis-line).
+  // SANY places them in this module, apart from the Property and any comments between definitions.
+  const terms = fairness.terms.map((term) => textOf(term.at));
+  if (terms.length && terms.every(Boolean)) return terms;
 }
 
 /** Why an overlay's or effect's outcome is not written as a cell of `lifecycle` for `action` (forms.md §lifecycles); none when it is. */
@@ -1085,9 +1100,10 @@ function cellReasons(cell, lifecycle, action, part) {
 
 /**
  * Checks 2 to 5 of models.md §slot-answer for one slot against its model and the restatement as they stand (models.md §slot-currency item
- * 4), `ctx` giving `model`, `files`, `restatement`, `claim`, `journey` and `from`: reasons in door.md §forma-answer's form.
+ * 4), `ctx` giving `model`, `files`, `restatement`, `claim`, `journey` and `from`: reasons in door.md §forma-answer's form
+ * and the fairness terms SANY read, when available.
  */
-export async function slotReasons(slot, text, ctx) {
+export async function checkSlot(slot, text, ctx) {
   const { model, files = {}, restatement } = ctx;
   const path = slot.path;
   const reasons = new Reasons(path, 'models.md §slot-answer');
@@ -1100,8 +1116,9 @@ export async function slotReasons(slot, text, ctx) {
   const part = restatement.parts.get(model.parts[0]);
   const faulted = slot.kind === 'fault' && engine !== 'lifecycle' && form.action ? model.actions.find((r) => r.action === form.action) ?? null : null;
   if (slot.kind === 'fault' && engine !== 'lifecycle' && form.action && !faulted) fail(`${form.action} is not a row of the model's Actions table`, 'Action');
+  let fairness;
   try {
-    if (engine === 'tlc' && form.native !== undefined) await tlcSlotReasons(slot.kind, form.native, model, files, { claimKind: ctx.claim?.claimKind, faulted }, (says) => fail(says));
+    if (engine === 'tlc' && form.native !== undefined) fairness = await checkTlcSlot(slot.kind, form.native, model, files, { claimKind: ctx.claim?.claimKind, faulted }, (says) => fail(says));
     if (engine === 'alloy' && form.native !== undefined) await alloySlotReasons(slot.kind, form.native, model, files, faulted, (says) => fail(says));
     if (slot.kind === 'schedule' && ctx.journey) await scheduleReasons(form, ctx, fail);
   } catch (error) {
@@ -1134,7 +1151,12 @@ export async function slotReasons(slot, text, ctx) {
       for (const message of cellReasons(row.outcome, lifecycle, part.actions.find((a) => a.key === row.action), part)) fail(`the overlay's cell ${where}: ${message}`, 'Outcome');
     }
   }
-  return reasons.list;
+  return { reasons: reasons.list, fairness };
+}
+
+/** The reasons alone for a proposed slot or weaker form (models.md §slot-answer). */
+export async function slotReasons(slot, text, ctx) {
+  return (await checkSlot(slot, text, ctx)).reasons;
 }
 
 /**

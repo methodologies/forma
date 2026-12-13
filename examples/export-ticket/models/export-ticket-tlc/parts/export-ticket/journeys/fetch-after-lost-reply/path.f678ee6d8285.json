@@ -72,8 +72,8 @@
       "version": "21.0.13+9"
     },
     "forma": {
-      "version": "0.1.0",
-      "source": "0bf90517465b"
+      "version": "0.2.0",
+      "source": "e5c80bc63d78"
     }
   },
   "found": {
@@ -81,17 +81,17 @@
   },
   "matches": true,
   "measures": {
-    "duration": 1815,
+    "duration": 2578,
     "states": 6,
     "depth": 6
   },
   "flags": [],
   "cases": [],
-  "established": "2026-11-13T12:23:46.133Z",
+  "established": "2026-12-12T21:38:33.138Z",
   "previous": {
     "outcome": "not reached",
     "reason": "the expected end does not hold after step 5",
     "until": "2026-11-12T05:15:22.345Z"
   },
-  "digest": "aa415f448f820c4115987de3fc4c5bef2209fc16729ecd87abc0b0cc3f67d1aa"
+  "digest": "4ae93769b35228f89b1f576993dc73f40fe55c2bfb3c6d295aeddcae085fa779"
 }

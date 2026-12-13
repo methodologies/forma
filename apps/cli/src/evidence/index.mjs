@@ -11,6 +11,7 @@ import { journeyRules, spanRules } from './conformance.mjs';
 import { evidenceContext } from './context.mjs';
 import { evidenceCurrency, modelStates, slotStates, writtenLater } from './currency.mjs';
 import { byName, claimQuestions, modelQuestions, questionAt, reductionAt, reductionPlan, weakerForms, weakestFailing } from './questions.mjs';
+import { traceSteps } from './render.mjs';
 
 /** Limits larger than others (evidence.md §limits): either is larger. */
 const larger = (a, b) => a.seconds > b.seconds || (a.megabytes ?? 0) > (b.megabytes ?? 0);
@@ -55,9 +56,7 @@ function sentBack(ctx, records, surprise) {
   const value = surprise.value;
   const where = surprise.where;
   const reasons = [];
-  const states = value.trace?.states ?? [];
-  const steps = states.map((s, at) => ({ at, rows: s.rows ?? [] })).slice(1);
-  if (value.trace?.loop && typeof value.trace.loop === 'object') steps.push({ at: 'loop', rows: value.trace.loop.rows });
+  const steps = traceSteps(value.trace);
   const lifecycleModel = where.model.startsWith('lifecycles-');
   if (lifecycleModel && ['base', 'lifecycle-path'].includes(where.question.kind)) {
     const part = where.model.slice('lifecycles-'.length);
@@ -72,13 +71,10 @@ function sentBack(ctx, records, surprise) {
       }
     }
   }
-  for (const { at, rows } of steps) {
-    // A misbehaviour is taken at a step no Actions row takes (presentation.md §rendering).
-    if (rows.some((row) => row.action)) continue;
-    for (const row of rows) {
-      if (!row.misbehaviour) continue;
-      if (ctx.strikes.has(`strike:${row.misbehaviour}`)) {
-        const [part, key, item] = row.misbehaviour.split('/');
+  for (const { at, misbehaviours } of steps) {
+    for (const misbehaviour of misbehaviours) {
+      if (ctx.strikes.has(`strike:${misbehaviour}`)) {
+        const [part, key, item] = misbehaviour.split('/');
         reasons.push(`its trace takes ${item} of ${part}/${key} at step ${at}, a misbehaviour struck now`);
       }
     }

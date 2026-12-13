@@ -1,77 +1,114 @@
 # The door
 
-An agent's work enters the record through `forma answer` and, where its scope
-says, the runs of `forma run`. It finds its work with `forma missing` and takes
-an item's inputs with `forma give` ([door.md §door](../../spec/door.md#door)).
-Two commands carry the work:
+An agent can propose a model. The developer needs to know which version
+entered the design, who supplied it and whether a later edit changed what
+the checker examined. Forma uses a protocol called **the door** to admit
+work to the [design argument](../how-to/build-a-design-argument.md).
 
-- `forma give <item> <folder>` writes into an empty folder everything an agent
-  needs to supply one item of missing work: the project files the item rests on,
-  the contracts that say exactly what an answer must hold, the base pages agents
-  lean on, and `item.json`, with the item and every refusal of it kept on this
-  machine.
-- `forma answer <item> <folder> --provider <name> --model <name> --session <id>`
-  submits the files in a folder as the answer, declaring the session.
-  Forma checks them against the contracts and takes them in, each with a
-  receipt line, or refuses them with every reason, each naming the check by its
-  contract and section.
+An [independent examination](../reference/native-questions.md) has its own
+record and revisions. Use `forma save` to record the inputs and
+`forma examine` to run the tools. The door governs the design work listed
+by `forma missing`.
+
+## Getting and answering a design item
+
+An item names a piece of work, the reason it is due and who can supply it.
+Choose an [item an agent can answer](../reference/items.md). Give the
+agent a separate working folder and an assignment with explicit limits.
+
+1. `forma give ITEM DIR --json` writes a packet containing available
+   project inputs for that item, relevant contracts, Base and `item.json`.
+   The last file identifies the item and the refusals kept for it here.
+2. The agent writes an answer in a different folder. A packet reserves
+   no work. A decision, a run or another accepted answer can change what
+   the project needs.
+3. `forma answer ITEM DIR --provider NAME --model NAME --session ID`
+   checks the submission against the project as it stands now. On
+   acceptance Forma records the answer files and their receipts. On
+   refusal it reports failures from the checks it reached. A folder or
+   session problem can stop the checks before Forma reads the proposed
+   model.
+
+Review the [packet contents](../../spec/door.md#project-inputs) before
+sharing them. A Restate packet can include regular files the brief reader
+ignores. It can also omit a linked file the reader followed. Provide
+the needed text as regular files in the brief. Copied text and refusal
+reasons can identify a session.
+
+An Explain packet can require
+[replay](../../spec/door.md#explain-inputs-and-replay). Authorise that
+execution first. Inspect `differ` for changed generated inputs and
+`cannot` for problems recovering output. A successful packet can
+contain only some of the requested runs.
 
 ## Why a hand edit counts for nothing
 
-Every file an answer wrote has a receipt line holding its hash. A page, model
-file or slot whose bytes match no receipt line counts for nothing: it shows as
-`change:<path>` and the account is computed as if it were absent
-([door.md §change](../../spec/door.md#change)). So an edit made outside the door
-cannot raise standing. To change a file, answer for it, or restore it from git
-([recover from a `change:` item](../how-to/recover-from-a-change-item.md)).
+A [receipt](../../spec/door.md#receipts) binds the accepted file's bytes
+to the work that supplied them. For a slot it also records the entries
+on which the work depends. If a design page, model file or slot has no
+matching receipt, the account treats the file as absent and reports
+`change:<path>`. [Restore the recorded file or submit a replacement](../how-to/recover-from-a-change-item.md).
 
-These checks catch accidents, not forgery: a file written into the project
-together with a matching receipt line would read as Forma's. What keeps that out
-is the boundary: agents work in folders of their own and are told to stay out of
-the project folder.
+Receipts detect accidental edits. A writer with direct access can supply
+matching bytes and a fabricated receipt. Enforce the
+[write boundary](../../spec/door.md#door) in the environment. Give agents
+access to the assigned Forma operations while barring direct writes to
+Forma and the project. The wrapper selects a project. It cannot enforce
+permissions.
 
-Your own documents under `design/brief/` are the exception: they are written
-directly, by you or by an agent whose draft you place there, and Forma reads
-them as they stand.
+The developer owns `design/brief/`. You can authorise an agent to write
+there directly. In a [standard working session](../how-to/run-agents.md),
+keep drafts in the agent's folder and place the reviewed material in the
+brief yourself.
 
 ## Sessions
 
-Every answer declares the session that made it: provider, model and session. A
-session that has answered can never make a decision, and the answers of a
-session that has made one count for nothing
-([door.md §sessions](../../spec/door.md#sessions)). An explanation of a
-surprise is accepted only from a session that wrote none of the model; a
-lifecycle model's authors include the sessions that wrote its part's confirmed
-lifecycle pages ([door.md §receipts](../../spec/door.md#receipts)). So the
-agent that built a model never explains its own surprises, and your decisions
-never come from a session doing the work.
+A [session](../../spec/door.md#sessions) is the declared combination of
+provider, model and session ID. Forma compares the three values. It
+cannot authenticate the person or agent behind them.
+
+A deciding session cannot submit a design answer. A session named as
+a submitter or author in a valid receipt cannot decide. Every counted
+submission also registers the session in this copy, including a refusal.
+That local record matters when a session has no accepted work. Another
+copy knows only the declarations it has received.
+
+The agent explaining a surprise must be independent of the model's
+authors. On a lifecycle model those authors include the sessions that
+supplied its part's confirmed lifecycle pages. The
+[developer](decisions.md) judges the explanation and records the ruling.
 
 ## The allowance
 
-The intake allows a number of answers and runs, and the time, and for TLC and
-Alloy the memory, that one run of each engine may take. Every answer Forma
-checks spends one, accepted or refused; one refused before it counts, for an
-unknown, repeated, missing or empty argument, a folder that is not a folder,
-the clock rule, or the allowance already spent, spends nothing
-([door.md §forma-answer](../../spec/door.md#forma-answer)). What is spent is
-counted on each machine. When this machine's allowance cannot pay for what is
-missing, the item `allow` appears, beside the account, for you to allow more
-([door.md §spent](../../spec/door.md#spent)).
+At intake you set limits for answers, runs, time and, for TLC and Alloy,
+memory. Each copy tracks its own [spending](../../spec/door.md#spent).
+A counted answer costs one even if refused. Argument errors, a path that
+is no folder, a clock block and exhausted allowance can all cause refusal
+before the answer counts. An existing folder with forbidden contents can
+cost an answer.
+
+A chargeable design run spends one when it starts. A packet, including
+Explain replay, spends nothing. A run due solely to a version change also
+spends nothing while its inputs and pins match. The time and memory
+limits still apply. Check `forma missing` for the local `allow` item
+and the [limits](../reference/settings.md) that matter to the work.
 
 ## The freeze
 
-While a surprise is open, these files are frozen, and nothing its question rests
-on may be removed or re-filed
-([models.md §freeze](../../spec/models.md#freeze)):
+An open surprise preserves the material the developer has to judge.
+The [freeze](../../spec/models.md#freeze) covers the model's files and
+bounds. On a lifecycle model it covers the confirmed lifecycle pages
+recorded when the surprise opened. A surprise about a claim also holds
+its accepted slots on that model.
 
-- the model's files: for TLC or Alloy, its `model.md` with the bounds and its
-  engine files; for a lifecycle model, its part's confirmed lifecycle pages;
-- when the surprise is on a claim's question, the claim's slots on that model.
+Until the ruling, Forma refuses answers that supply or remove held
+files, even with identical bytes. It also blocks new engine files on
+the model and new slots for the affected claim there. Other pages
+can still change through an answer, subject to the rules against
+removing or re-filing anything the surprise rests on. For a frozen
+lifecycle model, confirmations and declines of those lifecycles and
+picks that supply their cells must wait.
 
-An answer that holds or removes one, or adds an engine file or a slot of that
-claim, is refused whatever its bytes until you rule, and a frozen file changed by
-other means counts for nothing meanwhile. The other pages a question rests on
-may still change through an answer. On a lifecycle model the freeze holds
-decisions too: its lifecycles cannot be confirmed or declined, and the choices
-whose cells they pose cannot be picked. So a surprise cannot be hidden by
-changing what found it.
+Read the [ruling guide](../how-to/rule-on-a-surprise.md) before proposing
+a repair. A sound repair depends on distinguishing a fault in the design
+from a mistake in its representation.

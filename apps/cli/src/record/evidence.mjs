@@ -5,7 +5,7 @@
 
 import { basisDigest, digestHolds, hex12, inOrder, isSha256, isTime, ordered, sealed, sha256, sortedBy } from './json.mjs';
 import { readBlocks, readFields, readList, Reasons } from './pages.mjs';
-import { isKey, modelsPath } from './tree.mjs';
+import { isInputPath, isKey, modelsPath } from './tree.mjs';
 import { claimBounds } from './models.mjs';
 
 /** The outcomes a run finds (evidence.md §outcomes). */
@@ -142,6 +142,8 @@ function basisReason(basis, engine) {
   for (const key of ['files', 'entries', 'engine', 'runtime', 'forma']) if (!Object.hasOwn(basis, key)) return `its basis has no ${key}`;
   if (!Array.isArray(basis.files) || !basis.files.every((f) => f && typeof f === 'object' && isSha256(f.sha256) && ((typeof f.path === 'string' && Object.keys(f).join(',') === 'path,sha256') || (typeof f.generated === 'string' && Object.keys(f).join(',') === 'generated,sha256')))) return "its basis's files are not { path, sha256 } or { generated, sha256 }";
   const projectFiles = basis.files.filter((f) => Object.hasOwn(f, 'path'));
+  if (projectFiles.some((f) => !isInputPath(f.path))) return 'its basis names an invalid project input path';
+  if (new Set(projectFiles.map((f) => f.path)).size !== projectFiles.length) return 'its basis names a project file more than once';
   const generated = basis.files.filter((f) => Object.hasOwn(f, 'generated'));
   if (basis.files.indexOf(generated[0]) !== -1 && basis.files.slice(0, projectFiles.length).some((f) => Object.hasOwn(f, 'generated'))) return "its basis lists a generated file before a project file";
   if (sortedBy(projectFiles, (f) => f.path).some((f, at) => f !== projectFiles[at]) || sortedBy(generated, (f) => f.generated).some((f, at) => f !== generated[at])) return "its basis's files are not in byte order";

@@ -1,521 +1,698 @@
 # Models and slots
 
-Spells out [SPEC.md](SPEC.md) for models and slots: which slots exist, with
-their paths and checks and when each is owed again, the lifecycle model, the
-Model and Fill-a-slot answers and a Repair on a model, the freeze while a
-surprise is unruled, a model whose parts change, and one model first and a
-smaller one. It owns `models/<model>/model.md`, each model's engine files, and
-every slot: `encoding.<ext>`, `witness-<key>.md` and `fault-<key>.md` in
-`models/<model>/<p>/claims/<claim>/`, `schedule.md` in
-`models/<model>/<p>/journeys/<journey>/`, and
-`models/<model>/world/<part>/<row>/<item>.<ext>`, where `<p>` is `parts/<part>`
-or `spans/<span>`. `M<n>` is line n of [SPEC.md](SPEC.md). `model.md`'s tables,
-engine text and each slot's native form are [engines.md](engines.md)'s; the
-misbehaviour menu, [forms.md](forms.md)'s. The restatement's forms are
-[forms.md](forms.md)'s; a thing's parts and pins, [design.md](design.md)'s;
-decisions and which is in force, [decisions.md](decisions.md)'s; questions,
-their composition and expected outcomes, evidence and surprises,
-[evidence.md](evidence.md)'s; answers, receipts, changes that count for nothing
-and the checks at every read, [door.md](door.md)'s; items and standing,
-[account.md](account.md)'s.
+A [model](SPEC.md#models-and-slots) represents one or more parts of a
+[design argument](SPEC.md#the-record). The [design contract](design.md)
+defines the parts and their entries. On TLC and Alloy an agent supplies
+the engine files, the action table, the state projection and the bounds.
+The lifecycle engine uses the confirmed lifecycles of one part directly.
+A **slot** holds one input for the questions Forma generates on a model.
+
+This contract defines the files, the checks on answers and the effect
+of changes on models and slots. The [engine contract](engines.md) defines
+the native text, tables and slot forms. The [evidence contract](evidence.md)
+defines the questions for design runs (`forma run`), their expected
+outcomes, the evidence and any surprises. A [named examination](SPEC.md#examinations)
+has its own operations and revisions. A native answer from `forma examine`
+confers no design standing.
 
 <a id="paths"></a>
 
 ## Paths
 
+All paths start at the project folder. A model key follows the
+[key rule](forms.md#page-rules). The prefix `lifecycles-` is reserved
+for [lifecycle models](models.md#lifecycle-model). In a path, `<p>` is
+`parts/<part>` or `spans/<span>`.
+
+Only [agents](SPEC.md#agents) supply these files. Forma checks their
+[answers](door.md) and records each accepted file in a
+[receipt](door.md#receipts). It creates each folder under `models/` on
+the first write there. Agents receive the relevant files in
+[packets](door.md#gives).
+
 | Path | Holds | Written by | Read by |
 | --- | --- | --- | --- |
-| `models/<model>/model.md` | a TLC or Alloy model's fields, bounds, action table and state projection ([engines.md §model-md](engines.md#model-md)) | an agent, through a Model answer or a Repair on the model ([§model-answer](models.md#model-answer), [§model-repair](models.md#model-repair)) | code, for this contract and for what evidence.md composes and account.md computes; agents, in what [door.md §gives](door.md#gives) gives; the developer, through each bound's Meaning, on the basis line and in a carry of the bounds |
-| `models/<model>/<name>.tla`, `models/<model>/<name>.als` | the model's engine files ([engines.md §model-md](engines.md#model-md)) | the same | code, only through the engine's parser ([engines.md §engine-text](engines.md#engine-text)) and in composition; agents, in what [door.md §gives](door.md#gives) gives |
-| `models/<model>/<p>/claims/<claim>/encoding.<ext>`, `witness-<key>.md`, `fault-<key>.md` | the claim's encoding, witnesses and faults on that model ([§slots](models.md#slots)) | an agent, through a Fill-a-slot answer or a Repair on the model ([§slot-answer](models.md#slot-answer), [§model-repair](models.md#model-repair)) | code, for this contract and in composition; agents, in what [door.md §gives](door.md#gives) gives; the developer, through a witness's Meaning and a fault's Mechanism wherever evidence.md, account.md and decisions.md show them |
-| `models/<model>/<p>/journeys/<journey>/schedule.md` | the journey's schedule on that model ([§slots](models.md#slots)) | the same | code, for this contract and in composition; agents, in what [door.md §gives](door.md#gives) gives; the developer, through its end's Meaning, where [decisions.md §rulings](decisions.md#rulings) shows a surprise on its path question |
-| `models/<model>/world/<part>/<row>/<item>.<ext>` | a misbehaviour witness: the target reached once the world row has done that item ([§slots](models.md#slots)) | the same | code, for this contract and in composition; agents, in what [door.md §gives](door.md#gives) gives; the developer, where [decisions.md §rulings](decisions.md#rulings) shows a surprise on it |
+| `models/<model>/model.md` | A TLC or Alloy model's [fields, bounds, action table and state projection](engines.md#model-md) | [Model answer](models.md#model-answer) or [Repair on the model](models.md#model-repair) | Forma checks the model, composes questions and computes the [account](account.md). The developer sees each bound's `Meaning` on the basis line and when carrying the bounds. |
+| `models/<model>/<name>.tla`, `models/<model>/<name>.als` | The model's [engine files](engines.md#model-md) | Model answer or Repair on the model | Forma reads native text only through the [engine's parser](engines.md#engine-text) and uses the files in composition. |
+| `models/<model>/<p>/claims/<claim>/encoding.<ext>`, `witness-<key>.md`, `fault-<key>.md` | The claim's [encoding, witnesses and faults](models.md#slots) on this model | [Fill-a-slot answer](models.md#slot-answer) or [Repair on the model](models.md#model-repair) | Forma checks and composes the slots. The developer sees the witness's `Meaning` and fault's `Mechanism` in the evidence, account and [decisions](decisions.md) that show them. |
+| `models/<model>/<p>/journeys/<journey>/schedule.md` | The journey's [schedule](models.md#slots) on this model | Fill-a-slot answer or Repair on the model | Forma checks and composes the schedule. The developer sees the end's `Meaning` when [ruling on a surprise](decisions.md#rulings) on the path question. |
+| `models/<model>/world/<part>/<row>/<item>.<ext>` | A [misbehaviour witness](models.md#slots) giving a target state after the world row performs the item | Fill-a-slot answer or Repair on the model | Forma checks and composes the witness. The developer sees it when [ruling on a surprise](decisions.md#rulings) on its question. |
 
-- A model's key follows [forms.md §page-rules](forms.md#page-rules)'s key rule.
-  A key that begins `lifecycles-` is a lifecycle model's
-  ([§lifecycle-model](models.md#lifecycle-model)) and no other model's (M117).
-- A thing's slots on a model sit at the path its folder has under `design/`:
-  `models/<model>/<p>/<kind>/<key>/` for the thing in `design/<p>/<kind>/<key>/`,
-  so its slots on every model are found from its own path (M50, M107–108). Forma
-  creates each folder under `models/` when it first writes there.
-- Each of these folders also holds its receipt
-  ([door.md §receipts](door.md#receipts)), and the evidence, surprises, reductions,
-  weaker forms and explanations [evidence.md §names](evidence.md#names) places
-  there; `actions/<part>/`,
-  and the evidence of the model's phases and facts questions at the top of its
-  folder, hold evidence only (M50–52).
-- Only agents write the files this contract owns, as answers Forma checks and
-  takes in with a receipt (M50, M59–60, M236, M240). Code moves or removes them
-  only as [§parts-change](models.md#parts-change) says, and a Repair answer
-  removes a slot only as [§model-repair](models.md#model-repair) lets it. A
-  change no accepted answer made, a developer's direct edit included, counts for
-  nothing (M238, M326–329; [door.md §change](door.md#change)).
+For a [thing](forms.md) in `design/<p>/<kind>/<key>/`, the model
+uses the matching folder `models/<model>/<p>/<kind>/<key>/`.
+The claim folder `models/<model>/<p>/claims/<claim>/` holds
+`encoding.<ext>` and the claim's witnesses and faults. On TLC and Alloy
+the journey folder `models/<model>/<p>/journeys/<journey>/` holds
+`schedule.md`.
+
+Each folder holds its receipt and the [evidence files](evidence.md#names)
+that belong there, including surprises, reductions, weaker forms and
+explanations. The folders `actions/<part>/` contain only evidence.
+Evidence for the model's phases and facts questions goes at the top of
+the model folder. Neither question has a slot.
+
+A [direct edit](door.md#change) counts for nothing, even if the developer
+made it. Forma moves or removes model and slot files only when
+[parts or entries change](models.md#parts-change), an answer replaces
+a model or encoding, or a [Repair removes slots](models.md#model-repair).
 
 <a id="slots"></a>
 
 ## Slots
 
-A slot is a fixed place for one piece an agent writes, in a file of its own
-beside the evidence it serves, so filling one slot never rewrites another
-(M107–108). It is identified by its kind, its model and what it serves, which its
-path fixes, so its entry and model are fixed fields (M158–160).
+Each slot occupies a separate file beside the evidence it serves.
+Its path fixes the kind of slot, the model and the entry it serves.
+Filling one slot never rewrites another.
+
+A model **covers** a claim or journey if it covers all its
+[parts](design.md#filing). For TLC and Alloy, `Parts` must include
+every one of them. A lifecycle model covers only its own part. A
+journey is **confirmed** while its [confirmation is in force](decisions.md#in-force).
+A claim's encoding is a **property** on the model when the slot is
+filled and gives no reason why the engine cannot express the claim.
 
 | Slot | Path under `models/<model>/` | Exists on a model |
 | --- | --- | --- |
-| Encoding | `<p>/claims/<claim>/encoding.<ext>` | for each claim whose parts the model covers (M112) |
-| Witness | `<p>/claims/<claim>/witness-<key>.md` | for each claim whose encoding on the model is a property: any number, at least one owed ([§owed](models.md#owed); M113, M136–137) |
-| Fault | `<p>/claims/<claim>/fault-<key>.md` | the same (M114, M136–137) |
-| Schedule | `<p>/journeys/<journey>/schedule.md` | for each confirmed journey whose parts a TLC or Alloy model covers, on that model (M115, M118) |
-| Misbehaviour witness | `world/<part>/<row>/<item>.<ext>` | for each item not struck of each world row with a seam in a part a TLC or Alloy model covers, on that model (M96–98, M113, M134–135) |
+| Encoding | `<p>/claims/<claim>/encoding.<ext>` | One per claim the model covers |
+| Witness | `<p>/claims/<claim>/witness-<key>.md` | Any number per claim whose encoding on this model is a property. [At least one is due](models.md#owed). |
+| Fault | `<p>/claims/<claim>/fault-<key>.md` | Any number per claim whose encoding on this model is a property. At least one is due. |
+| Schedule | `<p>/journeys/<journey>/schedule.md` | One per confirmed journey on each TLC or Alloy model that covers it |
+| Misbehaviour witness | `world/<part>/<row>/<item>.<ext>` | One per unstruck menu item of each world row with a seam in a part the TLC or Alloy model covers |
 
-- `<p>/claims/<claim>` and `<p>/journeys/<journey>` are the thing's folder under
-  `design/`. A journey code adds has no page; its schedule sits under its
-  reserved key, in the part or span it belongs to
-  ([design.md §code-journeys](design.md#code-journeys)) (M87–90).
-- A model covers a thing's parts when its Parts names every one of them; a
-  thing's parts are [design.md §filing](design.md#filing)'s (M84–87). A journey
-  is confirmed while a confirmation of it is in force
-  ([decisions.md §in-force](decisions.md#in-force)).
-- `<ext>` is `tla` on a TLC model and `als` on an Alloy one. A lifecycle model's
-  encoding is `encoding.md`, and so is an encoding on any model that gives a
-  reason (below). A claim has one encoding on a model: the file accepted for it
-  replaces one of another extension.
-- A witness's or fault's `<key>` follows
-  [forms.md §page-rules](forms.md#page-rules)'s key rule and is chosen by the
-  agent who fills it; it tells that slot from the claim's others of its kind on
-  the model.
-- `<part>/<row>` is the world row's part and key, and `<item>` the item as
-  [forms.md §menu](forms.md#menu) writes it.
-- A claim's encoding on a model is a property when its slot is filled and does
-  not give a reason.
+- `<p>/claims/<claim>` and `<p>/journeys/<journey>` match the folders
+  under `design/`. A [journey Forma adds](design.md#code-journeys) has
+  no page. Its schedule uses the journey's reserved key in the part or
+  span to which it belongs.
+- `<ext>` is `tla` for TLC and `als` for Alloy. A lifecycle encoding
+  always uses `encoding.md`. On any engine an encoding that gives a
+  reason uses `encoding.md`. Accepting an encoding replaces any encoding
+  with a different extension for the same claim on the same model.
+- The agent chooses each witness or fault `<key>` under the
+  [key rule](forms.md#page-rules). It distinguishes the slot from
+  others of the same kind for the same claim on the same model.
+- `<part>/<row>` gives the part and key of the world row.
+  `<item>` is the [menu key](forms.md#menu). Forma selects strikes
+  before checking independent support for their carries. Loss of
+  support alone leaves a struck item excluded. It has no witness slot
+  and no `enabled` or `misbehaviour` question. In composition TLC
+  omits its row. Alloy observes the row if present and excludes a
+  matching step unless an Actions row also matches.
 
-Each slot serves the questions [evidence.md §questions](evidence.md#questions)
-composes from it. Their expected
-outcomes are fixed by the slot's kind before anything runs, and no one edits them
-(M112–115, M127–128).
+Forma [composes questions](evidence.md#questions) for ordinary design
+runs from current slots. [Reconstructing a question](models.md#slot-currency)
+for an open surprise can also use a filled slot that is owed again or kept.
+Under the [design ceremony](SPEC.md#the-ceremony), the kind of slot
+and, for a journey, its polarity and designated refused step determine
+the expected outcomes before a run. Nobody may edit those expectations.
 
 <a id="lifecycle-model"></a>
 
 ## The lifecycle model
 
-The lifecycle engine needs no model files (M117). A part's lifecycle model, keyed
-`lifecycles-<part>`, is the part's confirmed lifecycles, which the engine
-examines directly (M117–118):
+The model `lifecycles-<part>` exists and is usable while at least one
+lifecycle of that part has a confirmation in force. The
+[lifecycle engine](engines.md#lifecycle-engine) examines all the part's
+confirmed lifecycles directly. The model has no configurable bounds.
+Every result carries the bound `phase level`. Strikes have no effect
+on the model.
 
-- It exists while its part has a lifecycle whose confirmation is in force, and
-  covers that one part.
-- It has no `model.md` and no engine files, so no Model answer writes it: a
-  Model answer for a key that begins `lifecycles-` is refused
-  ([§model-answer](models.md#model-answer)). Its folder holds only its slots, at
-  [§slots](models.md#slots)'s paths, and what door.md and evidence.md place
-  beside them.
-- It has no bounds: its results carry phase level as their bound (M120–121).
-- Its slots (M118–120): for each claim whose parts are its part, an encoding, a
-  forbidden form or a reason; where that is a forbidden form, witnesses whose
-  targets are a combination or a transition, and faults that overlay cells. It
-  has no schedule, since it steps journeys with none (M118), and no misbehaviour
-  witness.
-- Its lifecycles are pages, which Restate answers write
-  ([forms.md §lifecycles](forms.md#lifecycles)). The freeze holds them with it
-  ([§freeze](models.md#freeze)); every slot on it is written for each lifecycle
-  of its part too ([§slot-currency](models.md#slot-currency)); and its authors,
-  whom an explanation of its surprises may not come from, are the sessions whose
-  answers wrote those pages ([door.md §receipts](door.md#receipts); M237).
-- [§one-model-first](models.md#one-model-first) does not count it.
+The model has no `model.md` or engine files. Forma refuses a
+[Model answer](models.md#model-answer) for any key beginning
+`lifecycles-`. The folder holds only [slots](models.md#slots) and
+the records the work interface and evidence contract place beside
+them. Lifecycle models do not count towards the
+[first model and split rules](models.md#one-model-first).
+
+For each claim whose sole part is this part, the encoding gives a
+forbidden form or a reason. A liveness claim requires a reason. For a
+forbidden form, witnesses target a combination of phases or a transition,
+and faults overlay cells. The engine steps journeys without schedules.
+There are no misbehaviour witnesses.
+
+A Restate answer supplies the [lifecycle pages](forms.md#lifecycles).
+Three rules distinguish the pages the model uses from the entries its
+slots depend on.
+
+- The [freeze](models.md#freeze) protects the confirmed lifecycle pages
+  named in the surprise's basis when it opens.
+- Each [slot receipt](models.md#slot-currency) pins every lifecycle of
+  the part, including unconfirmed lifecycles. A form may refer to an
+  unconfirmed lifecycle. The question waits for confirmation of every
+  lifecycle its form or overlay names.
+- The model's [authors](door.md#receipts) are the sessions that wrote
+  its confirmed lifecycle pages. No author may explain a surprise on
+  that model. Writing only an unconfirmed page or a slot does not make
+  a session an author.
 
 <a id="model-answer"></a>
 
 ## Accepting a Model answer
 
-A Model answer gives the whole text of one TLC or Alloy model, its `model.md`
-and every engine file (M231); [door.md §answer-holds](door.md#answer-holds) says
-how its folder holds them and what Forma gives for it. It may create the model.
-Code accepts it only when all of these hold, and otherwise refuses it, naming
-every check that fails (M231, M239):
+A [Model answer](door.md#answer-holds) creates or replaces one TLC or
+Alloy model. It must supply the complete `model.md` and every engine
+file. Once the [common answer checks](door.md#forma-answer) pass, Forma
+applies the seven checks below. On failure it reports each failed check
+and leaves the tracked files unchanged.
 
-1. **Form.** `model.md` parses into
-   [engines.md §model-md](engines.md#model-md)'s form. The model's key follows
-   [forms.md §page-rules](forms.md#page-rules)'s key rule and does not begin
-   `lifecycles-`. Each part its Parts names is on the part list. Its entry is
-   one of its engine files.
-2. **Rows.** The Actions, Misbehaviours and Phases tables hold, each once, the
-   rows [engines.md §model-md](engines.md#model-md) gives for the covered parts
-   as they stand and the strikes in force ([forms.md §menu](forms.md#menu)), and
-   no other but a row for a struck item, as
-   [engines.md §model-misbehaviours](engines.md#model-misbehaviours) allows;
-   every Action, Row, Item and Lifecycle in them names one that exists
-   (M96–100).
-3. **Constants and trades.** For TLC, the Bounds have exactly one `constant` row
-   for each constant the entry and the modules it uses declare, and no other, and
-   each `choose` row names an operator the model's files define.
-4. **Parser.** The engine's parser accepts every engine file of the model, those
-   the entry does not reach included, and every operator, predicate, constraint
-   and expression `model.md` names exists with the parameters and domains it
-   states (M103, M231):
-   - for TLC, no file or definition has a name kept for code
-     ([engines.md §model-fields](engines.md#model-fields)); the entry defines
-     `Init`, a state predicate, and `vars`, the tuple of every variable the
-     model declares, each once, in any order; the type invariant is a state
-     predicate the model's files define, and the constraint, as its row writes
-     it, a state predicate SANY accepts in a module that extends the entry; each
-     operator of an Actions row, and of a Misbehaviours row of an item not
-     struck, is an action defined in the model's files, and SANY accepts a
-     module that extends the entry and applies each to its row's parameters over
-     their domains; and each Phases expression is a state function of its Over,
-     as SANY reads it in such a module;
-   - for Alloy, no file or definition has a name kept for code or a slot
-     ([engines.md §model-fields](engines.md#model-fields)); the language server
-     lists each operator as the one predicate of its name in the model's files,
-     and each phase's signature as the one signature of its name; and the names
-     and the Bounds are put to the parser in one probe module that opens the
-     entry, holding a function for each parameter's domain and each Over's, with
-     it as its whole body; for each row, a function giving the set of bindings
-     its operator holds for over those domains, as code observes it, or a
-     predicate for a row with no parameter; a function for each Phases
-     expression in its Over, and a predicate asking it of each phase's
-     signature; and a command at the Bounds. The parser accepts the module, and
-     the language server lists exactly those definitions, each over its whole
-     line, so no cell ends its definition or adds to it. Alloy's parser accepts
-     for a parameter any domain that can meet the one its predicate declares, so
-     that a row's domains are its predicate's is not checked: code examines the
-     predicate over the domains the row states.
-5. **Freeze.** [§freeze](models.md#freeze) does not refuse it.
-6. **One model first, a smaller model.**
-   [§one-model-first](models.md#one-model-first) does not refuse it.
-7. **Its item.** An answer for an item that owes a model covering certain parts
-   ([§owed](models.md#owed)) covers every one of them.
+1. **Form.** The file `model.md` must satisfy the [model form](engines.md#model-md).
+   The model's [key](forms.md#page-rules) must not begin
+   `lifecycles-`. Every part in `Parts` must be on the part list.
+   `Entry` must name one of the supplied engine files.
+2. **Rows.** Check the [tables](engines.md#model-md) against the covered
+   parts as they stand and the [strikes in force](forms.md#menu).
+   Actions must contain one row per action and Phases one per lifecycle.
+   [Misbehaviours](engines.md#model-misbehaviours) must contain one row
+   per unstruck item of each world row with a seam. It may also contain
+   one row per struck item. Refuse duplicates and all other rows.
+   Every `Action`, `Row`, `Item` and `Lifecycle` must resolve.
+   When a [design page counts for nothing](design.md#at-read), defer
+   the row checks that depend on its contents.
+3. **TLC constants and choices.** Bounds must contain exactly one
+   `constant` row for each constant declared by the entry or the modules
+   it uses, and no other constant rows. Each `choose` row must name an
+   operator defined in the model's files. Forma does not check that the
+   agent recorded every use of `CHOOSE`.
+4. **Parser.** The engine's parser must accept every engine file,
+   including files the entry does not reach. Respect the
+   [reserved names](engines.md#model-fields) for files, definitions,
+   parameters and slots. Apply the engine checks below to the operators,
+   predicates, constraints and expressions in `model.md`, with the
+   parameters and domains the tables give.
+5. **Freeze.** The answer must respect every [freeze](models.md#freeze).
+6. **Coverage and splits.** Apply the [first model and split rules](models.md#one-model-first).
+7. **Item.** If the [item](models.md#owed) requires coverage of specified
+   parts, the model must cover them all.
 
-Accepted, it makes the model's `model.md` and engine files exactly those it
-gives: an engine file of the model that it does not give is removed. The receipt
-line of `model.md` records the strikes in force
-([forms.md §menu](forms.md#menu)) and the model's authors
-([door.md §receipts](door.md#receipts)). A change to the engine files makes all
-evidence on the model not current, and a changed bound makes new questions
-(M128–130, M168–169; [evidence.md §currency](evidence.md#currency)). Checks 1 to
-4 are asked again whenever the project is read
-([§parts-change](models.md#parts-change); M247–249); checks 6 and 7 only when an
-answer is checked.
+### TLC parser checks
+
+The entry must define `Init`, a state predicate, and `vars`, a tuple of
+every declared variable, each once in any order. The model's files must
+define the type invariant as a state predicate.
+
+Forma checks the following in modules that extend the entry.
+
+- SANY must accept the constraint, if present, as a state predicate
+  exactly as written in the Bounds row.
+- Every Actions operator and every unstruck Misbehaviours operator
+  must be an action defined in the model's files. SANY must accept
+  each application to its row's parameters over the stated domains.
+  Forma skips this operator check for a struck item.
+- SANY must accept the domain in each Phases row and read the
+  expression as a state function of its `Over` parameter.
+
+### Alloy parser checks
+
+Across all model files the language server must list exactly one
+predicate with each operator's name and exactly one signature with
+each [phase's signature name](engines.md#model-phases). These checks
+include any Misbehaviours row for a struck item.
+
+Forma submits one probe module that opens the entry. The parser must
+accept the module with all the following definitions and a command at
+the stated Bounds.
+
+- A function for each parameter domain and each `Over` domain, with
+  that domain as its entire body. A parameter's domain function takes
+  the preceding parameters of its row.
+- For each Actions or Misbehaviours row with parameters, a function
+  giving the set of bindings over those domains for which the operator
+  holds. This is the set Forma observes. A row without parameters uses
+  a predicate instead.
+- For each Phases row, a function giving the expression over its
+  `Over` domain and a predicate testing whether the result belongs
+  to any of the lifecycle's phase signatures.
+- An empty predicate for the command to run.
+
+The language server must list exactly the expected definitions and
+command, each spanning its whole line. A cell must neither end its
+definition early nor add to it. The parser accepts a parameter domain
+that can overlap the one in the predicate declaration. It does not
+establish that the domains are equal. Forma examines the predicate
+over the row's domains.
+
+### Effect of acceptance
+
+The model now consists of the supplied `model.md` and engine files.
+Forma removes any previous engine file omitted from the answer. The
+[receipt](door.md#receipts) for `model.md` records its authors and the
+[strikes in force](forms.md#menu) over the covered parts at acceptance.
+The model's authors are the authors of `model.md` and of all its
+engine files. Writing slots alone confers no model authorship.
+
+Changing `model.md` or any engine file makes all evidence on the model
+[stale](evidence.md#currency). A change to the [applicable bounds](evidence.md#bounds)
+gives new questions. The old questions retain their evidence.
+
+On each read Forma repeats checks 1 to 4 against the
+[current parts](models.md#parts-change) and applies the freeze to the
+files it finds. Checks 6 and 7 apply only when checking an answer.
 
 <a id="slot-answer"></a>
 
 ## Accepting a Fill-a-slot answer
 
-A Fill-a-slot answer gives the text of one slot file (M232);
-[door.md §answer-holds](door.md#answer-holds) says how its folder holds it, and
-[door.md §gives](door.md#gives) what Forma gives for it. Code accepts it only
-when all of these hold, and otherwise refuses it, naming every check that fails
-(M232, M239):
+A [Fill-a-slot answer](door.md#answer-holds) supplies one slot file.
+The [packet](door.md#gives) identifies the entry, model and applicable
+rules. Forma requires all six checks below. On failure it reports each
+failed check and leaves the tracked files unchanged.
 
-1. **The slot.** It exists by [§slots](models.md#slots), on a usable model
-   ([§slot-currency](models.md#slot-currency)), and the file has the path and
-   extension [§slots](models.md#slots) gives it.
-2. **Form and references.** A Markdown slot parses into its form
-   ([engines.md §slot-forms](engines.md#slot-forms)), and every reference in it
-   resolves against the restatement and the model: a fault's Action is a row of
-   the model's Actions table; a lifecycle form or overlay names only lifecycles
-   of the model's part, their phases, and actions they have as columns; a
-   schedule's tables and its end are as check 5 says.
-3. **Native text.** Its native text, the file or its fenced block, added to the
-   model, is accepted by the engine's parser, defines exactly the names
-   [engines.md §slot-forms](engines.md#slot-forms) gives for its slot and
-   nothing else, and declares no variable or constant and brings in no module
-   (M112–113). On TLC it is added in a module that extends the entry, and SANY
-   reads each name as what [engines.md §slot-forms](engines.md#slot-forms) says
-   it is: a state predicate, a temporal formula or an action. On Alloy it is put
-   to the parser in a probe module that opens the entry, and the range the
-   language server gives its one definition covers the whole text, whitespace
-   aside, so nothing, a fact or an `open` included, stands beside it; a modifier
-   such as `private` stands before that range, so the definition is written
-   without one. `Target`, `Fault`, `Claim` and `End` take the parameters
-   [engines.md §slot-forms](engines.md#slot-forms) gives them and no others.
-   Alloy's parser tells neither a state predicate from an action nor a
-   constant-level value from one that varies, so those levels are not checked on
-   Alloy.
-4. **Fault and fairness.** A fault's `Fault` has the parameter count of its
-   action's operator (M103, M114). Each term of a `Fairness` has
-   [engines.md §slot-forms](engines.md#slot-forms)'s form: it is of one operator
-   of the Actions table, applied to its row's parameters and ranging over its
-   row's domains and no other set, and beside that operator the `Fairness` names
-   only `vars` and constant-level definitions. Fairness on a step the model
-   never takes, an operator applied outside its row's domain, is met by no
-   behaviour that keeps that step enabled, and the claim's property would then
-   hold of what is left. A parameter whose domain is not constant-level is bound
-   by the `\E`, since TLC takes a fairness quantifier, the `\A`, only over a
-   constant set. On Alloy, checks 3 and 4 put a fault to the parser in the probe
-   module with a predicate applying `Fault` to its action's parameters' domains,
-   and again where it is composed: in the copy of the file that defines its
-   action's predicate, with the entry opening that copy, since a name the entry
-   sees is not always one that file sees.
-5. **Schedule.** It has one Steps row per step of its journey; each binds
-   exactly the parameters of its step's operator, the one the Actions table
-   gives the step's action; the entity table gives a value for every entity
-   [engines.md §slot-forms](engines.md#slot-forms) requires; and it has a start
-   table exactly when the journey has one (M115). On TLC, SANY accepts a module
-   that extends the entry and holds the start, a state predicate, each value, a
-   constant-level expression, and each step's operator applied to its bindings.
-   On Alloy, the start, each value and each binding is one whole native formula
-   or expression: a probe module that opens the entry holds each as the whole
-   body of a definition of its own, a predicate for the start and a function for
-   each value and each binding, with a predicate applying each step's operator
-   to its bindings' functions; the parser accepts it, and the language server
-   lists exactly those definitions, each over its whole line, so none ends its
-   definition, holds a second formula or expression beside its own, or adds a
-   definition or a fact. Its end is there exactly when its journey should
-   happen, and `End`, whose block check 3 checks, is a state predicate, on TLC
-   of level 1 or less as SANY reads it; like a witness's `Target`, it declares
-   no variable or constant and brings in no module, so it speaks only of the
-   model's variables and constants (M113, M115).
-6. **Freeze.** [§freeze](models.md#freeze) does not refuse it.
+1. **Slot.** The [slot](models.md#slots) must exist on a
+   [usable model](models.md#slot-currency). The file must have the
+   specified path and extension.
+2. **Form and references.** A Markdown file must satisfy its
+   [slot form](engines.md#slot-forms). Every reference must resolve
+   against the restatement and the model. On TLC and Alloy, the
+   `Action` of a fault must name an Actions row. On a lifecycle model
+   the fault's `Action` field is `-`. Each lifecycle form or overlay
+   may name only lifecycles of the part, phases of those lifecycles
+   and actions that occur as their columns. The schedule tables and
+   end must meet check 5.
+3. **Native text.** The engine's parser must accept the native file
+   or fenced block with the model. It must define exactly the
+   [names required for that slot](engines.md#slot-forms) and nothing
+   else. It must declare no variable or constant and import no module.
+4. **Fault and fairness.** `Fault` must take the same number of
+   parameters as the action's operator. Parameter names may differ.
+   Apply the Alloy fault and TLC fairness checks below where relevant.
+5. **Schedule.** The schedule must supply the required entities, start,
+   steps and end for its journey and pass the engine checks below.
+6. **Freeze.** The answer must respect every [freeze](models.md#freeze).
 
-Accepted, its receipt line records the pins of the entries it is written for
-([§slot-currency](models.md#slot-currency);
-[door.md §receipts](door.md#receipts)). Checks 1 to 5 are asked again whenever
-the project is read ([§slot-currency](models.md#slot-currency); M247–249).
+### Native definitions
+
+On TLC, Forma adds the text to a module that extends the entry.
+SANY must read each definition at the [required level](engines.md#slot-forms).
+`Invariant`, `Target` and `End` are state predicates at level 1 or
+below. `Property` is a temporal formula at level 3. `Fault` is an
+action at level 2 or below. Only `Fault` may take parameters.
+
+On Alloy, Forma adds the text to a probe module that opens the entry.
+The language server must give one definition whose range covers all
+the text apart from surrounding whitespace. A fact, `open` declaration
+or modifier such as `private` outside that range causes refusal.
+`Target`, `Fault`, `Claim` and `End` must take exactly the
+[parameters their forms allow](engines.md#slot-forms). The Alloy parser
+cannot distinguish a state predicate from an action or a constant-level
+value from a varying one. Forma makes no such level check on Alloy.
+
+For an Alloy fault the parser must also accept a predicate in the probe
+that applies `Fault` over the action row's parameter domains. Forma
+checks the fault again where it will be composed. It places the fault
+in a copy of the file defining the action's predicate and parses the
+entry with that copy in place. A name visible to the entry can be out
+of scope in the defining file.
+
+### TLC fairness
+
+[`Fairness`](engines.md#slot-forms) is a conjunction of terms. Each
+term applies `WF_vars` or `SF_vars` to one operator from Actions.
+Apply the operator to the row's parameters by name in row order.
+Bind each parameter exactly once by its own name over the domain
+in the row. Tuple bindings and extra bindings are forbidden. Only
+whitespace outside strings may differ in the domain. Apart from
+the action operator and its parameter bindings, the term may name
+only `vars` and constant-level definitions. It may conjoin
+constant-level conditions on the parameters with the action.
+
+Use at most one outer `\A` and one `\E` at the head of the action
+inside the fairness operator. The `\A` ranges only over constant sets.
+Bind a parameter with a non-constant domain by `\E`. A term for a
+parameterless operator takes no quantifier.
+
+A fairness requirement on a step outside the row's domains would
+exclude every behaviour that keeps that step enabled but never takes
+it. Only the remaining behaviours would be checked against the property.
+
+### Schedules
+
+The [schedule](engines.md#slot-forms) must have one Steps row for each
+journey step in order. Each row must bind exactly the parameters of the
+operator in the step's Actions row, each once. The entity table must
+give a value for each entity the journey names and each entity a step
+with a case moves. Include the entity table even when empty. Include
+a start table exactly when the journey has start rows.
+
+- On TLC, SANY must accept a module extending the entry that contains
+  the start as a state predicate, each entity value as a constant-level
+  expression and each step's operator applied to its bindings.
+- On Alloy, each cell for the start, a value or a binding must contain
+  one complete native formula or expression. In a probe module opening the
+  entry, give each its own definition with that cell as the whole body.
+  Use a predicate for the start, a function for each value and each
+  binding, and a predicate applying each step's operator to the functions
+  for its bindings. The parser must accept the probe. The language
+  server must list exactly these definitions, each spanning its whole
+  line. A cell must not close its definition early, include a second
+  formula or expression, or add a definition or fact.
+
+Include an end exactly when the journey should happen. Check 3 applies
+to its block. Like a witness's `Target`, `End` is a state predicate
+over the model's variables and constants. It introduces no variables,
+constants or modules. On TLC, SANY must give `End` level 1 or below.
+
+### Receipt and later checks
+
+On acceptance Forma records the [pins of the entries the slot serves](models.md#slot-currency)
+on the file's [receipt line](door.md#receipts). On each read Forma
+repeats checks 1 to 5 and applies the freeze to the files it finds.
 
 <a id="model-repair"></a>
 
 ## A Repair on a model
 
-A Repair answer whose target is a model
-([decisions.md §rulings](decisions.md#rulings)) writes the targeted model files
-or slots, naming the mechanism added (M234);
-[door.md §repair-answer](door.md#repair-answer) routes it and keeps its
-mechanism. On a TLC or Alloy model it holds files of that model only: its model
-files, any of its slots, or both, and at least one. Code checks the model files
-as a Model answer's ([§model-answer](models.md#model-answer), check 7 aside) and
-each slot as a Fill-a-slot answer's ([§slot-answer](models.md#slot-answer)),
-against the model files as the answer leaves them, except that a slot need only
-exist by [§slots](models.md#slots). A lifecycle model is its part's confirmed
-lifecycles ([§lifecycle-model](models.md#lifecycle-model)), so a Repair on it
-holds its slots, those lifecycle pages, or both, each page checked as a Restate
-answer's ([design.md §repairs-redirects](design.md#repairs-redirects); M234).
+A [ruling](decisions.md#rulings) can require a Repair on a particular
+model. The [Repair answer](door.md#repair-answer) must name the mechanism
+it adds or changes in `repair.md` at the top of the answer folder.
+It must include at least one file of the target and must add, change
+or remove a file. No file of another model is allowed.
 
-**Removals.** A Repair on a TLC, Alloy or lifecycle model may also hold
-`removed.md`, at its folder's top, naming the slots of the model it removes,
-since a Repair writes the slots it targets (M234): one slot file a line, by its
-path from the project folder, each once, each a filled slot of a claim, journey
-or world row that a slot the answer holds serves, and none a file the answer
-holds. It removes no slot the freeze holds ([§freeze](models.md#freeze)), and no
-claim's last encoding, witness or fault there: after the answer, each such claim
-keeps its encoding, and while that is a property, a witness and a fault. So a
-repair that changes what a fault removes can give the fault a new key and retire
-the old one. Accepted, each slot `removed.md` names is removed with its receipt
-line, and the evidence of its questions with it
-([evidence.md §removed](evidence.md#removed)).
+| Target | Permitted files | Checks |
+| --- | --- | --- |
+| TLC or Alloy model | The complete model files, any of its slots, or both | Apply [Model checks](models.md#model-answer) 1 to 6 to the model files. Check 7 does not apply. |
+| [Lifecycle model](models.md#lifecycle-model) | Its slots, its part's confirmed lifecycle pages, or both | Check the pages as a [Restate answer](design.md#repairs-redirects). |
 
-It is checked against the freeze as any answer is ([§freeze](models.md#freeze)),
-so one that changes the model's files waits for the ruling of every other
-surprise still open on the model (M143–147).
+Apply the [Fill-a-slot checks](models.md#slot-answer) to each supplied
+slot against the model files and pages as the answer leaves them.
+In check 1 the [slot must exist](models.md#slots). It need not be due
+and the model need not be usable. All other slot checks still apply.
+The [freeze](models.md#freeze) covers the whole answer. A Repair that
+changes the model's own files must wait for a ruling on every other
+open surprise on that model.
 
-What the verdict asks of it is checked too, and an answer
-that fails it is refused:
+### Removing slots
 
-- on a model a ruled surprise ran on, it changes at least one file it holds that
-  the surprise's question read, as its basis names, so that question is asked
-  again: a repair that changes nothing a surprise rested on repairs nothing. A
-  real finding aimed at another model is held to the rules below alone;
-- for *model wrong*, it changes no encoding of a claim the ruled surprises are
-  on: the model is repaired and the property is untouched;
-- for *property wrong*, answered on a model, it changes the encoding of a claim
-  the ruled surprises are on, and none of the model's own files;
-- for a *real finding* on a model, when a ruled surprise is on a claim, the
-  mechanism it adds enters as an expectation with its planted defect: it holds,
-  for a claim a ruled surprise is on, a fault whose `Mechanism` is the mechanism
-  its `repair.md` names ([door.md §repair-answer](door.md#repair-answer)). When none is,
-  no fault can hold it, and the question that surprised, asked again, is its
-  expectation.
+A Repair on any of the three engines may include `removed.md` at the
+top of the answer folder. An empty file removes nothing. Otherwise list
+one slot file per line by its path from the project folder, with no
+blank lines. Each path must meet all the following conditions.
+
+- It occurs once and names a filled slot of the target model.
+- A slot supplied in the answer serves the same claim, journey or world
+  row as the slot to remove.
+- The answer does not also supply the file. No [freeze](models.md#freeze)
+  holds it.
+
+The Repair must leave each affected claim with its encoding on this
+model. While the encoding is a property, it must also leave at least
+one witness and one fault. A Repair that changes the mechanism removed
+by a fault may supply a new key and remove the old fault in the same
+answer.
+
+On acceptance Forma removes each listed file, its receipt line and the
+[evidence for the questions it served](evidence.md#removed) at every
+bounds digest.
+
+### Requirements of the verdict
+
+If any ruled surprise ran on the target model, the Repair must change
+at least one file that a question of those surprises read on that model.
+Use the project files in the [ruling](decisions.md#rulings) for the
+surprises it still governs on that model. For `property wrong`, count
+only surprises whose claim remains at the pin the question read.
+A witness question can read a different set of files from a base
+question on the same claim. A later result under the same question
+name cannot change the recorded set. For a ruling without a file table,
+use a surviving surprise or the question's evidence only where its full
+basis digest matches the recorded digest. If no eligible path can be
+identified, refuse the repair. This condition does not apply to a real
+finding directed to a different model on which none of the ruled
+surprises ran.
+
+Apply the following requirements in addition. Forma refuses an answer
+that fails any applicable check and leaves the tracked files unchanged.
+
+| Verdict | Requirement on this model |
+| --- | --- |
+| `model wrong` | Leave unchanged every encoding of a claim whose question produced a ruled surprise on this model. |
+| `property wrong` | Change the encoding of at least one claim whose question produced a ruled surprise on this model and whose pin still matches the one that surprise read. Leave the model's own files unchanged, including lifecycle pages for a lifecycle model. |
+| `real finding` | If any ruled surprise concerns a claim, supply a fault on the target model for one such claim. Its `Mechanism` must match the mechanism in [`repair.md`](door.md#repair-answer). The [expectation](evidence.md#questions) is that the property catches the fault. If no ruled surprise concerns a claim, no fault is required and the original question, asked again, supplies the expectation. |
 
 <a id="freeze"></a>
 
 ## The freeze
 
-A surprise stays open until the developer rules
-([evidence.md §surprises](evidence.md#surprises)). While a surprise on a model is
-unruled, its model, the claim's slots and the bounds cannot change, and nothing
-it rests on can be removed, so it cannot be hidden (M143–147). The freeze holds
-these files:
+Each [open surprise](evidence.md#surprises) freezes its model, including
+the bounds, until the developer rules. A surprise on a claim also freezes
+that claim's slots on the model. Nothing the surprise rests on may be
+removed.
 
-- the model's: for a TLC or Alloy model, its `model.md`, which holds its bounds,
-  and its engine files; for a lifecycle model, the pages of its part's
-  lifecycles that were confirmed when the surprise opened, those its basis names
-  ([§lifecycle-model](models.md#lifecycle-model));
-- when the surprise is on one of a claim's questions on the model, the claim's
-  slots on that model.
+When the surprise opens, Forma records the following files in
+[`held`](evidence.md#surprise-file), each once with its SHA-256 in byte
+order of path.
 
-The surprise's file records them when it opens, each with its SHA-256, as `held`
-([evidence.md §surprise-file](evidence.md#surprise-file)), so what is held
-never rests on what the freeze itself discounts. The freeze is a matter of bytes:
-a file `held` names is changed when its bytes are not those, or it is gone; and
-an engine file of the model, or a slot of that claim on that model, that `held`
-does not name is new:
+- For TLC or Alloy, include `model.md` and every engine file of the model.
+- For a [lifecycle model](models.md#lifecycle-model), include the
+  lifecycle pages named in the basis that were confirmed when the
+  surprise opened.
+- For a claim question on any engine, also include all that claim's
+  accepted slot files on the model, even those the question did not read.
 
-- **at an answer**, one holding or removing a file `held` names, or holding a
-  new one, is refused whatever its bytes, a Repair answer included;
-  [§parts-change](models.md#parts-change) refuses a drop, and
-  [design.md §removal](design.md#removal) a removal or re-filing, of anything an
-  unruled surprise rests on (M147);
-- **at every read**, a changed or new file counts for nothing until the surprise
-  is ruled or the file is restored or removed, and it shows as a change with
-  that reason
-  ([door.md §read-checks](door.md#read-checks)); no clock is
-  read, so a merge brings in no change the freeze forbids, whenever and wherever
-  it was made (M247–249);
-- **at a decision**, the data form of a lifecycle model
-  ([engines.md §lifecycle-engine](engines.md#lifecycle-engine)) is frozen with
-  its pages: while a surprise on one is open, no pick of a choice whose cells
-  its lifecycles pose, and no confirmation or decline of one of its lifecycles,
-  is made ([decisions.md §forma-show](decisions.md#forma-show)).
+Always use the recorded list. A held file has **changed** if its bytes
+differ or it is missing. An engine file of this model, or a slot of
+the affected claim on this model, is **new** if `held` omits it.
 
-The freeze holds until the ruling; each surprise holds its own, so a model with
-two open surprises is frozen until both are ruled (M143–147).
+**Answers.** Forma refuses any answer that supplies or removes a held
+file, even if the answer supplies identical bytes. It also refuses an
+answer that supplies a new file under this freeze. These rules include
+Repairs. Forma refuses a [part drop](models.md#parts-change),
+[removal or re-filing](design.md#removal) that would remove or move
+anything an open surprise rests on.
+
+**Reads.** On [every read](door.md#read-checks), a changed or new file
+counts for nothing. Forma reports the change and the reason, including
+a held file's absence. The restriction ends for that file when its
+original bytes return, the new file is removed or the developer rules
+on the surprise. The freeze uses no clock. It applies equally to a
+change introduced by a merge, wherever and whenever it was made.
+
+**Decisions.** The [data form](engines.md#lifecycle-engine) of a
+lifecycle model is frozen with its pages. While a surprise on the
+model is open, Forma [refuses confirmation or decline](decisions.md#forma-show)
+of any lifecycle of that part. It also refuses a pick for a choice
+whose cells or case outcomes those lifecycles pose, including ones
+already filled by a pick.
+
+A ruling releases only the freezes of the surprises it rules on.
+If two surprises hold the same file, both require a ruling before the
+file can change.
 
 <a id="slot-currency"></a>
 
 ## When a slot is current, owed again or kept
 
-A slot is written for these entries (M158–160, M176):
+A slot is **filled** when its file counts and has a matching
+[receipt line](door.md#receipts). The line records the [pin](design.md#pins)
+of every entry the slot was written for, in byte order of entry name.
+These are the slot's [tracked dependencies](SPEC.md#tracking).
 
-- **Encoding, witness**: the claim
-- **Fault**: the claim and, on TLC and Alloy, its Action
-- **Schedule**: the journey, each action its steps name, and each lifecycle that
-  has a step's action with a case as a column
-- **Misbehaviour witness**: the world row
-- **any slot on a lifecycle model**: also each lifecycle of its part
+| Slot | Entries pinned |
+| --- | --- |
+| Encoding or witness | The claim |
+| Fault | The claim and, on TLC and Alloy, the action named by `Action` |
+| Schedule | The journey, every action its steps name and every lifecycle with a column for an action a step uses with a case |
+| Misbehaviour witness | The world row |
+| Any slot on a lifecycle model | In addition, every lifecycle of the part |
 
-Its receipt line records the pin of each (M52, M176;
-[door.md §receipts](door.md#receipts) gives the line,
-[design.md §pins](design.md#pins) the pins). A slot is filled when its file has
-a receipt line that matches it (M240). A filled slot is current while all of
-these hold:
+A filled slot is **current** while all four conditions hold.
 
-1. it exists by [§slots](models.md#slots);
-2. its model is usable: for a TLC or Alloy model, none of its files counts for
-   nothing and it is not owed a Model answer ([§parts-change](models.md#parts-change));
-3. each pin its receipt line records equals that entry's pin now (M176–177);
-4. it passes [§slot-answer](models.md#slot-answer)'s checks 2 to 5 against the
-   model and the restatement as they stand (M247–249).
+1. The [slot exists](models.md#slots) for this entry on this model.
+2. The model is usable. On TLC and Alloy, `model.md` and every engine
+   file must count and the model must owe no [Model answer](models.md#parts-change).
+   A lifecycle model is usable while the part has a confirmed lifecycle.
+3. Each recorded pin matches the entry's current pin.
+4. The slot passes [Fill-a-slot checks](models.md#slot-answer) 2 to 5
+   against the model and restatement as they stand.
 
-Only a current slot is composed into a question.
+For ordinary design runs Forma composes only current slots into
+questions. To reconstruct a question for an open surprise, Forma
+can use a filled slot that is owed again or kept, provided the question
+can still be composed from the available inputs. This applies to
+[reductions and weaker forms](evidence.md#questions) and to
+[recovering output for an Explain packet](evidence.md#rerun).
+Reconstruction does not restore the slot's currency.
 
-A filled slot for which 1 and 2 hold and 3 or 4 fails is owed again, although
-its file is unchanged (M176–177): [§owed](models.md#owed) owes it, and
-[door.md §gives](door.md#gives) gives the agent the entries as they stand, the
-old file and the checks it fails. The agent may return the same text; accepting
-it records the pins as they are then.
+If 1 and 2 hold but 3 or 4 fails, the slot is [**owed again**](models.md#owed)
+even if its bytes are unchanged. The [packet](door.md#gives) supplies
+the current entries, the old file and the applicable checks. It marks
+the item `owed-again` and includes the reasons for any previous refusals
+kept on this machine. The agent may return the same text. On acceptance
+Forma records the current pins.
 
-A filled slot for which 1 or 2 fails is kept, not current and not owed again: a
-schedule of a journey whose confirmation is not in force; a witness or fault of
-a claim whose encoding there no longer is a property; a misbehaviour witness of
-an item struck; a slot of a thing whose parts the model no longer covers; a slot
-on a lifecycle model while its part has no confirmed lifecycle; a slot on a
-model owed a Model answer. It is current again, with no new answer, once 1 to 4
-hold, so a lapse costs no answer. Code removes a slot only as
-[§parts-change](models.md#parts-change) says, and a Repair answer only as
-[§model-repair](models.md#model-repair) lets it.
+If 1 or 2 fails, Forma **keeps** the filled slot. It loses currency
+without becoming due again. This applies to all the following cases.
+
+- A journey's confirmation lapses, so its schedule no longer applies.
+- The claim's encoding on this model ceases to be a property, so its
+  witnesses and faults no longer apply.
+- A strike excludes the item a misbehaviour witness serves.
+- The model no longer covers all the parts of the entry.
+- The last confirmation of a lifecycle in the part ceases to be in
+  force, so the lifecycle model ceases to exist.
+- A model file counts for nothing or the model owes a Model answer.
+
+When all four conditions hold again, the slot regains currency without
+a new answer. A lapse alone never removes a slot. The rules for
+[changes to parts and entries](models.md#parts-change) and
+[removals in a Repair](models.md#model-repair) specify when Forma
+removes slots.
 
 <a id="parts-change"></a>
 
 ## A model whose parts change, and things removed or moved
 
-**A model owed a Model answer.** A TLC or Alloy model is owed a Model answer,
-the item `model:<model>` ([account.md §items](account.md#items)), while it would
-fail [§model-answer](models.md#model-answer)'s checks 1 to 4 as things stand: an
-action, lifecycle or unstruck item of a part it covers has no row, a row names
-one that no longer exists, a part it names is gone, or its engine files no
-longer pass the parser; and, for TLC, while its `model.md`'s receipt line
-records a strike no longer in force, since that row's operator was never checked
-([forms.md §menu](forms.md#menu)) (M103, M247–249). Until one is accepted its
-slots and evidence are kept and not current
-([§slot-currency](models.md#slot-currency)), and it meets no journey rule
-([account.md §journey-rules](account.md#journey-rules)).
+### When a model needs a new answer
 
-**A part dropped.** A Model answer whose Parts no longer names a part the model
-covered drops that part. Accepted, code removes from that model every slot of a
-thing whose parts include the dropped part, and every misbehaviour witness under
-`world/<dropped part>/`, with their receipt lines; the evidence that goes with
-them is removed as [evidence.md §written-moved](evidence.md#written-moved) says.
-The answer is refused while an unruled surprise on the model rests on what the
-drop would remove: its own file is among the evidence that would go (M147).
+A TLC or Alloy model exists while its `model.md` counts. If a model file
+counts for nothing, resolve the [change](door.md#change) first. While
+all its files count, Forma lists the [item](account.md#items)
+`model:<model>` in either of the following cases.
 
-**Things removed or added back.** When a Restate answer removes a thing, a world
-row, a part or a span
-([design.md §removal](design.md#removal)),
-code removes in every model the slots of what was removed: those at the thing's
-path, the misbehaviour witnesses of a removed world row, those of every thing a
-removed part or span held, and those of each journey code adds that goes with
-what was removed, with their receipt lines; the evidence goes as
-[evidence.md §written-moved](evidence.md#written-moved) says (M87–90, M147,
-M170–172). Which thing is the same thing afterwards, keeping its slots, and
-which is new, its slots owed afresh, is
-[design.md §removal](design.md#removal)'s.
+- The model fails any of [Model checks](models.md#model-answer) 1 to 4
+  on the current restatement. For example, a required row for an action,
+  lifecycle or unstruck item is missing, a row or `Parts` names an entry
+  that has gone, or the parser rejects an engine file.
+- On TLC, the receipt line for `model.md` records a
+  [strike](forms.md#menu) no longer in force. This applies even if the
+  row is present and passes now. The operator check did not apply when
+  Forma accepted the model. On Alloy a supplied row was checked even
+  while the item was struck.
 
-**Things re-filed.** When one Restate answer re-files a thing to another part's
-or span's folder with the same key and pin
-([design.md §removal](design.md#removal)), its folder in every model moves with
-its slots and its receipt; the slots stay as they were, since filing changes
-neither a thing's parts nor its pin (M85–87). Each moved receipt line's
-`pins` then names the moved entry by its new name, its pin unchanged, the line
-rewritten with the same `sha256` ([door.md §receipts](door.md#receipts)), so no slot
-is owed again for the move. What becomes of the evidence in those folders is
-[evidence.md §moved](evidence.md#moved)'s.
+A new strike alone requires no Model answer. Loss of independent
+support for a carry leaves its exclusion in force. Withdrawal,
+revocation or loss of a matching carry restores the item.
+
+While the model owes an answer, Forma [keeps its slots](models.md#slot-currency)
+and its evidence. Neither is current. The model meets no
+[journey rule](account.md#journey-rules). If a tool is unavailable on
+a read, the check it cannot complete does not itself make a model or
+slot due. When [checking an answer](door.md#forma-answer), Forma
+refuses it if a required check cannot complete.
+
+### Dropping a part
+
+A Model answer drops a part if `Parts` previously included it and now
+omits it. Forma refuses the answer if the drop would remove anything
+an open surprise on this model rests on, including the surprise file
+itself.
+
+On acceptance, remove the following from this model only.
+
+- Every slot of every thing whose parts include the dropped part,
+  wherever the thing is filed
+- All misbehaviour witnesses under `world/<dropped part>/`
+- The receipt lines for those slots and the
+  [evidence that goes with the drop](evidence.md#written-moved),
+  including evidence for the part's actions and world rows
+
+### Removing or re-filing entries
+
+Apply the [identity and removal rules](design.md#removal) to one
+Restate answer at a time. The [freeze](models.md#freeze) applies
+before any move or removal. Apply the changes below in every model,
+moving folders before removing files.
+
+| Change | Effect on slots |
+| --- | --- |
+| Same entry | Keep the slots and check their currency. Removing a thing and restoring it in the same answer with the same kind, key and pin preserves its slots. |
+| Re-filed thing | Move its folder, slots and receipt to the new part or span. For a choice also move the folders of the journeys its pick supplies. |
+| Removed thing | Remove its slots at its old path. |
+| Removed world row | Remove its misbehaviour witnesses. |
+| Removed part or span | Remove the slots of every thing it held. |
+| Removed choice, lifecycle, part or span | Also remove the slots of every [generated journey](design.md#code-journeys) that goes with it. |
+| New thing | Its slots are due afresh. This includes a thing restored in a later answer. |
+
+A move requires a unique match by kind, key and pin among old and new
+things left unmatched after identifying entries that stayed in place.
+Re-filing changes neither the thing's parts nor its pin. In each moved
+[receipt line](door.md#receipts), update the entry name in `pins`, keep
+its pin and the file's `sha256`, and sort the pins by entry name in
+byte order. The move alone makes no slot due again. Apply the
+[evidence rules for moves](evidence.md#moved).
+
+For each removal, remove the slot's receipt line and the
+[evidence for the removed entries](evidence.md#written-moved).
 
 <a id="one-model-first"></a>
 
 ## One model first, and a smaller model
 
-Start with one model for the whole system; split only when an engine cannot
-answer (M104–105). Both rules below count TLC and Alloy models only, never a
-lifecycle model ([§lifecycle-model](models.md#lifecycle-model)):
+These rules count only TLC and Alloy models. Ignore
+[lifecycle models](models.md#lifecycle-model). Apply both rules when
+checking an answer. Do not repeat them on a read.
 
-- While no TLC or Alloy model exists, a Model answer is accepted only when its
-  model covers every part on the part list.
-- A Model answer that splits is accepted only while a question on a model it
-  splits from has current evidence whose outcome is unanswered
-  ([evidence.md §running](evidence.md#running)): an engine could not answer it
-  there (M104–105); or, for a model on another engine than every model it splits
-  from, while a claim whose parts it covers is owed another engine
-  ([§owed](models.md#owed)): its encoding on every model covering it says why
-  that engine cannot express it (M104–105, M112). An answer splits when, after
-  it, its model covers fewer parts than it did before, or fewer than another TLC
-  or Alloy model covers, where before it the model did not exist or covered no
-  fewer; the models it splits from are that model as it was and every such other
-  model. An answer for a model that already covered fewer parts than another,
-  and drops nothing, is not put to this again. So a split resting on unanswered
-  evidence that is answered before the split is submitted is refused.
+**First model.** While no TLC or Alloy model exists, a Model answer
+must cover every part on the part list.
 
-Both are checked only when an answer is checked, never when the project is read
-(M247–249 lists what is checked again).
+**Split.** Compare the number of parts the proposed model covers with
+the numbers before the answer. Use both rules below to identify
+which models it splits from.
+
+- If the proposed model covers fewer parts than before, it splits
+  from its own previous version.
+- Consider each other model that covers more parts than the proposed
+  model. Include that other model if the proposed model is new or
+  previously covered at least as many parts as the other model.
+
+If neither case applies, there is no split. A model that already
+covered fewer parts than another and drops nothing needs no further
+grounds for a split.
+
+Forma accepts a split only if at least one of these conditions holds
+when the answer is submitted.
+
+1. A question on at least one model it splits from has
+   [current evidence](evidence.md#running) with outcome `unanswered`.
+   An unrun question does not qualify. If the question has since been
+   answered, the split needs other grounds.
+2. The proposed engine differs from the engine of every model it
+   splits from, and the proposed model covers all the parts of a claim
+   [owed another engine](models.md#owed).
 
 <a id="owed"></a>
 
 ## What is owed
 
-Each of these is owed until it holds.
-[account.md §items](account.md#items) names each as an item, with who supplies it
-and what it waits for, and [door.md §forma-answer](door.md#forma-answer)
-refuses an answer for one that is not owed
-(M264–267):
+The [account](account.md#items) lists each outstanding item, who
+supplies it and what it waits for. Except for the additional witnesses
+and faults below, Forma [refuses an answer](door.md#forma-answer) for
+an item that is not owed.
 
-- **A slot** that exists by [§slots](models.md#slots) on a usable model
-  ([§slot-currency](models.md#slot-currency)) and is not filled, or is owed
-  again ([§slot-currency](models.md#slot-currency)): a Fill-a-slot answer. A
-  claim on a model where its encoding is a current property is owed a witness
-  while it has none filled there, and a fault while it has none filled there,
-  each under a key the agent chooses (M113–114, M136–137). Beyond the first, a
-  further witness or fault of such a claim may be answered at any time, under a
-  key it has not yet used, for the item `slot:<the claim's folder>/witness` or
-  `/fault`, though that item is listed as missing only while the claim has none;
-  so a claim takes a witness for each antecedent it needs. A Repair of the model
-  may remove others of the claim's witnesses or faults there, never its last
-  ([§model-repair](models.md#model-repair)), so a fault whose mechanism a repair
-  changed takes a new key and its old key goes; a slot removed is owed again
-  only as any slot not filled is. A slot the freeze holds stays owed and waits
-  for the ruling ([§freeze](models.md#freeze)).
-- **A model** owed a Model answer ([§parts-change](models.md#parts-change)).
-- **A model to cover.** A part, or the parts of a claim or of a confirmed journey,
-  that no one model covers: a Model answer. While no TLC or Alloy model exists,
-  what is owed is a TLC or Alloy model covering every part, whatever lifecycle
-  models cover ([§one-model-first](models.md#one-model-first); M104–105, M112, M115).
-- **Another engine.** A claim whose encoding gives a reason on every model that
-  covers it: a model on another engine, or the developer's acceptance of its risk
-  (M112, M218–219; [decisions.md §accept](decisions.md#accept)).
+### Fill-a-slot answers
+
+A [slot](models.md#slots) on a usable model requires a Fill-a-slot
+answer while unfilled or [owed again](models.md#slot-currency).
+A slot held by a [freeze](models.md#freeze) stays due and waits
+for the ruling.
+
+When a claim's encoding on the model is a current property, it needs
+a witness while none is filled there and a fault while none is filled
+there. The agent chooses each key. A claim can have a witness for
+each antecedent it needs.
+
+The agent may supply further witnesses and faults for that property
+at any time under unused keys, subject to the freeze. Use the item
+`slot:<the claim's folder>/witness` or `/fault`, omitting the leading
+`models/` from the folder. Forma lists the item as missing only when
+no slot of that kind is filled for that claim on that model.
+
+A [Repair](models.md#model-repair) may remove other witnesses or
+faults while retaining at least one of each for a property. If the
+Repair changes the mechanism a fault removes, give the new fault a
+new key and remove the old one. Apply the usual rules for an unfilled
+slot after a removal.
+
+### Model answers and risk acceptance
+
+- **Existing model.** Supply a Model answer while the model
+  [owes one](models.md#parts-change).
+- **Coverage.** While no TLC or Alloy model exists, supply
+  [one covering every part](models.md#one-model-first), whatever the
+  lifecycle models cover. Thereafter a Model answer is due for each
+  uncovered part and for each claim or confirmed journey whose parts
+  no single model covers together.
+- **Another engine.** A claim needs another engine while at least
+  one model covers it, every covering model is usable and has a filled
+  encoding giving a reason why its engine cannot express the claim,
+  and no [acceptance of its risk](decisions.md#accept) is in force.
+  Include lifecycle models in this check. Supply a model on another
+  engine or obtain the developer's acceptance of the risk.

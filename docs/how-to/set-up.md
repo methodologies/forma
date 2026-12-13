@@ -1,43 +1,30 @@
 # Set up Forma
 
-You need a Mac with Apple silicon and Node 24 or later (from nodejs.org or a
-version manager). You do not need a Java of your own: Forma runs TLC and Alloy
-only with its own pinned toolchain, a Java runtime, TLC (`tla2tools`) and Alloy,
-which you fetch once. The toolchain is pinned for macOS on Apple silicon only;
-on any other machine fetching it refuses and names the platform.
-
-Install Forma with npm, or run it from its checkout. Either way you end with
-three commands on your path: `forma`, `forma-explorer` and `forma-toolchain`.
-The npm package holds Forma's code, the contracts in `spec/`, the base and the
-built explorer; the documentation, the examples and the tests are in the
-checkout. Where a page names a file of Forma's, it assumes a checkout at
-`~/forma`.
+Use a Mac with Apple silicon and Node 24 or later. You can start an
+examination and read saved evidence without installing an engine. Forma
+includes Intent 0.3.0 for projects that use it.
 
 ## With npm
 
-1. Install Forma:
+1. Install the package.
 
    ```bash
    npm install --global --ignore-scripts @methodologies/forma
    ```
 
-   It puts `forma`, `forma-explorer` and `forma-toolchain` on your path, and runs
-   nothing at install.
+   It puts `forma`, `forma-explorer` and `forma-toolchain` on your path.
+   The package includes the contracts in `spec/`, the agent base and the
+   built explorer. The documentation, examples and tests are in the checkout.
 
-2. Fetch the toolchain:
-
-   ```bash
-   forma-toolchain
-   ```
-
-3. [Check it](#check-it).
+2. [Check the installation](#check-it). [Fetch the toolchain](#the-toolchain)
+   before you run TLC or Alloy or submit a design answer containing
+   TLA+ or Alloy text.
 
 ## From a checkout
 
-You also need pnpm (`npm install -g pnpm`) and git (`xcode-select --install`
-provides it).
+You also need git and pnpm. These pages assume a checkout at `~/forma`.
 
-1. Get Forma and its dependencies:
+1. Get Forma and its dependencies.
 
    ```bash
    cd ~
@@ -46,13 +33,13 @@ provides it).
    pnpm install
    ```
 
-2. Build the explorer's page, and again whenever you update the checkout:
+2. Build the explorer's page. Repeat after updating the checkout.
 
    ```bash
    pnpm build
    ```
 
-3. Put the three commands on your path, as links in a folder your path holds:
+3. Put the commands on your path.
 
    ```bash
    mkdir -p ~/bin
@@ -61,45 +48,58 @@ provides it).
    ln -s ~/forma/apps/explorer/src/server/cli.ts ~/bin/forma-explorer
    ```
 
-   If `~/bin` is not on your path, add `export PATH="$HOME/bin:$PATH"` to
-   `~/.zshrc` and open a new terminal.
+   If `~/bin` is missing from your path, add `export PATH="$HOME/bin:$PATH"`
+   to `~/.zshrc` and open a new terminal.
 
-4. Fetch the toolchain:
+4. [Check the installation](#check-it). To read a recorded example, run
+   the following from the checkout.
+
+   ```bash
+   forma --project examples/lease read lease
+   ```
+
+## Check it
+
+Read a new project. The following commands leave the folder empty.
+
+```bash
+mkdir ~/try-forma && cd ~/try-forma &&
+forma read
+```
+
+Expect `No examinations yet`. [Start an examination](start-a-project.md),
+[inspect a recorded project](explore-a-project.md) or
+[write a design brief](build-a-design-argument.md).
+
+To connect an existing Intent project, run `forma checks` at its root.
+Use `forma intent validate` to investigate any errors. If the project
+has no Checks, [write one before linking](review-a-check.md). To create
+a new Intent project, choose the code roots first. By default,
+`forma intent start` treats the whole project as a code root. A visible
+design file naming an Intent record can then trigger `CODE_NAMES_ID`.
+Use `forma intent start --code-root src` if the code lives in an existing
+`src/` folder. Repeat `--code-root` to include other code folders.
+
+## The toolchain
+
+1. For TLC or Alloy, fetch the pinned Java runtime and both engines.
 
    ```bash
    forma-toolchain
    ```
 
-5. [Check it](#check-it).
+   The command downloads about 71 MB, checks each size and SHA-256 against
+   `apps/cli/src/toolchain.json` and unpacks Java in
+   `~/Library/Caches/forma/toolchain`. It prints `toolchain ready in <folder>`
+   once Java runs. No separate Java installation is needed. For a different
+   location, set `FORMA_TOOLCHAIN` to its absolute path for the fetch and
+   for every Forma command, including an agent's.
 
-## The toolchain
+2. If a run reports a missing or changed file, run `forma-toolchain` again.
+   It keeps files matching their pins and replaces a changed runtime, even
+   if the only difference is a `.DS_Store` file. Upgrading Forma keeps the
+   cache.
 
-Fetching it downloads each pinned file, about 71 MB in all, checks its size and
-SHA-256 against `apps/cli/src/toolchain.json`, keeps it in
-`~/Library/Caches/forma/toolchain`, and unpacks the Java runtime there. It ends
-with `toolchain ready in <folder>` once Java runs. Run it again at any time: a
-file already there with its pinned hash is kept, one that is not is fetched
-again, and the runtime is unpacked again when what is there is not exactly its
-archive. Upgrading Forma keeps it.
-
-To keep the toolchain elsewhere, set `FORMA_TOOLCHAIN` to that folder's
-absolute path, for the fetch and for every `forma` command, an agent's included.
-
-## Check it
-
-1. Fetching the toolchain ended with `toolchain ready in <folder>`.
-
-2. In a new, empty folder, list what is owed:
-
-   ```bash
-   mkdir ~/try-forma && cd ~/try-forma
-   forma missing
-   ```
-
-   It lists one item, `intake`.
-
-Every command takes `--project <folder>`, or works on the current folder. If a
-run ever says the Java runtime is not its pinned archive, as when Finder leaves
-a `.DS_Store` file in its folder, fetch the toolchain again. The
-[toolchain reference](../reference/toolchain.md) says what is pinned, and how
-the versions a piece of evidence names decide whether it is current here.
+Spock and Quint use [separate executables](../reference/toolchain.md) you
+supply. The lifecycle engine belongs to the design argument and runs inside
+Forma.

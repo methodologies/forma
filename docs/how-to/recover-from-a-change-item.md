@@ -1,93 +1,179 @@
 # Recover from a `change:` item
 
-`change:<path>` means a file counts for nothing. The account is computed as if
-the file were absent, and what rests on it waits until it is restored or answered
-again ([door.md §change](../../spec/door.md#change)). A file that fails only
-because another file counts for nothing is no change itself; it waits.
+A `change:<path>` item tells you which file failed a
+[check on reading](../../spec/door.md#change) in your design argument.
+Forma treats the file as absent. For a damaged receipt, valid lines
+still count. Start in the project folder and save any work you want
+to keep outside `design/` and `models/` before restoring anything.
 
-1. Read why:
+```bash
+forma missing --json
+```
 
-   ```bash
-   forma missing --json
-   ```
+Find the item in `items`. Read **`found`** for every reason, **`on`**
+for the project-relative path and **`supply`** for who can resolve it.
+A change can appear before intake. An agent needs an intake and answer
+allowance before submitting a replacement.
 
-   The item's `found` gives every reason. A file counts for nothing when:
+A hand edit, even a line break, can leave a page with no matching
+[receipt](../../spec/door.md#receipts). A merge can do the same without
+a Git conflict. A reference to the page can read `missing` in a
+[pin](../../spec/design.md#at-read), the digest Forma uses to track
+an entry. This can invalidate a confirmation. Resolve the reported file
+before changing anything that depends on it.
 
-   - its bytes match no receipt line: edited by hand or by an editor, merged
-     from both sides' text, or never taken in through an answer;
-   - it is a page that fails a check of its own form, or an explanation or weaker
-     form that fails at read a check its answer passed;
-   - the freeze holds it and it changed or is gone, or it is an engine file or a
-     slot of the frozen claim added while a surprise is open;
-   - its current version was written by a session that has made a decision, or
-     it is an explanation or weaker form whose current version was written by
-     one of the model's authors;
-   - it is in a `decisions/` folder and is no decision, a folder included;
-     evidence whose digest fails, or whose question is not the one its path
-     names; or a receipt with a line that does not parse;
-   - it is `design/.gitattributes` or `models/.gitattributes`, missing while its
-     folder holds a file Forma reads (outside `design/brief/`, for `design/`),
-     or holding anything but what Forma writes there;
-   - it is not Forma's: any other file under `design/` outside the brief, or
-     under `models/`, a symbolic link included.
+You edit `design/brief/` directly. [Brief changes](respond-to-a-brief-change.md)
+can affect pins without producing a `change:` item. For a damaged
+[examination record](../../spec/checks.md#storage), restore the complete
+file from a trusted copy. For an Intent link that needs review,
+[compare it with its Check](review-a-check.md).
 
-   While it lasts, the unit a page belongs to reads without it, so the unit's
-   confirmation is not in force, and what refers to the page reads `missing` in
-   its pin ([design.md §at-read](../../spec/design.md#at-read)). Restoring the
-   file brings the same pins back, and with them the same decisions, with no new
-   one.
+## Check the freeze
 
-2. Choose how to clear it:
+An agent listed in `supply` can still receive a counted refusal. Before
+assigning work, use `forma account` to find [open surprises](rule-on-a-surprise.md).
+For each surprise name, read `held` in `models/<surprise>.json` for
+the exact paths and SHA-256 hashes it protects.
 
-   - **Restore it**, if the change was a mistake:
+- For TLC and Alloy the [freeze](../../spec/models.md#freeze) holds
+  `model.md` and all the model’s engine files. It bars new engine files.
+- For a lifecycle model it holds the confirmed lifecycle pages in the
+  basis when the surprise opened. Wait to confirm or decline any
+  lifecycle of that part or to pick a choice its cells pose.
+- A surprise on a claim also holds **every accepted slot of that claim
+  on that model**, including slots the question never read. It bars
+  adding an encoding, witness or fault for that claim there.
 
-     ```bash
-     git restore <path>                                    # an edit not yet staged
-     git restore --source=HEAD --staged --worktree -- <path>   # an edit staged, not committed
-     git restore --source=<commit> -- <path>                # an edit committed: from the last commit whose file matched
-     ```
+Restore missing or changed held files to the recorded bytes. Move a
+new file barred by the freeze outside the project. Forma refuses any
+answer, including a Repair, that supplies or removes a held file, even
+with identical bytes. It also refuses additions under the freeze.
+Do not remove or refile an entry an open surprise depends on.
 
-   - **Answer for it**, if the change was wanted. The answer is of the kind
-     that holds the file, and holds what that kind holds
-     ([door.md §answer-holds](../../spec/door.md#answer-holds)):
+For an intended change, wait for a ruling on **every** surprise holding
+the file. A ruling releases its freeze but cannot supply a missing
+receipt entry.
 
-     | The file | The answer holds |
-     | --- | --- |
-     | a page | the page at its project path, as a Restate answer |
-     | `model.md` or an engine file of a TLC or Alloy model | `models/<model>/model.md` and every engine file of the model, the changed one as it should read: an engine file left out is removed |
-     | a slot | the one slot file at its project path |
-     | an explanation or weaker form | `explain.md`, and its `weaker/<key>.<ext>`, at the top of the answer folder; Forma files them beside the surprise |
+## Restore an accepted version
 
-     An agent asks for the item's packet into a folder of its own, outside the
-     project, writes its answer into a second, empty folder, and submits that
-     second folder:
+If you edited a claim by hand, check the working tree and the index.
+Replace this [payment example](build-a-design-argument.md#write-the-brief)
+with the path from `on`. Without Git, use a trusted copy of the file.
 
-     ```bash
-     cd ~/agents/w01
-     ./forma give "change:<path>" packet-2
-     # write answer-2/… as the table says
-     ./forma answer "change:<path>" answer-2 --provider <p> --model <m> --session <s>
-     ```
+```bash
+path='design/parts/orders/claims/one-charge/README.md'
+git status --short -- "$path"
+git diff -- "$path"
+git diff --cached -- "$path"
+```
 
-     Use folders not used before: `give` writes only into an absent or empty
-     folder. The packet holds the project files the item rests on, `item.json`,
-     the contracts and the base pages; never submit the packet folder itself.
+Choose **one** source you know contains an accepted version. Check
+that its bytes still match an eligible line in the folder's `receipt`.
+A replacement normally removes the previous line. If the matching
+receipt is also missing, recover a consistent version from a trusted
+copy. Inspect the other files that share the receipt before replacing
+it. Verify the result with `forma missing`.
 
-   - **Remove it**, if it is a stray file no answer can hold.
+- If the index is correct, use `git restore --worktree -- "$path"`.
+- If you staged the edit and the last commit is correct, replace both
+  copies with `git restore --source=HEAD --staged --worktree -- "$path"`.
+- If you committed the edit, substitute the last good commit for `GOOD`
+  in `git restore --source=GOOD --worktree -- "$path"`. Review the result
+  before staging it.
 
-   - **Let Forma rewrite it**, for what Forma writes itself: evidence clears at
-     the next run of its question, a receipt at Forma's next write of it, and a
-     `.gitattributes` file at Forma's next write in its folder.
+For a [merge conflict](../../spec/door.md#resolving-a-merge), take a
+whole file from one side. If one side removed it and the other changed
+it, take the folder’s receipt from the side you choose. Check the other
+files that share that receipt. Keep valid decisions with distinct names.
 
-3. If the reason is the freeze, the ruling of the surprise that holds the file
-   lifts that reason; a file whose bytes also match no receipt line stays a
-   change until it is restored or answered for. If the reason is the session
-   rule or the authors rule, restore the file it replaced, or have a different
-   session answer for it.
+To change an existing claim sentence yourself, restore the page first.
+Then [redirect the claim](confirm-the-restatement.md#say-it-in-your-own-words).
+Forma refuses a redirect that would overwrite an unaccepted edit.
 
-To say a claim in your own words, do not edit its page: restore it, then
-redirect the claim ([confirm the restatement](confirm-the-restatement.md)). A
-redirect is refused while the page holds the hand edit.
+## Submit the intended change
 
-Your own documents under `design/brief/` never show as `change:`: you edit them
-directly.
+If `supply` lists an agent, read its `answer` kind. A `change:` item
+takes an [ordinary answer](../../spec/door.md#answer-holds). Only a
+`repair:` item calls for `repair.md`.
+
+- **`restate`** supplies the page at its project path under `design/`.
+- **`model`** replaces one TLC or Alloy model. Supply
+  `models/<model>/model.md` and **all** engine files to keep. Omission
+  removes an engine file.
+- **`slot`** supplies exactly one slot at its full project path. The
+  [slot must exist](../../spec/models.md#slots) on a usable model.
+- **`explain`** requires an open surprise with no accepted explanation.
+  Supply `explain.md` and the required weaker forms. For a change to a
+  particular form, include that `weaker/<key>.<ext>` in the answer.
+  If an explanation already counts, restore the damaged weaker form.
+  If the surprise is missing or invalid, recover it first. In that
+  case `give` can supply the contracts, Base and `item.json` without
+  surprise inputs or replay.
+
+Choose a [session](../../spec/door.md#sessions) that has made no decision.
+If a merge reveals that the current writer also decided, the decision
+stands. Restore an eligible version or have another session answer.
+For Explain, exclude the model’s authors and **authorise replay before
+`give`**. [Check the Explain packet](rule-on-a-surprise.md#check-the-explain-packet)
+for the actual run files. Read `differ` and any `cannot` in the command
+output even if `give` succeeds.
+
+In the [agent’s working folder](run-agents.md#prepare-a-session), use
+the full `item` value, including `change:`. Request a new or empty packet
+folder. The packet can include the rejected bytes.
+
+```bash
+item='change:design/parts/orders/claims/one-charge/README.md'
+./forma give "$item" packet --json
+```
+
+Prepare a separate `answer/` folder. For this claim put the corrected
+page at `answer/design/parts/orders/claims/one-charge/README.md`. Use
+the agent’s assigned values for `PROVIDER`, `MODEL` and `SESSION`.
+
+```bash
+./forma answer "$item" answer \
+  --provider PROVIDER --model MODEL --session SESSION --json
+```
+
+Check that `accepted` is `true` and inspect `written` and `removed`.
+On refusal, read all the [reasons](run-agents.md#handle-refusals) before
+trying again. A counted refusal spends an answer.
+
+## Recover files an answer cannot supply
+
+When `supply` lists only `anyone`, use the
+[remedy for that file](../../spec/door.md#clearing-a-change).
+
+- Restore a damaged **decision** under its original name. Move stray
+  files, directories inside `decisions/` and unrecognised files or
+  symbolic links out of the design trees.
+- Restore invalid **evidence** as a whole. If the question is due,
+  `forma run` can replace it. Check the `run:` items first. This command
+  can spend allowance on all ready work. Run only trusted inputs.
+  An open surprise blocks the original question. Local `runs/` output
+  cannot replace tracked evidence.
+- When Forma rewrites a **receipt**, it drops lines that fail to parse.
+  A line with the wrong fields for its file can survive a write for
+  another file. Restore a known good receipt if needed and check all
+  files in that folder.
+- Restore **`design/.gitattributes`** or **`models/.gitattributes`** or
+  let Forma reinstate it on its next file write in that tree. Removal
+  alone may leave it missing.
+
+## Check what still needs work
+
+Back in the project folder, check that the item has gone.
+
+```bash
+forma missing
+forma account
+```
+
+If it remains, read `found` again. Restoring the original bytes can
+bring the same pins and decisions back into force. A replacement can
+leave a new `confirm:` item. A [slot](../../spec/models.md#slot-currency)
+whose pins or checks fail can be `owed-again` even with unchanged bytes.
+If the slot no longer exists or the model is unusable, Forma keeps a
+filled slot without asking for another answer. Resolve any `model:` or
+confirmation work first.

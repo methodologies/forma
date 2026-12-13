@@ -1,329 +1,430 @@
 # Forma
 
-Forma examines the claims of a software design with formal methods. It does
-four things. It runs the **ceremony** that makes a formal result trustworthy.
-It **tracks** where everything came from. It carries the developer's
-**prose to checked results**. And it keeps the **account**: what holds, within
-which bounds and on which premises, what went stale and what is missing.
+Forma connects the meaning of a software design to evidence from formal
+tools. An **examination** records a design concern, the models that
+represent it and the operations a checker, simulator or prover performs.
+Each result remains readable with its inputs, assumptions and limits.
 
-This document owns what Forma is and does. The contracts beside it spell it out
-exactly enough for code to implement without deciding anything, and each rule
-of theirs cites the lines of this document it comes from, as `M<n>`:
+A [project](project.md#tree) can hold any number of independent
+[examinations](#examinations). Their current definitions form a shared
+description of the system. A project can also contain a
+[design argument](#the-record), in which confirmed behaviour, controls and
+decisions determine the standing of individual claims. Either kind of work
+can begin on its own.
 
-| Contract | Owns |
+An optional [Intent](#intent) integration relates formal evidence to
+expectations written in prose. An examination remains available when its
+connection to a requirement needs review.
+
+## Responsibility
+
+| Participant | Responsibility |
 | --- | --- |
-| [project.md](project.md) | the project tree and the contract that owns each path, the words, the rules every command follows, and the explorer: `forma explore --json`, serving, the read index and export |
-| [design.md](design.md) | `design/` but its decisions and receipts: the brief, passages and coverage; parts, spans and where a thing is filed; the journeys code adds; units and pins; the Restate answer, removal and re-filing |
-| [decisions.md](decisions.md) | every `decisions/` folder: who decides, the decision file and where it is filed, every kind, which decision is in force, waiting decisions and rulings, the brief decision a real finding on a model owes, kept journeys, what a ruling or decline expects; what `forma show` and `forma decide` do and refuse |
-| [models.md](models.md) | `models/<model>/model.md`, engine files and slots: which slots exist and when they are owed, the lifecycle model, the Model and Fill-a-slot answers, a Repair on a model, the freeze, a model whose parts change, one model first |
-| [evidence.md](evidence.md) | evidence, surprises and their stems under `models/`, and `runs/`: questions, their names and bounds, running and outcomes, the evidence file, currency, surprises, reductions, weaker forms, the Explain answer; what `forma run` runs and writes |
-| [door.md](door.md) | every `receipt`, `work/`, the `.gitignore` and `.gitattributes` Forma writes: `forma give` and its packets, `forma answer` and what an answer holds, the Repair answer, receipts, sessions, the allowance spent, the writer's lock, the checks at every read, `change:<path>`, two copies, the clock rule |
-| [account.md](account.md) | the account, which is no file: standing, the journey and span rules, items, what waits for the developer, what the basis line and the box hold, what the diff compares, what the account cannot know; what `forma missing`, `forma account`, `forma box` and `forma diff` read and refuse; the graph `forma explore --json` prints |
-| [forms.md](forms.md) | the form of every page under `design/` outside `design/brief/`: the rules every page shares, the front pages, a part's tables, the thing pages, the premises code adds, the misbehaviour menu |
-| [engines.md](engines.md) | how each engine is driven: engine text, `model.md` and its tables, each slot's native form, how a question is composed for TLC, Alloy and the lifecycle engine, the replay, a kept trace's form |
-| [lifecycle-tool.md](lifecycle-tool.md) | the lifecycle tool: a lifecycle as read and its picture, stepping, shortest journeys, findings |
-| [presentation.md](presentation.md) | what Forma shows and prints: showings, the reading, a trace rendered as a journey, each command's printed output as text and JSON, and the explorer's page |
+| Owner | Determines the behaviour required of the software and the risks worth accepting. |
+| Developer | Acts for the owner, confirms the interpretation of a brief and makes design decisions. A person or an authorised agent may hold this role. |
+| Author | Describes the design concern, the model and the correspondence between them. Identifies the operations, premises and limits. |
+| Agent answering a design item | Supplies the restatement, model, slot, explanation or repair an item requires. |
+| Formal tool | Executes an operation on precisely specified inputs and reports the outcome in its own terms. |
+| Forma | Checks record structure and dependencies, runs the selected tools, retains evidence and computes the readings shared by the CLI and Explorer. |
 
-Agent output varies from run to run, and always will. So one rule governs
-everything below: **Forma fixes the shape of what it tracks; agents fill it in;
-code checks what they fill in; engines and the developer decide.** Variance
-changes what is filled in, never the shape Forma tracks or the rules it
-applies.
+The author and the reader judge whether a representation captures what
+matters. Forma records explicit dependencies and checks their references.
+It cannot infer an undeclared dependency or decide whether a property
+expresses the intended behaviour.
 
-- Code never infers a dependency or a relevance. Every link is a fixed field,
-  checked to resolve.
-- No agent's judgment gates anything. Agents propose, explain and recommend.
-  Standing comes only from engine runs and the developer's decisions.
-- What holds is read from one computation: Forma's commands and its explorer
-  show the account and add no judgement, decision or run of their own.
+## Examinations
+
+An examination has a stable name within its project. It may begin with
+a statement in prose, a prepared specification or a model with several
+native questions. Each question identifies one operation and target,
+describes the scope, names the assumptions and states what remains open.
+
+### Identity and revision
+
+`forma init` starts a named concern. `forma save` records an
+[authoring folder](checks.md#attachment) containing the manifest and
+native sources. The first revision is 1. A changed save under the same
+name must identify the current revision. An identical save adds no
+revision. A previous revision retains the concern, definitions, native
+files and runs recorded there, including questions later removed.
+`forma unpack` recovers the editable inputs.
+
+`forma examine` runs one question or every question on the current
+revision. Each successful request records the complete set of answers
+for that request. A refusal preserves the previous record. A counterexample
+is a successful result of a search. Only trusted models should be run.
+
+A saved answer identifies its operation, inputs, Forma build, tool version
+and originating revision. Further executions preserve earlier runs.
+Reading and exporting saved evidence require no formal tool.
+
+### Subjects and the system
+
+An author may give an entity, state, action, claim, premise or model a
+[subject ID](checks.md#subjects). Each definition describes its meaning
+within one examination. A binding locates a term in the source and can
+name the operations that use the file. A definition can cite a design
+page and declare dependencies on other subjects in the examination.
+
+The project reading groups current definitions by exact typed ID.
+It exposes each interpretation, differences in wording, direct dependencies
+in both directions and the operations associated through bindings.
+Definitions with no operation remain visible. Sharing an ID never
+transfers a result. The same words under different IDs remain separate.
+
+A declared transition gives a state, an action, a successor state and
+an optional condition. It describes the author’s account of the design.
+A recorded trace supplies evidence of one execution. A relational instance
+can describe a structure with no temporal order. A proof addresses the
+obligations of the encoded model. The reader can return to the sources of
+each representation.
+
+### Interpreting evidence
+
+Three judgements have different grounds.
+
+1. **Currency.** Match the question ID, executable inputs and Forma build.
+   A revision with changed prose can use an earlier answer with its
+   provenance visible. Changed inputs without a matching run leave the
+   question unrun. An answer from a different build remains readable and
+   needs fresh execution.
+2. **Relevance.** Check the representation against the live design and
+   any linked requirements. A changed or missing design page calls for
+   review of the citation. A reader must also consider assumptions the
+   author left implicit.
+3. **Sufficiency.** Interpret the actual operation, scope and outcome.
+   A clean simulation can miss a violation. A proof can hold in a model
+   that excludes a necessary behaviour. Retain competing findings and
+   unresolved work in the handoff. No combined verdict follows from the
+   number of favourable results.
+
+The [native operations](checks.md#tools) are TLC invariant checking,
+Alloy instance search and assertion checking, Spock exact search and
+proof with Z3, and Quint simulation. Each adapter checks the operation
+and subject and preserves the relevant native evidence. The outcomes
+are `witness`, `no-witness`, `counterexample`, `no-counterexample`,
+`proved` and `inconclusive`. A failed induction step alone establishes
+no path from an initial state.
+
+A [reading](checks.md#reading) can select the project, a subject, an
+examination or a revision. A handoff adds the remaining actions and the
+limit on what the result establishes. A native answer creates no design
+standing, surprise, ruling or implementation report.
+
+### Intent
+
+Intent owns the prose of a Check, its methods, active tests and reports
+about applying it to software. Forma includes the Intent command.
+Creating or selecting an examination never initialises Intent.
+
+A [link](checks.md#intent) states how one examination bears on one Check.
+Several Checks can inform one model and several examinations can bear on
+a Check. Read in either direction. Preserve the original Check ID,
+claim, reason, examination revision and declared dependencies.
+
+A change to the examination revision, the relevant Intent wording,
+the enclosing section, the declared or effective method, the active
+test ties or the meaning of a relied-on record can require link review.
+Renew each connection separately after review. A missing Check or an
+unavailable Intent project leaves the formal work readable. Unlinking
+preserves the examination and its history. Applying the Check to the
+implementation requires its own evidence.
 
 ## The record
 
-The record is the project's tracked files, each beside what it is about, so
-no one reads all over the project for one fact and Forma keeps what was
-learned, not the exhaust.
+A **design argument** begins with a brief. It relates an agreed description
+of the design to generated questions, runs, controls and developer
+decisions. Only this argument gives a claim [standing](#the-account).
+The following records are independent of the examination history.
 
-| Record | Holds | Written by |
-| --- | --- | --- |
-| Brief, `design/brief/` | The developer's documents, and supplied sources with their provenance | The developer, or agents for the developer to review; never Forma |
-| Restatement, `design/` | The brief restated part by part in fixed forms: the part list; each part's tables of actions, of boundary and surface rows, and of omissions; a page in a folder of its own for each lifecycle, journey, claim, premise and choice, under its part, or a span's for a claim or journey | Agents; code accepts an answer only when every page parses and every reference resolves |
-| Models, `models/<model>/` | Engine files; `model.md` with the action table, state projection and bounds; each thing's slots, and each explanation beside its surprise, under the thing's path in `design/` | Agents, accepted on the same terms |
-| Evidence, in `models/<model>/` beside what it examines | One file per question: what its runs found, within which limits, on which basis; an open surprise in a file of its own | Code |
-| Receipts, in each folder of accepted files | One line per accepted file: its hash, when, and the session or decision that wrote it; for a slot, the pins of its entries | Code |
-| Decisions, in `decisions/` beside what each is on | The intake, confirmations, declines, picks, rulings, brief decisions, carries, acceptances, allowances and redirects, one file each with what was shown | The developer, through Forma's command for decisions |
-| Account | Standing, coverage, what is missing, the box and the diff, computed from the records above | Code; never stored, at most cached |
+| Record | Contents and authority |
+| --- | --- |
+| Brief in `design/brief/` | The developer’s documents and supplied sources with their provenance. An agent may draft material for the developer to review. |
+| Restatement in `design/` | The part list, tables and individual pages. Forma checks and accepts Restate answers and records permitted redirects. |
+| Models in `models/` | The model description, engine files, slots and explanations supplied through answers. Lifecycle models use the confirmed lifecycle pages. |
+| Design evidence | Forma records the result, limits and basis for each generated question beside the work it examines. Each open surprise has a separate file. |
+| Receipts | Forma records accepted file hashes, the time, the responsible session or decision and any relevant pins or repair details. |
+| Decisions | The developer uses `forma decide`. Each decision has its own file in a `decisions/` folder beside the subject or its owner. |
 
-`runs/` and `work/` are scratch, ignored by git: deleting them changes nothing
-the account says. `runs/` holds each run's inputs and engine output, which the
-record does not keep, since the evidence holds what the account reads of a run;
-`work/` holds what one machine alone keeps. Agents write Markdown in fixed
-forms and native engine files. Code writes every JSON file.
+Forma computes the account from the record. `runs/` holds local inputs and
+engine output. `work/` holds local spending, refusals and other working
+state. These folders stay outside the tracked design record. Removing
+them can lose useful history and replay material. Local spending and
+refusal information appear beside the account.
 
 ## The restatement
 
-A part is one component of the system. The agent proposes the parts and the
-developer confirms them. Each part holds entries of these kinds:
+The agent proposes [parts](design.md#filing) and the developer confirms
+them. Each part describes its interactions in the [page forms](forms.md).
+The forms distinguish the following contributions.
 
-| Entry | Says | Checked by |
-| --- | --- | --- |
-| Action | One thing an actor does, in one sentence in the developer's terms, with its cases | The lifecycle tool: each action is placed in every lifecycle of its part or listed there as unaffected |
-| Lifecycle | One entity's phases, its initial and end phases, and for every phase and action the next phase, a refusal, or a choice that poses it | The lifecycle tool: a conflict, an unreachable phase or an empty cell blocks confirmation |
-| Journey | One that should happen or must not: the phases it starts from, numbered steps naming actor, action, arguments and case, and its expected end or the step that must be refused | The lifecycle tool steps it through the part's lifecycles |
-| Claim | A property the software must have, in the developer's terms: its stake, its kind (safety, liveness, structure) and the premises it rests on | Code: a liveness claim names its fairness premise |
-| Premise | An assumption: its statement, class, why it is not examined, its falsifier and its provider | Code: the class is one of world, promise of another part, store phenomena, fairness, atomicity, bound, omission, choice, span |
-| Boundary row | An actor, service, store, queue, clock or entity: machine or world, its kind of seam, and for shared state who reads and who writes | Code: every world row with a seam gets the whole misbehaviour menu; a store names its isolation as the store calls it, and code lists the anomalies it permits as premises |
-| Surface | The events the part emits and consumes, the stores it reads and writes, the third parties it calls | Code: names resolve |
-| Choice | An interpretation the brief leaves open, as two journeys that differ only on it, with the agent's recommendation | The developer picks |
-| Omission | A brief passage deliberately not restated, with its reason | The developer confirms |
+| Entry | Meaning |
+| --- | --- |
+| Action | One indivisible step by an actor, including its cases. |
+| Lifecycle | The phases of an entity, initial and end phases, moves, refusals and choices for the relevant actions. |
+| Journey | A sequence that should happen or must be refused. It names its start where needed, its steps and an expected end or refusal point. |
+| Claim | The behaviour required to protect a stated stake, its kind and the premises it relies on. A liveness claim identifies its fairness premise. |
+| Premise | An assumption, its class, why the argument leaves it open, its provider and an observation that would falsify it. |
+| Boundary row | A participant, store, clock, queue or entity and its relationship to the design. External behaviour and storage guarantees use the prescribed forms. |
+| Surface | Events, stores and outside parties a part shares with others. |
+| Choice | Two journeys that distinguish interpretations left open by the brief, with a recommendation for the developer. |
+| Omission | A passage deliberately left out of the restatement and the reason. |
 
-Every entry cites the brief passages it restates. Every passage is cited by
-some entry or listed in an omission; that is coverage, and an uncovered
-passage is missing work. An entry that cites only supplied sources, not the
-developer's own documents, is an addition.
+[Coverage](design.md#coverage) requires each brief passage to have a
+citation or an omission. Material supported only by supplied outside
+sources counts as an addition. Review additions independently. A claim’s
+parts come from its `Parts` field. A journey’s parts come from its actions.
+A span connects parts through their surfaces. Shared interactions require
+joint evidence under the [span rule](account.md#journey-rules) or an
+explicit decision to carry the gap.
 
-A claim's parts are those its `Parts` names and a journey's those of the
-actions its steps name; a claim or journey of several parts belongs to their
-span, and filing it in a span's folder or a part's changes neither its parts
-nor its pin, so filing never changes what it is judged by. The journeys code
-adds are not pages, so no agent can change or remove them: code reads a pick's
-from the choice, a kept trace from its ruling, and an offered one from the
-lifecycles or, once confirmed, from what was shown.
+The [lifecycle analysis](lifecycle-tool.md) checks the tables and follows
+journeys through them. It can expose contradictory cells, uncovered
+actions and unreachable phases. It can offer a shortest journey to a phase
+no confirmed journey reaches. [Generated journeys](design.md#code-journeys)
+also arise from picks and retained traces. Their authority comes from
+the corresponding records. An agent cannot rewrite them as authored pages.
 
 ## Models and slots
 
-A model is a set of engine files covering a set of parts. It carries:
+Start with a single TLC or Alloy model covering every part. A smaller
+model must meet the [splitting rule](models.md#one-model-first).
+Each model supplies native definitions, an action table, a state projection
+and bounds. Forma checks the operators, parameters and phase expressions
+and composes the [design operations](engines.md#composition).
 
-- an **action table**: for each action of its parts, the one native operator
-  that performs it, and for each unstruck misbehaviour of a world seam, the
-  operator that performs that;
-- a **state projection**: for each lifecycle of its parts, the native
-  expression that gives its phase;
-- its **bounds**: constants, depth or scope.
+[Slots](models.md#slots) give agents separate files for the work that
+makes each question precise. Each slot has a defined owner and form.
 
-Code checks that every operator and expression exists with the right arity.
-Start with one model for the whole system; split only when an engine cannot
-answer.
+| Slot | Contribution |
+| --- | --- |
+| Encoding | A native property for a claim, or a reason the engine cannot express it. Only a property gives rise to a base question. |
+| Claim witness | A target showing that the relevant situation can arise. |
+| Fault | A change to one action or a lifecycle overlay that removes a named protection. The claim’s own property must detect the defect. |
+| Misbehaviour witness | A target showing the effect of an external failure that remains possible. |
+| Schedule | The arguments, cases, entities and required end conditions for a confirmed journey on TLC or Alloy. |
 
-A **slot** is a fixed place for one piece an agent writes, in a file of its
-own beside the evidence it serves, so filling one slot never rewrites another:
+A [lifecycle model](models.md#lifecycle-model) uses one part’s confirmed
+lifecycles directly. It can examine a forbidden configuration or transition
+and its controls at phase level. It needs no Model answer or schedules.
+Phase-level results leave data and guards outside their scope.
 
-| Slot | Exists for | The agent writes | Code checks | Expected outcome, fixed in advance |
-| --- | --- | --- | --- | --- |
-| Encoding | each claim, on a model covering its parts | the native property, or why this engine cannot express it | it defines exactly the expected name and nothing else | no violation |
-| Witness | each claim, at least one; each unstruck misbehaviour | a target state | it adds no variable, constant or import | reached |
-| Fault | each claim on its model, at least one | the one action changed with one mechanism removed, named in the developer's terms | only that action differs; the property and the type invariant are byte for byte unchanged | caught by this claim's property and not by the type invariant |
-| Schedule | each confirmed journey, on each model covering its parts | the native arguments of each step, the entity each step with a case moves, and for a journey that should happen its expected end as a state predicate | one per step; the operators come from the action table, and a step's case is read from its lifecycles' phases after it | should happen: reached, with its expected end holding after the last step; must not: refused at its refused step, after the steps before it are reached |
+<a id="the-ceremony"></a>
 
-The lifecycle engine needs no model files. It examines a part's confirmed
-lifecycles directly, steps every journey through them with no schedule, and
-takes phase-level claims whose slots are a forbidden form, a fault that
-overlays cells, and a combination of phases or a transition to reach. Its
-results carry *phase level* as their bound.
+## Design runs and controls
 
-## The ceremony
+`forma run` selects the [questions due](evidence.md#questions) and runs
+them within the developer’s allowance. Each question kind determines its
+expected outcome before execution. Reductions and weaker forms help
+interpret a surprise and have no expected outcome. They cannot themselves
+establish a claim.
 
-Code enforces all of it.
+Conformance precedes reliance on claim results. The
+[journey rules](account.md#journey-rules) require the applicable confirmed
+journeys, including starts and refusals, and a successful journey involving
+each covered part. TLC and Alloy also check eligible rows for enablement,
+unstruck misbehaviours for their effects and phase projections where
+present. Alloy checks that the facts admit an instance. Lifecycle models
+use phase-level paths and exploration checks.
 
-- **Expected outcomes come first.** Each is fixed by its slot's kind before
-  anything runs, and no one edits it. A changed bound or expected outcome is a
-  new question and the old one keeps its evidence, so a shrunk bound stays
-  visible and never answers the original.
-- **A model matches the developer's journeys before its claims count.** Every
-  confirmed journey whose steps lie within the model's parts runs on it and
-  conforms. Every part it covers has a should-happen journey reached. Every
-  action in its table is enabled in some reachable state. Every unstruck
-  misbehaviour is produced.
-- **Every claim has a fault its own property catches**, and every witness it
-  declares reached, at the same bounds and on the same model bytes. An instant
-  pass or a tiny state space is flagged and cleared only by those.
-- **Results say what they are.** No violation within the stated bounds; reached
-  in at least one behaviour; refused at a step. An engine that ran out is
-  unanswered. Sampled search establishes nothing. The kind of search travels
-  with every result.
-- **A surprise stays open until the developer rules.** It is a file of its
-  own, its question's failure on one basis, removed only when the ruling is
-  recorded, so no rerun or merge drops it. While it is open its question is
-  not asked again, its model, the claim's slots and the bounds cannot change,
-  and nothing it rests on can be removed, so it cannot be hidden.
-  Code reruns it at smaller constants and shows the shortest first. A surprise
-  that crosses a guarded transition at phase level, uses a misbehaviour the
-  developer struck, or starts from an unreachable phase goes back to the agent
-  first.
-- **Surprises resting on one premise or one boundary row are one decision.**
+A clean search supports a claim only with the required controls on the
+same model bytes and bounds. A witness tests whether the relevant case
+can occur. A caught fault tests the property’s ability to recognise the
+loss. The account distinguishes these observations from the developer’s
+judgement that the controls represent the right case.
+
+A resource limit can leave a question `unanswered`. An answered mismatch
+can open a [surprise](evidence.md#surprises) on its recorded basis. A
+surprise remains open until a ruling. Its question cannot run again while
+open. The [freeze](models.md#freeze) protects the files and slots the
+ruling needs. Smaller runs can reduce the failure. An independent agent
+explains it and recommends a verdict.
 
 ## Tracking
 
-Code does all of it, by citation and hash, with no inference.
+The two records track different dependencies. A native question uses
+[executable identity](checks.md#results-and-currency). A design question
+uses the [basis](evidence.md#basis) of a composed run.
 
-- Code addresses and hashes every brief passage. The only links are fixed
-  fields: an entry's citations, the actions a journey or lifecycle names, a
-  claim's premises, a slot's entry and model.
-- A confirmation pins what was shown, with every reference replaced by what it
-  names: the entry, the actions it uses, the passages it cites. It stays current
-  while all of those are unchanged. It attaches to content, not to a key or a
-  file's bytes, so an entry rewritten with the same meaning-carrying text keeps
-  it.
-- A question's evidence pins its basis, every input's bytes, generated ones
-  included, every entry it read or its trace names, and the versions of the
-  engine, its runtime and Forma, and stays current while all are unchanged. A
-  change to a model's engine files stales all evidence on that model.
-- Evidence changes only when its basis or what it found does, keeping the first
-  run's measures, so a rerun changes no tracked byte. It goes only with what
-  it examines; a question not asked now keeps it, not current, so a lapse
-  costs no rerun. Only a surprise, its reductions and weaker forms, a start
-  question and a claim's reached witness keep a trace, since nothing else
-  reads one.
-- A slot's receipt records the pins of the entries it was written for; when one
-  of them changes, the slot is owed again, even if its file is unchanged.
-- Two parts whose surfaces share an event, a store or a third party form a
-  span. The span owes a claim or journey examined on a model covering both
-  parts, or the developer's carry.
-- The diff compares the account now with that of an earlier commit or a named
-  folder, each judged by the versions its evidence names, since nothing else
-  keeps an earlier moment; by default, the commit of the developer's latest
-  decision. It lists what went stale, what changed outcome, what opened, what
-  closed, and what waits for the developer.
+- Forma addresses brief passages and computes [pins](design.md#pins)
+  from the canonical content of design entries and the material the
+  contract says they depend on. A confirmation can survive reflow or
+  a change of key when the relevant content survives.
+- A slot receipt includes the pins it relied on. Changed pins can make
+  the slot due again even when its own file has not changed.
+- Design evidence records the hashes of input files, including generated
+  inputs, the relevant entry pins and the versions of the engine, runtime
+  and Forma. The [currency rules](evidence.md#currency) distinguish a
+  change of basis from a question that has ceased to apply.
+- Repeating a design run on the same basis with the same outcome normally
+  leaves tracked evidence unchanged. A further unanswered attempt at
+  larger limits can update the record. Only the [specified results](evidence.md#keys)
+  retain traces. Local run output can supply additional detail.
+- The [design comparison](account.md#diff) uses an earlier Git commit or
+  another folder. It evaluates both sides using their recorded versions
+  and reports changes in currency, findings and outstanding decisions.
+  The default comparison uses the commit introducing the latest decision.
+
+Git can carry the records between copies. Forma reads revisions for design
+comparisons and includes Git state in the Explorer’s generation check.
+It never commits work. Resolve a conflict in a generated file by taking
+a complete side and reconciling any remaining work through the relevant
+commands. The [read checks](door.md#read-checks) apply again after a merge.
 
 ## The developer
 
-The developer is a role: whoever answers for the project's owner, a person or an agent given the role. Forma shows what each decision is on before it is made. An agent holding the role declares its session with each decision, and no session both makes decisions and submits answers. That holds across clones once decisions are merged, but answers refused are known only where they were made.
+A developer inspects the subject of a decision and records the choice
+through `forma decide`. Where a [showing](decisions.md#forma-show) is
+required, the supplied token must match what Forma shows at decision
+time. Recommendations select no answer. Each decision has its own
+immutable record. A later decision can supersede an earlier one. Changes
+to the subject can cause a decision to lapse or return to force.
 
-- **Intake, once:** the situation, what is out of scope and why, and the
-  allowances for agents' answers and for engine runs.
-- **Confirm:** the parts, then each part's entries beside the passages they
-  cite, each lifecycle as one table and drawn. Entries that restate the brief
-  outright are confirmed together, in one decision per part or span. The
-  lifecycle tool also offers the shortest
-  journey to each phase no confirmed journey reaches, judged like any other
-  journey. Declining an entry takes a reason, and the reason becomes a repair.
-- **Decide:** each choice, by picking one of its two journeys. The pick is
-  confirmed as written; when the two differ at one step, the other becomes a
-  must-not journey refused at that step. A choice premise binds every claim that rests on it. Each surprise, shown as a journey in the
-  developer's terms and lit on the lifecycles they confirmed, by one of four
-  verdicts and its level (implementation, specification or requirement), with
-  the agent's recommendation shown and never preselected. Each verdict sends a
-  repair to its target: *model wrong* to the model, keeping the trace as a
-  journey; *property wrong* to the claim; *abstraction too coarse* to the
-  restatement; *real finding* to the brief, a model or a premise, as the
-  developer directs. A real finding sent to a model leaves the brief
-  describing a design without the mechanism the repair adds, so it also owes
-  the developer a decision: that the brief now states the mechanism, or that
-  the difference is accepted. The ruling keeps what each surprise found and showed, as
-  the surprise's file then goes; the receipt of the answer that repairs it
-  names the ruling and the mechanism, with each file's hash before and after,
-  as a decision never changes.
-- **Carry or allow:** each premise with its falsifier, including each claim's
-  bounds, each struck misbehaviour and each span. A carry may cite another part's
-  established claim as its basis and lapses when that claim stops being
-  established. A claim's risk may be accepted without examination; it enters
-  the box marked as accepted. Each allowance.
-- **Redirect at any time** through the developer's own words: the brief, a
-  claim's sentence, a new journey. Forma writes the page, its receipt naming
-  the decision, so the page counts as accepted.
+| Decision | Effect |
+| --- | --- |
+| `intake` | Records the initial situation, scope, allowance and settings. |
+| `confirm`, `decline` | Accepts or rejects a unit of the restatement. The part list comes first. A decline gives a reason and can require repair. |
+| `pick` | Chooses a journey, resolves the corresponding lifecycle cells and carries a choice premise. When a single step distinguishes the alternatives, the unchosen journey requires refusal there. |
+| `rule` | Resolves a set of explained surprises. Records the verdict, level, direction and applicable target. |
+| `brief` | Locates a repair’s mechanism in the brief or records the owner’s acceptance that the brief omits it. |
+| `carry` | Takes responsibility for a premise with its falsifier, or withdraws that responsibility. Includes bounds, store assumptions, strikes and spans. |
+| `accept` | Accepts or withdraws the risk of an unestablished claim. |
+| `allow` | Adds resources or changes the settings for presenting work. |
+| `redirect` | Replaces a claim sentence or introduces a journey, recording the resulting unit as confirmed. |
 
-Only the developer's decisions confirm, decline, pick, rule, carry, accept, allow or redirect. Each is one file, in the `decisions/` of what it is on or of its part, span or the project, never changed, moved or removed, so no agent erases a decline, a carry or an accepted risk by removing a thing and adding it back. The latest on a unit by its pin is in force; one it overrides from another copy shows as superseded, so no override is silent.
+[Waiting decisions](decisions.md#rulings) group surprises through shared
+named premises and observed misbehaviours of the same world row. A ruling
+requires the explanations and completion of required reductions. Each
+verdict has a distinct destination.
+
+- `model wrong` requires model repair while preserving the affected
+  claim encodings. Eligible base traces become retained refusal journeys.
+- `property wrong` requires a repair to the claim or its encoding.
+- `abstraction too coarse` requires a repair to the affected restatement
+  and reopens the relevant claim confirmations.
+- `real finding` directs work to the brief, a model, a premise or a choice.
+  A finding at requirement level targets the brief. A model repair can
+  introduce a mechanism the owner must consider at the
+  [carry or allow checkpoint](account.md#waits).
+
+A ruling retains what the developer reviewed. The repair receipt records
+the work that met it. The decision itself stays unchanged.
 
 ## Agents
 
-| Answer | Forma gives | Writes | Accepted when |
-| --- | --- | --- | --- |
-| Restate | brief passages and the current restatement | the pages of one or more parts or spans, and those it removes | the forms parse, the references resolve, the lifecycle tool runs |
-| Model | the confirmed entries of a set of parts | engine files, action table, state projection, bounds | the files parse, the table and the projection resolve |
-| Fill a slot | the entry, the model and the slot's rules | that one slot's file | the slot's checks pass |
-| Explain | a surprise: its evidence, its reductions and weaker forms, the entries, and the engine's output, run again where this machine lacks it | the trace in the developer's terms, its failure shape, the mechanism that failed, weaker forms of the claim for code to run, a recommended verdict | it names the surprise it explains; shown beside code's own rendering, as an aid |
-| Repair | what a ruling or decline says, and its target | the targeted pages, model files or slots, naming the mechanism added | as for the answer it repeats |
+An author can prepare a native examination in an editable folder. Saving
+a revision records the work. An agent working on a design argument uses
+the [work interface](door.md#door). The developer can authorise an agent
+to draft the brief. All other design submissions go through `forma answer`.
 
-Agents choose what to work on; Forma checks every answer and takes in what it accepts with a receipt.
-An explanation is accepted only from a session that wrote none of the model, as its receipt names them. No agent can weaken a claim, lower a bound or change an expected outcome: claims are the
-developer's, bounds are carried by the developer, outcomes are code's. A change to Forma's files that no accepted answer or redirect made counts for nothing: what rests on it waits until the file is restored or answered again, since Forma keeps no copy. Only the developer makes decisions, and no answer holds one or any evidence. A
-refused answer leaves its item missing with the reasons, which that machine keeps, and the agent may answer again. Each answer counts against the
-allowance, which each machine counts; when it is spent, the item goes to the developer. Agents may write the brief directly. Otherwise they work outside the project: they cannot write the rest of its folder or Forma itself, and reach the record only through Forma's commands, asking what is missing, taking an item's inputs and submitting answers from folders of their own. Code checks each file it reads, a page, model or slot by its receipt, a decision by its name, evidence by its own digest, and shows anything else as a change that counts for nothing. Those checks catch accidents; the boundary keeps out forgery, since a well-formed file written inside the project would read as Forma's.
+`forma missing` identifies each item, its supplier and its prerequisites.
+`forma give` provides the relevant project material, contracts and Base.
+The agent works outside the project and submits an answer of one kind.
 
-Two copies meet through git. Whoever runs Forma commits what it wrote, and
-what nobody commits exists on one machine only; Forma itself reads git only
-for the diff. The `.gitattributes` it writes have git convert no bytes, merge
-no evidence by line and keep both sides' receipt lines. A conflict in a file
-Forma wrote is settled by taking one side whole, never by editing it.
-Whenever the project is read, its files are checked again as an answer's are,
-and against the freeze and the session rule, so a merge brings in nothing
-those forbid.
+| Answer | Work supplied |
+| --- | --- |
+| Restate | Pages for one or more parts or spans and declared removals |
+| Model | A complete model with engine files, table, projection and bounds |
+| Fill a slot | One file at the slot’s defined path |
+| Explain | A diagnosis, failure pattern, recommendation and any permitted weaker forms |
+| Repair | The targeted work with the required repair details |
+
+Forma validates the submission against the current record. Acceptance
+writes the files and receipts. A refusal preserves the tracked record.
+Counted refusals use local allowance and leave reasons while the item
+remains missing. Obtaining an Explain packet can [replay](evidence.md#rerun)
+a run to recover local output without adding evidence or spending allowance.
+
+An explainer must be independent of the authors of the affected model.
+A declared [session](door.md#sessions) cannot both decide and answer.
+Forma checks receipts and local session information, including conflicts
+that appear when two copies meet. An agent may propose a changed property
+or bound. Its effect on prior decisions and evidence follows the same
+rules as any other change.
 
 ## The account
 
-A claim is **established** on a model, at that model's bounds, when all of
-these hold:
+Forma computes [standing](account.md#standing) separately for every claim
+on every model covering its parts. A claim is **established on a model**
+at its bounds only when all seven conditions hold.
 
-- its confirmation is current;
-- its base evidence is current and found no violation;
-- a fault is current and was caught by its property;
-- every witness it declares is current and reached;
-- the model meets the ceremony's journey rules for its parts;
-- every premise it rests on is carried;
-- no surprise on it or on its model is unruled.
+1. The unit that contains the claim has a current confirmation.
+2. Its property has current base evidence with no violation.
+3. The property catches at least one planted fault in current evidence.
+4. At least one witness exists and every witness has current evidence
+   that reaches its target.
+5. The model meets its journey rules.
+6. Every premise the claim depends on there counts as carried.
+7. No surprise remains open anywhere on the model.
 
-Otherwise the account names exactly what is missing, from the fixed list of
-entries and slots. That list is the work. Agents read it from Forma, choose
-what to do, and submit every answer through it; developer items wait at their
-checkpoint. There is no other flow.
+A carry that cites a claim depends on independent establishment of that
+claim. Begin with unconditional carries and add supported carries until
+no more qualify. A circular argument alone cannot support a conclusion.
+A [strike](forms.md#menu) selects an exclusion for TLC and Alloy before
+this calculation. Loss of support blocks dependent claims while the
+exclusion remains. A lifecycle model has no such menu.
 
-Every established line carries its basis in the developer's terms: the bounds,
-the fault it caught named by its mechanism, the witnesses, each by the journey
-that reached it, the premises in force, and beneath them, from the evidence,
-the engine, its version and the kind of search. The account reads part by part
-and by exception: what is not established comes first. It is read for the
-project, a part or span, or one thing with its decisions wherever they sit.
+The overall label is `established` when at least one model establishes
+the claim. Otherwise it is `accepted` while the developer accepts the
+risk, or `not established`. Retain the reasons for failure on each model
+even when another supports the claim. Present unresolved work ahead of
+established conclusions.
 
-The **box** holds only established and accepted claims with their bounds and
-premises, and the carried premises with their falsifiers. Under each claim it
-names every mechanism a real-finding repair added to the model it is
-established on, and whether the brief states it, so nothing leaves Forma as
-established of a design the brief does not describe. It is what leaves
-Forma.
-
-The account always says what it cannot know. An engine checks the encoding,
-not its fidelity to the design; fidelity rests only on the journeys a model
-passes. Staleness follows citations, so a dependence nobody cited is not
-tracked. An interaction nobody wrote down is not found. Who wrote a brief passage is not recorded. Who made a decision is as declared, and is not checked. What one machine spent or refused is not known to another.
+The [box](account.md#box) contains established claims with their
+supporting models, bounds, premises and relevant repair mechanisms.
+It distinguishes a mechanism the brief states, an accepted omission and
+an unresolved omission. A claim accepted without establishment enters
+the box only when its named premises are carried. The box identifies that
+acceptance explicitly. Carried premises accompany their falsifiers.
 
 ## What Forma does not do
 
-Forma discharges no premise by a refinement run, drives no engine beyond TLC,
-Alloy and the lifecycle engine, checks no promise at a seam, searches for no
-interaction nobody wrote down, and does not check who holds the developer's role.
+Forma cannot establish that an implementation follows a model, that an
+external party honours a promise or that the design includes every
+important interaction. A result extends only to the behaviour covered
+by the operation. The design argument relies on accepted premises.
+Session declarations and record digests can expose conflicts and
+accidental changes. They cannot establish a person’s identity or protect
+against a writer able to replace the records.
 
 ## Why
 
-Entries that restate the brief outright are confirmed in one decision per
-part or span, because otherwise the agent's label "stated outright" is checked
-by no one. An agent writes each fault while code checks it, because code that
-rewrote engine files would lose the mechanism's name in the developer's
-terms.
+The two forms of work answer different needs. A developer can investigate
+a single design choice before agreeing a brief. Establishing a claim
+requires a separate account of the behaviour the model must reproduce,
+the failures it must detect and the assumptions the owner accepts.
+A strong result from an independent examination can inform that judgement
+without bypassing it.
 
-One Restate answer may write several parts, because parts that refer to one
-another could otherwise enter only through extra answers, each spending the
-allowance. A step's case is read from its lifecycles' phases after it, because
-an engine sees only whether an operator is taken or enabled, and a case the
-developer named is otherwise not examined.
+In a design argument the developer confirms stated material together
+within each part or span so the label *stated* receives actual review.
+An agent can supply related parts in one answer because their references
+may depend on one another. Authors name mechanisms in the vocabulary of
+the design. Forma checks the form of a planted fault and whether the
+property detects it. A reader still has to judge whether the fault
+isolates the intended mechanism.
 
-Agents may write the brief directly, because the developer reviews it and what
-follows from it checks it: coverage, citations, staleness, and every
-confirmation shown beside the passages it cites. Agents stay outside the rest of
-the project, writing it only through Forma's commands, because code can tell its
-own records from accidents but not from a well-formed record written by anything
-that can write the project folder.
+The CLI and Explorer use one [computed reading](account.md#explorer-graph).
+A person can inspect a history visually and an agent can inspect its
+inputs without a browser. Both see the same evidence and dependencies.
+A change in presentation cannot create standing.
 
-Decisions are made through Forma's command from any shell, because the
-developer is a role an agent may be given, and an agent runs commands without a
-terminal. What keeps the decisions apart from the work is the declared session:
-no session both makes decisions and submits answers. Forma cannot check who
-holds the role: who made a decision is as declared, and the account says so
-among the things it cannot know.
+## Contracts
 
-The explorer is a separate app that reads the account Forma computes, because
-a second place that judged would be a second account, and Forma's commands
-stay whole for an agent with no browser.
+Use the contract that owns the behaviour for the exact inputs, effects,
+limits and refusal conditions.
 
-A developer's direct edit of a page or a model file counts for nothing, as any
-change no accepted answer or redirect made, because every page then passed the
-door's checks or came from a decision, and the agent who restates stays apart
-from the developer who judges.
+| Contract | Responsibility |
+| --- | --- |
+| [Examinations](checks.md) | Revisions, subjects, native operations, results, handoffs and Intent connections |
+| [Project](project.md) | Project layout, vocabulary, common commands, Explorer and export |
+| [Design](design.md) | Brief, restatement, entries, coverage and pins |
+| [Forms](forms.md) | Page formats, tables and generated premises |
+| [Models](models.md) | Model files, slots, repairs and restrictions on changes |
+| [Engines](engines.md) | Design operations, input composition and replay |
+| [Lifecycle tool](lifecycle-tool.md) | Phase diagrams, transitions and journey analysis |
+| [Evidence](evidence.md) | Runs, results, currency, surprises and explanations |
+| [Decisions](decisions.md) | Authority, validity, effects and rulings |
+| [Work interface](door.md) | Packets, answers, receipts, sessions and writer coordination |
+| [Account](account.md) | Standing, missing work, the box, comparison and graph |
+| [Presentation](presentation.md) | Command output and the design reading in Explorer |

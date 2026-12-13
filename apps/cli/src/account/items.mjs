@@ -4,7 +4,9 @@
 // decisions (decisions.md §rulings) that `rule:` names; and where each item is read (decisions.md §confirm).
 
 import { basisDigest, compare, sortedBy } from '../record/json.mjs';
+import { propertyRepairs } from '../door/repair.mjs';
 import { engineAllowed } from '../door/spent.mjs';
+import { traceSteps } from '../evidence/render.mjs';
 import { covers } from '../record/models.mjs';
 import { designPath, modelsPath } from '../record/tree.mjs';
 import { claimsOf, restsOnPremises } from './standing.mjs';
@@ -125,9 +127,12 @@ export function waitingDecisions({ project, evidence }) {
       const claim = r.things.get(`${where.holder.key}/claims/${where.thing.key}`);
       if (claim) for (const p of restsOnPremises(r, claim)) tie(`premise\0${p}`, s.name);
     }
-    const trace = s.value.trace;
-    const rows = [...(trace?.states ?? []).flatMap((st) => st.rows ?? []), ...(trace?.loop && typeof trace.loop === 'object' ? trace.loop.rows ?? [] : [])];
-    for (const row of rows) if (row.misbehaviour) tie(`row\0${row.misbehaviour.split('/').slice(0, 2).join('/')}`, s.name);
+    for (const { misbehaviours } of traceSteps(s.value.trace)) {
+      for (const misbehaviour of misbehaviours) {
+        const [part, key] = misbehaviour.split('/');
+        tie(`row\0${part}/${key}`, s.name);
+      }
+    }
   }
   const groups = new Map();
   for (const s of open) {
@@ -197,28 +202,22 @@ function repairsOf({ project, design, evidence }) {
     // Each item waits for the surprises whose freeze holds a file it may change (account.md §items Waiting): every open
     // surprise on the model for a repair of the model's files, by default.
     // `on` holds the decision and the model, as the item's name does (account.md §commands).
-    const perModel = (models, met, frozenOn = openOn) => {
-      for (const m of models) if (!met(m)) out.push({ item: `repair:${ruling.name}/${m}`, on: `${ruling.name}/${m}`, decision: ruling, model: m, frozen: frozenOn(m) });
+    const addModel = (model, frozen) => {
+      const on = `${ruling.name}/${model}`;
+      out.push({ item: `repair:${on}`, on, decision: ruling, model, frozen });
     };
-    // Met when "a receipt line under `models/<model>/`, or for a lifecycle model on one of its part's lifecycle pages,
-    // names the ruling in its `answers`, or the line door.md §repair-answer records the repair's removals on does, a line that a
-    // Repair answer for it wrote, with its mechanism in `mechanisms`" (decisions.md §expects).
-    const byRepair = (m) => repairedModel(project, ruling.name, m).length > 0;
-    if (verdict === 'model wrong') perModel(modelsRan, byRepair);
-    else if (findsOnModel(ruling)) perModel([target], byRepair);
-    else if (verdict === 'property wrong') {
-      const entries = (ruling.surprises?.entries ?? []).filter((e) => surprises.includes(e.surprise) && /\/claims\//.test(e.entry));
-      const claimRows = rows.filter((s) => /\/claims\//.test(s.question));
-      const claimsRead = claimRows.map((s) => {
-        const m = /^[^/]+\/(parts|spans)\/([^/]+)\/claims\/([^/]+)\//.exec(s.question);
-        const entry = m ? `${m[2]}/claims/${m[3]}` : null;
-        const pin = entries.find((e) => e.surprise === s.surprise && e.entry === entry)?.pin ?? null;
-        return { entry, pin, folder: m ? `/${m[1]}/${m[2]}/claims/${m[3]}/` : null };
-      }).filter((c) => c.entry);
-      const stillReads = claimsRead.filter((c) => r.pins.entries.get(c.entry)?.pin === c.pin);
-      // A property-wrong repair changes the ruled claims' pages or their encodings on the model, which only a surprise on
-      // one of those claims' questions there freezes (models.md §freeze: the claim's slots on that model).
-      if (stillReads.length) perModel(modelsRan, (m) => repairedUnder(project, ruling.name, (p) => stillReads.some((c) => p.startsWith(`models/${m}${c.folder}encoding.`))), (m) => holding(m, (p) => stillReads.some((c) => p.startsWith(`models/${m}${c.folder}`))));
+    if (verdict === 'model wrong' || findsOnModel(ruling)) {
+      // These verdicts require a Repair receipt naming the mechanism (decisions.md §expects).
+      for (const model of verdict === 'model wrong' ? modelsRan : [target]) {
+        if (!repairedModel(project, ruling.name, model).length) addModel(model, openOn(model));
+      }
+    } else if (verdict === 'property wrong') {
+      // A redirect can resolve one model's entire part of a grouped ruling.
+      const pending = propertyRepairs(project, ruling, rows);
+      for (const model of sortedBy([...pending.keys()])) {
+        const claims = pending.get(model);
+        addModel(model, holding(model, (path) => claims.some((c) => path.startsWith(c.folder))));
+      }
     } else if (verdict === 'abstraction too coarse') {
       const named = sortedBy([...new Set(rows.flatMap((s) => s.parts.split(', ')))]);
       const stands = named.some((p) => r.parts.get(p)?.readme?.exists || r.spans.get(p)?.readme?.exists);
@@ -375,9 +374,7 @@ export function itemsOf(a) {
   for (const s of evidence.spans) {
     const carry = standing.carries.get(`span:${s.span}`);
     const carried = carry ? carry.counted : s.carried;
-    if (carried) continue;
-    const why = s.examined.length ? null : s.why ?? 'unexamined';
-    if (why) add(`span:${s.span}`, { on: s.span, why });
+    if (!carried && s.why) add(`span:${s.span}`, { on: s.span, why: s.why });
   }
 
   return finish(a, items, { waiting, repairs, blocked });

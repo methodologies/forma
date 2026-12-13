@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerFolder, fixtures, forma, hasToolchain, project, read, repo, sha256,
+  answerFolder, forma, hasToolchain, project, read, readFixture, repo, sha256,
   snapshot, tempFolder, tree, writeFiles,
 } from './helpers/forma.mjs';
 
@@ -64,7 +64,7 @@ async function receiptLines(dir, folder) {
   const text = await read(dir, `${folder}/receipt`);
   return text === null ? [] : text.trimEnd().split('\n').map((line) => JSON.parse(line));
 }
-async function loadCase(name) { return snapshot(`${fixtures}/models/${name}`); }
+const loadCase = (name) => readFixture(`models/${name}`);
 
 // design.md §passages, §pins: canonical strings from base/;
 // reference expansion, lifecycle cells/journey steps, sorting and final-LF
@@ -103,9 +103,14 @@ async function decide(dir, kind, on, options = []) {
   return result;
 }
 
+async function beforeIntake(files = {}) {
+  const dir = await project();
+  await seedFiles(dir, { ...await loadCase('base'), ...files });
+  return dir;
+}
+
 async function baseProject({ files = {}, confirmLifecycle = true, confirmJourney = true } = {}) {
-  const dir = await project('models/base', files);
-  await seedFiles(dir, await snapshot(dir));
+  const dir = await beforeIntake(files);
   await decide(dir, 'intake', undefined, ['--situation', 'design new', '--words', 'Only the small processor is in scope.',
     '--answers', '1000', '--runs', '1000', '--tlc-seconds', '10', '--tlc-megabytes', '256',
     '--alloy-seconds', '10', '--alloy-megabytes', '256', '--lifecycle-seconds', '10']);
@@ -496,9 +501,8 @@ describe('models.md with the contracts it reads', () => {
     // decisions.md §kinds, §forma-decide: required words containing
     // only whitespace are refused, recording no decision; project.md §commands.
     test(`models.md §lifecycle-model / decisions.md §forma-decide: ${kind} refuses whitespace-only required words`, async () => {
-      const dir = kind === 'intake' ? await project('models/base') : await baseProject();
+      const dir = kind === 'intake' ? await beforeIntake() : await baseProject();
       if (kind === 'intake') {
-        await seedFiles(dir, await snapshot(dir));
         // decisions.md §forma-show: intake can be shown before it exists.
         // Establish CLI availability before asserting a refusal's JSON shape.
         ok(forma(dir, ['show', 'intake', '--json']));

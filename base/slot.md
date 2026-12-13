@@ -1,268 +1,462 @@
 # Filling a slot
 
-A slot says what one restatement entry says, in the model's terms. Forma fixes
-every expected outcome before anything runs, and the engines contract
-§slot-forms gives each slot's form. Your work is to say exactly what the entry
-says, so that an outcome means what it appears to mean.
+A library permits at most two renewals per loan. Suppose the encoding
+mistakenly allows three. The model stops at two, the search finds no
+violation and a witness reaches the second renewal. Remove the limit
+altogether in a fault and the property fails at the fourth renewal.
+All three outcomes match what Forma expects.
+
+Change the fault so that the third renewal becomes possible and the
+fourth stays out of reach. The intended property catches the fault.
+The weaker one misses it. Inspecting which renewal broke the property
+reveals an error that the outcome `caught` alone conceals.
 
 ## What each slot is evidence of
 
-Each kind of slot rules out one empty pass of [principles.md](principles.md),
-"A pass is earned". A slot that matches without ruling its case out is worse
-than an empty one: it reads as evidence and is none.
+A slot supplies one part of the design argument on one model. Forma fixes
+the expected outcomes below before the design run. The engines contract
+§slot-forms gives the exact contents. The [principles](principles.md)
+explain why even a matching outcome can leave the claim untested.
 
-| Slot | Expected outcome | Rules out | Only when |
-| --- | --- | --- | --- |
-| Encoding | no violation within the bounds | a pass about something other than the claim | it forbids what the sentence forbids and admits what it allows |
-| Witness | `Target`, or the combination or transition, reached | the situation never arose, or the bounds kept it out | `Target` is the situation itself, at its corner, and false before it |
-| Fault | `caught`: this claim's encoding violated; on TLC, the type invariant not violated up to that state | nothing could have broken the claim | it removes the one mechanism the claim rests on, and nothing else |
-| Misbehaviour witness | `Target` reached | the claim was never tried against the world's failure | `Target` holds only once that misbehaviour has happened |
-| Schedule | should happen: every step taken from the start, and `End` holding after the last; must not: the steps before the refused one taken, then it not enabled | the model does not do what the journeys do | each binding, entity, start and `End` is what the journey means, so only the design can refuse |
+| Slot | Expected outcome | What to establish when writing it |
+| --- | --- | --- |
+| Encoding | `no violation` within the bounds for a property | The property excludes every behaviour the claim forbids and admits what it allows. |
+| Witness | `reached` | The claim's trigger or limiting case occurs. The target distinguishes it from the states leading up to it. |
+| Fault | `caught` | Removing one mechanism exposes a violation of this claim's property. On TLC the type invariant holds through the violating state. |
+| Misbehaviour witness | `reached` | The particular world failure has occurred. An ordinary history cannot reach the same target. |
+| Schedule | `reached` for the path and any start, `not enabled` for a required refusal | With the intended inputs, the steps lead to the expected end or the model refuses the designated step after taking all those before it. |
 
-Forma checks each slot's form. It cannot see whether a `Target` is the
-situation, a fault removes the mechanism, or a binding is the one the journey
-means. That part is yours. A slot owed again keeps its old text only if it is
-still exact for the changed entry. While a surprise on one of a claim's
-questions is open, every slot of that claim on that model is frozen until
-the developer rules, a new one included, and so are the model's own files:
-an answer holding one is refused whatever its bytes, and their items wait
-(the models contract §freeze). Slots of other claims and of journeys may be
-written meanwhile.
+Each claim needs an encoding on every model covering its parts. When the
+encoding is a property, the claim needs at least one witness and one fault
+there. For establishment, current evidence must show that the model reaches
+**every** declared witness and that the property catches **at least one**
+fault, on the same model bytes and bounds as the base result. An open
+surprise anywhere on the model still blocks establishment there (account
+contract §standing).
+
+Forma checks the form of your answer and composes the question. Compare
+the slot with the entry to judge whether the target, mechanism or bindings
+mean what the developer intended. A result from a separate examination
+fills no slot.
 
 ## Which way each question errs
 
-This table gives the slot's own mistakes for each question of the table in
-[principles.md](principles.md), "Loud before silent". Aim to be exact. Where
-you cannot, take the loud side and say in your report that you did.
+First look for mistakes that would let the expected outcome through.
+A mistake in the other direction can produce a surprise even if the
+design is sound. When an approximation is unavoidable, favour the error
+a reader can see and describe it in your report.
 
-| Question | Wrongly matches (silent) when the slot | Wrongly surprises (loud) when the slot | The loud side |
-| --- | --- | --- | --- |
-| base: no violation | asks less than its sentence: a looser limit, a narrower quantifier, an antecedent that never holds, the wrong variable, fairness the premise does not name; names the faulted operator | asks more than its sentence: two copies agreeing in every state where the claim is about a decision, a limit off by one inward, fairness short of what the premise names | the stricter reading |
-| witness: reached | is weaker than the situation: true in the first state where the situation is not, an implication, a disjunction, a state that needs neither the antecedent nor the guarded action | asks more than the situation, a value the bounds never hold, or the claim's violation itself | the whole situation, as a conjunction |
-| misbehaviour: reached | holds without it: in the first state, while a message is in transit, after two ordinary sends; reads only a mark its own operator writes | asks for a consequence it need not have, or at a place the bounds never reach | the trace only that misbehaviour leaves |
-| fault: caught | removes more than the mechanism; breaks the claim by an unrelated route; is caught by an encoding that names the faulted operator or asks more than its sentence | removes a mechanism the claim does not rest on; leaves another protection standing, a guard no action states or a second stated mechanism (say which, and remove no more); leaves the types; needs more than the bounds hold | the smallest removal, at the line |
-| path: reached | starts weaker than the journey's start; binds what the model can take, not what the journey says; leaves a step whose case no lifecycle places, examined as its operator alone; gives an `End` weaker than the expected end | binds an input the bounds do not admit, the wrong entity, or a start the model cannot reach; gives an `End` that asks more than the expected end | the journey's own inputs and end, exactly |
-| refusal: not enabled | binds the refused step so that its operator is disabled for another reason: another actor, another entity, an input outside the guard | binds an input the design admits | bindings under which only the mechanism refuses |
-| start: reached | is weaker than the journey's start | holds in no reachable state, or only where the Phases give other phases | the journey's start, exactly |
+| Question | A misleading match | A misleading surprise |
+| --- | --- | --- |
+| `base` | A loose limit, narrowed quantifier, impossible antecedent or wrong variable hides the failure. Extra fairness excludes a failing history. | The property requires too strict a limit or constant agreement between copies. Missing fairness admits a history the premise excludes. |
+| `witness` | A disjunction needs only the easy half. An implication holds before the trigger. | The target requires the violation itself or an input outside the bounds. |
+| `misbehaviour` | An in-flight message counts as lost, two ordinary sends count as a duplicate, or a flag records only that the operator ran. | The target also demands a consequence the design can prevent. |
+| `fault` | Removing two protections, changing an unrelated effect or testing the operator's name produces the violation. | Another protection holds, the types fail first or the bounds exclude the extra effect. |
+| `path` | An easier binding, an untested case or a weak `End` admits another story. | A different entity, an unavailable input or an extra condition in `End` rules out the intended path. |
+| `refusal` | The wrong actor, entity or argument disables the step before the intended protection matters. | Substituting a permitted input enables the step. |
+| `start` | A weaker predicate admits a state before the necessary data exists. | The predicate and the starting phases never hold together. |
 
-A fault shows an encoding's silent error only at the line: "at most three"
-for "at most twice" is violated when the limit goes, not when it moves by one.
+For a safety property, the stricter reading can expose a disagreement.
+For a reachability question, require the whole situation. For a fault,
+remove as little as possible. Keep a schedule faithful to the journey
+even when you can already see why the model will refuse it.
 
 ## Encoding
 
 ### Place the claim before you encode it
 
-Its genre decides whether the engine says it natively, by a workaround, or not.
+Identify the observation that would falsify the sentence. For the late
+fee, count charges to the member for the same fee across all attempts.
+Counting receipts at the desk would miss a charge whose reply was lost.
+Suppose the [model](model.md) counts the charges made for each fee in
+`charges[f]`. This TLC `encoding.tla` permits at most one per fee.
 
-| Genre | Example | TLC | Alloy | Lifecycle engine |
-| --- | --- | --- | --- | --- |
-| a state invariant | a loan is never renewed more than twice | `Invariant` | an assertion over `always` | a forbidden combination, when that form says the whole claim; otherwise `Cannot express` |
-| a property of a step | a renewal never moves the due date earlier | `Property`, an action property over variables and their primed values: `[][due' >= due]_vars` | `always` over the variables before and after the step | a transition, when the claim forbids one move |
-| a property over history: never twice; in order | a late fee is never charged twice for one loan | only over a variable the model already keeps: a count, a log, a phase. A slot adds none, and TLC refuses a temporal formula nested inside an action | past-time operators such as `once`, or `after always` inside `always` | sometimes one transition or combination; otherwise `Cannot express` |
-| a response: something follows | every overdue loan is eventually returned or charged | `Property` with its `Fairness` | `eventually`, the premise's fairness as the assertion's antecedent | `Cannot express`: a forbidden form is safety only |
-| structure | no loan has two borrowers | an invariant, when the model holds the structure as data | native | `Cannot express` |
-| a deadline the model counts | a reply within two ticks of the clock | an invariant over the model's clock, when it has a clock row; otherwise `Cannot express`, naming the clock it lacks | the same | `Cannot express`: phases hold no time |
-| real time, a probability, a percentile, a hyperproperty | a reply within two seconds of wall time | `Cannot express`, naming what the engine lacks | the same | the same |
+```tla
+Invariant == \A f \in Fees : charges[f] <= 1
+```
 
-Write the encoding over the model's variables, naming no action's operator.
-A fault changes what such a name means, and differently on each engine: on
-TLC the encoding keeps the real operator, which a faulted step need not
-satisfy; on Alloy it reads the faulted predicate ([tlc.md](tlc.md), section
-5; [alloy.md](alloy.md), section 1). Either way an encoding that names the
-action catches or misses a fault by how it names it, not by what the claim
-says. Where you must name one, as Alloy does for a repeat the model records
-nowhere, run the fault and say in your report whether the claim's sentence
-catches it.
+Choose the form that expresses the whole claim. On TLC a safety or
+structure encoding defines exactly `Invariant` or `Property`. A liveness
+encoding defines `Property` and `Fairness`. On Alloy, `encoding.als`
+contains one assertion, `assert Claim`. A slot adds no variable, constant
+or import.
 
-A history claim on a TLC model that keeps no record of the event is `Cannot
-express`, naming the record the model would need. A repeat that changes no
-variable is a stuttering step to TLC, invisible to any property; Alloy counts
-it. Either way a repeat needs an effect the model records.
+| Observation | TLC | Alloy | Lifecycle engine |
+| --- | --- | --- | --- |
+| A state, such as a loan renewed three times | `Invariant` | `always` for changing state | A forbidden combination if the phases express the whole rule |
+| A step, such as a due date moving backwards | A temporal `Property` over both states, such as `[][due' >= due]_vars` for a date that must never decrease | `always` over current and primed values | One forbidden transition if a single move captures it |
+| History, such as a repeat charge or a grant after revocation | A count, log or phase the model keeps, or a temporal formula over observable events | Past operators such as `once`, or `after always` inside `always` | Only if the phases already reduce it to one combination or move |
+| A response, such as every overdue loan eventually being returned or charged | `Property` under `Fairness` | `eventually` under the premise's fairness | `Cannot express` |
+| A structure, such as one borrower per loan | An invariant over the represented relations | An assertion over the relations, with no temporal operator needed for fixed relations | Only a structure expressible by a forbidden form |
+| A reply within two modelled clock ticks | An invariant over the clock and outstanding request | A condition over the modelled clock | `Cannot express` |
 
-`Cannot express` is never for a run out of time or memory, and never reshapes
-the claim: a new sentence goes to the developer through the restatement.
+For a decision, check the values at the step that makes it. A rule about
+the record the desk uses to approve a loan can allow two copies to differ
+between decisions. Requiring them to agree at every instant could make a
+fault appear useful by catching a delay the brief permits.
+
+Prefer to describe the effect through the model's state. If an encoding
+names the action being faulted, [TLC](tlc.md) still uses the original
+operator in the encoding. A faulted step can fall outside that operator
+and escape an implication about it. [Alloy](alloy.md) uses the replaced
+predicate wherever it is called. The property can change meaning with
+the fault even though its text is identical. Where naming the action is
+unavoidable, test the fault and explain why the sentence itself detects
+the failure.
+
+A repeat that changes no variable looks like stuttering to TLC. A slot
+cannot add the missing history, and TLC refuses a temporal formula
+nested inside an action. Alloy can distinguish successive positions in
+a trace, but the model must still distinguish a real repeat from an
+idle step. If the claim depends on a distinction the model cannot show,
+name the missing observation.
+
+Use `encoding.md` with the single field `Cannot express` and the reason
+when a faithful encoding is impossible. Examples include a deadline on
+a model with no clock, continuous wall time, a probability, a percentile
+or a hyperproperty that compares separate behaviours. A reason supplies
+no base, witness or fault question on that model. If every covering model
+gives a reason, the claim needs another engine or the developer's acceptance
+of the risk. Running out of time or memory does not show that the engine
+cannot express the claim. Leave any revision of the claim to the developer.
 
 ### Exact in both directions
 
-Asking more than the claim is the commonest slip. Asking less is worse,
-because nothing shows it. Name one behaviour the sentence forbids and one it
-allows, both as close to the line as you can: "renewed a third time" and
-"renewed exactly twice". Behaviours far apart separate nothing: "never" and
-"ten times" tell `<= 2` from `<= 3` no better than from `<= 9`.
+Test the last permitted renewal and the first forbidden one. Limits of
+two, three and nine all permit zero renewals and forbid ten.
 
-- **It admits the allowed one.** For a state invariant, add the allowed
-  behaviour's last state as a target, its negation as a second invariant after
-  the encoding: the target must be reached first. For a temporal property a
-  target stops the search too soon. Check instead that the property holds on
-  a copy of the model that allows only the allowed behaviour.
-- **It rejects the forbidden one.** Your fault at the line is the copy in
-  which the forbidden behaviour happens. The encoding must be violated there.
-- **Report both** behaviours, and what each run showed.
-
-For a claim about a decision, check the step that decides, not that two
-copies agree in every state: they may disagree for a while by design.
+1. **Two renewals must be allowed.** In a private TLC trial of a state
+   invariant, check the encoding first, then the negation of the target
+   as a second invariant. Look for the second invariant to fail while the
+   encoding still holds. For a temporal property, stopping at a target
+   cuts the history short. Instead check the property on a copy restricted
+   to the permitted behaviour, including its continuation.
+2. **Three must break the claim.** In the action that admits a renewal,
+   replace the guard `renewals[l] < 2` with `renewals[l] <= 2`, keeping
+   the increment and all other tests. Inspect the actual violation.
+   If it takes four renewals to break the encoding, this fault will
+   expose the mistake by going uncaught.
+3. Report both behaviours and what each trial showed. If two renewals
+   were impossible for an unrelated reason, say what excluded them.
 
 ### Liveness and its fairness
 
-A liveness claim rests on a premise of class fairness. Behaviours may stutter,
-so without fairness it fails by everyone stopping: the fairness decides.
+Use only the actors and actions the claim's `fairness` premises name.
+Check when each action is enabled and whose work it must eventually
+serve. The design run may precede the developer's carry. Establishing
+the claim requires that carry.
 
-- Put fairness only on the actor and action a premise names. Any other makes
-  the claim hold for a reason the developer never agreed to.
-- Choose the form by the premise. `\A l \in Loans : WF_vars(Return(l))`,
-  fairness of each binding, says each borrower returns. `WF_vars(\E l \in
-  Loans : Return(l))`, fairness of the row, says some loan is returned, and is
-  met while another waits forever. Neither implies the other.
-- Bind each parameter once, over its own row's domain as the row writes it.
-  Fairness on an instance the model never takes would pass the claim for want
-  of a fair behaviour, and Forma refuses it ([tlc.md](tlc.md)).
-- Use strong fairness only when the premise says the party acts even when
-  able to only now and then. Otherwise let the surprise show the gap.
-- `Fairness` names only operators of the Actions table. When a premise's
-  party acts through a misbehaviour's operator, say so in your report.
-- On Alloy the premise's fairness is the assertion's antecedent, and only it.
+Consider a return desk that can keep processing loans. Its Actions row
+uses the operator `Return` with parameter `l \in Loans`. These two weak
+fairness terms impose different obligations.
+
+- `\A l \in Loans : WF_vars(Return(l))` applies to each loan separately.
+  If a particular return stays enabled, that return must occur.
+- `WF_vars(\E l \in Loans : Return(l))` applies to the row. While some
+  return is always possible, the row must act. A stream of returns on
+  other loans can satisfy it while one eligible loan waits for ever.
+
+Neither weak fairness term implies the other in general. If eligibility
+alternates between two loans for ever, the row can stay enabled while
+each individual return keeps losing its opportunity. Fairness per loan
+then permits a history with no returns at all. Use `SF_vars` only when
+the premise requires an action enabled infinitely often, even
+intermittently, to occur. Fairness sets no deadline.
+
+In `Fairness` conjoin terms over Actions operators only. Apply each
+operator to its parameters by name in row order. Bind each parameter
+once over its domain as written in the row, under one outer `\A` or
+one `\E` at the head of the action inside the fairness term. A varying
+domain requires the inner `\E`. Constant-level conditions may restrict
+the parameters. A row without parameters needs no quantifier. A wider
+domain could leave a permanently enabled instance that the model never
+takes, excluding the very behaviours you need. Forma refuses that form.
+Report any required fairness that would have to name a Misbehaviours
+operator (engines contract §slot-forms).
+
+On Alloy put the stated fairness in the assertion's antecedent. A fact
+would restrict every question. In a private trial seek an instance
+satisfying the antecedent and reaching the trigger together. A witness
+for the trigger alone can succeed even if no fair history contains it.
 
 ## Witness
 
-A witness is the claim's situation, never its violation, which is reached only
-if the claim is false. For an implication it is the antecedent; for a guarded
-action, the guard held and the action taken; for a response, the trigger; for
-a limit or a repeat, the corner: the limit met exactly, the second arrival.
+A witness puts the claim to the test without requiring it to fail.
+For an implication reach the antecedent. For a guarded action show that
+the guard held and the action occurred. For a response reach its trigger.
+For a limit reach the limit exactly. For a repeat, reach the second
+arrival even if the design prevents a second effect.
 
-Write `Target` as a conjunction: an implication is reached in the first state,
-where its antecedent is false, and says nothing. A witness reached in the
-first state is right only when the situation holds there; when the situation
-is that something happened, require the state it leaves. Ask for values and
-dates the bounds hold. Every witness must be reached for the claim to be
-established, so give each situation the sentence names its own, and no other.
-Only the first is listed as missing: answer each further one for the item
-`slot:<the claim's folder on the model>/witness`, under a key not yet used
-(the models contract §owed). `give` hands out that item whether or not it is
-missing (the door contract §forma-give), so ask for its packet as for any other.
-Say in its Meaning what the developer would see.
+Suppose the library retries after a lost reply. In one history the first
+request is lost and the desk retries. In another the first attempt
+charges the member, the reply is lost and nobody retries. Separate
+witnesses for a retry and a lost reply could both succeed on a model
+that never retries a fee already charged.
+
+Even requiring both events in one state can miss the point. The desk
+could have retried before the first charge while the original request
+was delayed. Require the events in order for **the same fee**. Suppose
+the model records the original attempt's charge and the loss of its reply,
+then the sending and arrival of that fee's first retry. It stores the
+position of each event in the history, starting at one and using zero for
+events that have yet to happen. A `witness-<key>.md` can then ask for
+the whole sequence.
+
+| Field | Value |
+| --- | --- |
+| Meaning | The provider charged a fee and its reply was lost. The library then tried again and the provider received that retry for the same fee. |
+
+```tla
+Target ==
+  \E f \in Fees :
+    /\ 0 < firstChargeAt[f]
+    /\ firstChargeAt[f] < firstReplyLostAt[f]
+    /\ firstReplyLostAt[f] < retrySentAt[f]
+    /\ retrySentAt[f] < retryDeliveredAt[f]
+```
+
+Read the trace. Check that the provider actually charged on the first
+attempt, that its reply left transit without reaching the desk and that
+the two retry positions refer to the same attempt. Matching the first
+retry's send to a later retry's arrival would give a false witness.
+The desk need not know the reply was lost. These observations belong to
+the model. If it records only the final balance, report which history is
+missing. A slot cannot add the record it needs.
+
+Use a conjunction for the facts that must coincide. An implication can
+hold in the first state merely because nothing has happened. An initial
+state is a good witness only when it already contains the intended
+situation. Check that the bounds contain the values and dates required.
+On Alloy the fenced block defines `pred Target`.
+
+Give independent situations their own witnesses. Forma lists the first
+missing witness and fault for a current property. To add another, request
+`slot:<the claim's folder on the model>/witness` or the corresponding
+`/fault` item with `forma give` and answer under an unused key. For
+example, `slot:library/parts/loans/claims/renewal-limit/witness` names
+the item without `models/`. These items remain available when absent from
+`forma missing`, subject to the freeze (models contract §owed, door
+contract §forma-give).
 
 ## Fault
 
-A fault takes away one mechanism and shows that the claim notices. It changes
-one action of the model, never the property. On TLC only that action's row
-applies `Fault`, and everything else that names the operator, `Fairness`
-included, keeps the real one, so a liveness claim's fault in its fair action
-needs care ([tlc.md](tlc.md), section 5). On Alloy the predicate is replaced
-wherever the model's files call it.
+Remove one protection and explain why the resulting violation depends on
+that removal. On TLC or Alloy change one action from the `Actions` table.
+Leave the property, the types and the world's failures unchanged.
 
-- On Alloy a fact that writes out the action's body escapes the fault
-  ([alloy.md](alloy.md)).
-- Remove exactly the mechanism the claim rests on, and nothing it needs.
-- The claim must catch it, not a neighbour, and on TLC with no state up to the
-  violation outside the types. Read the trace: the step the mechanism held
-  back lets the violation happen, perhaps well before the violating step. For
-  liveness read the whole loop.
-- A claim true by how the model is built, as when the type invariant
-  `renewals \in [Loans -> 0..MaxRenew]` says it, cannot be faulted. Say so:
-  the model needs to change.
-- If no sentence, guard or repair states the mechanism you remove, the model
-  has a guard nobody asked for ([model.md](model.md)). Say so.
+In `fault-<key>.md` give `Action` as the table writes it and `Mechanism`
+in the developer's terms. Then supply a fenced `tla` block defining
+`Fault` or an `alloy` block defining `pred Fault` with the action's
+parameters. The [lifecycle form](#slots-of-a-lifecycle-model) uses an
+overlay.
 
-Write one `Fault` with its operator's parameters, in one of six ways.
-[mechanisms.md](mechanisms.md) gives the fault that removes each mechanism.
+Suppose the provider stores the result against the fee and tests for an
+existing result before charging. Remove just that test. Keep the request,
+the retry, the first charge and the stored record. Follow the actions
+from the first step the test would have prevented to the charge that
+breaks the property. They may be several steps apart. For liveness,
+follow the whole loop and identify the obligation left outstanding.
 
-| Kind | What it removes | How `Fault` is written |
-| --- | --- | --- |
-| drop a guard conjunct | a check | the body with one conjunct of its enabling condition removed. The smallest removal moves the line by one, `<=` for `<` |
-| duplicate an event | the consumption or de-duplication of an input | the action leaves its input in place, so it can be applied again: a second step when the order of the arrivals matters; twice in one step only when the stated design can do that. Say in the Mechanism which |
-| skip a step | one effect the mechanism needs: the key recorded, the log written | the action leaves that effect out and keeps its variable unchanged |
-| reorder | an ordering between two steps | drop the condition that makes the action follow the other; one step cannot be reordered within itself |
-| widen a set | a membership | inside the body, since the parameters keep the Actions table's domains: a test against a larger set, or an update that adds more |
-| remove a frame condition | what keeps a variable still | on TLC, `x' \in S` for a finite set `S` of `x`'s type: deleting `UNCHANGED x` leaves `x` unassigned and the run unanswered, and an infinite set such as `Nat` cannot be enumerated. When the model gives no such set, say so rather than shrink the effect. On Alloy, delete the frame constraint |
+The witness and fault run separately. The witness can reach a retry
+after a lost reply while the fault exposes two charges from concurrent
+requests before either reply is due. That violation can show the test
+protects against overlap. It leaves its role after a lost reply open.
+In a private copy with the test removed, follow the lost reply with the
+same retry. Check whether that retry can cause a second charge.
+
+Read the violation before crediting the mechanism. If the ordinary model
+already admits two charges, finding them again after the change tells
+you little about the test. If the fault also deletes the old record,
+you cannot tell which change allowed the charge. If the action, guard,
+pick and repairs supply no such test, report the extra protection in the
+model.
+
+Use the [mechanism](mechanisms.md) to choose the smallest change.
+
+| Kind | How to change the action |
+| --- | --- |
+| Drop a guard conjunct | Remove the relevant test. For a limit, move the boundary by one, as with `<=` for `<`. |
+| Duplicate an event | Leave the input available for a second application. Use a second step when the order of arrivals matters. Apply twice in one step only if the design can do so. Say which in `Mechanism`. |
+| Skip a step | Omit one necessary effect, such as saving the key. Keep its variable unchanged. |
+| Reorder | Remove the condition that puts one action after another. A fault cannot reorder the inside of a single step. |
+| Widen a set | Test membership of a larger set or add more in the update. Keep the row's parameter domains. |
+| Remove a frame condition | On TLC replace `UNCHANGED x` with `x' \in S` for a finite set covering the intended range of `x` within its type. Leaving `x'` unassigned or enumerating `Nat` makes the run unanswered. Report a missing finite domain. On Alloy remove the frame constraint. |
+
+The two engines replace actions differently.
+
+- **TLC** applies `Fault` in the selected row alone. Other definitions,
+  including a misbehaviour that calls the operator, still use the original
+  action. So does `Fairness`. If the fault skips an effect in a fair
+  action, its steps may no longer satisfy the original action. A loop
+  that keeps the original action enabled without taking it can disappear
+  as unfair. Prefer a fault in another relevant action or a change that
+  preserves the original steps and admits more. Check that a fair
+  behaviour remains.
+- **Alloy** replaces the predicate in a copy of its defining file.
+  Every call uses the replacement, including calls in other predicates.
+  A fact that repeats the body instead of calling it escapes the change.
+  Check which route produced the violation and that the names used in
+  `Fault` are visible in the defining file.
+
+If the property misses a fault, locate the first obstacle to the
+violation before trying another.
+
+- If TLC's type invariant says `renewals \in [Loans -> 0..MaxRenew]`,
+  with `MaxRenew` set to two, a third renewal breaks the type first.
+  The result is `violation` and the fault does not count as `caught`.
+  The model needs a domain containing the forbidden value.
+- If a lock protects the loan only because the model combines the read
+  and write, no fault can split the action. A model with a distinct
+  observation and a test of the lock can make that protection removable
+  where the restatement permits it.
+- A second guard may be an accidental restriction, or two independent
+  safeguards may each suffice. Check each against the design. Keep the
+  other safeguard intact. If no single removal exposes a violation,
+  report why the claim lacks a qualifying fault on this model. Removing
+  both could produce `caught` while showing nothing about either alone.
 
 ## Misbehaviour witness
 
-A misbehaviour's `Target` holds once the misbehaviour has happened, and at no
-state the ordinary course reaches without it. Test it: on TLC compose the
-next-state relation without that row, on Alloy take the behaviour out of the
-facts in a copy. `Target` must then not be reached, and with it, must be.
+A misbehaviour's `Target` holds once the misbehaviour has happened.
+Make sure the same target cannot be reached without that particular
+failure at that seam. A flag the operator sets on entry shows only that
+the operator ran. Look for the change it made to the exchange.
 
-| Item | `Target` holds once |
+Each unstruck menu item on a world row with a seam needs a witness on
+each covering TLC or Alloy model. The file is native text alone, exactly
+`Target` in `<item>.tla` or `pred Target` in `<item>.als`. The claim
+witness's `Meaning` and fence do not belong here.
+
+| Item | Distinguishing observation |
 | --- | --- |
-| drop | a message was sent, is no longer in transit, and was never received |
-| duplicate | the same request, identified apart from its send attempts, arrived again; whether it was applied again is recorded separately |
-| delay | the message or operation is still pending past the point the seam's ordering or deadline names, by state the model records |
-| reorder | two messages were received in the other order than they were sent |
-| fail-forever | the party has failed and holds no way back to success |
-| fail-then-succeed | a request failed, and the same request later succeeded |
-| crash | the party stopped and lost what it held but had not stored; a restart is a separate step, an action of the restatement, and required only by a premise |
-| go-silent | the model records that the party stopped partway through its step without finishing or replying |
+| `drop` | A particular send has left transit without ever reaching its recipient. Exclude ordinary consumption, cancellation or expiry that would look the same. |
+| `duplicate` | The same request or event has arrived again. Record its identity separately from the send attempts so you can exclude two ordinary sends. Count applications separately. |
+| `delay` | Work remains pending beyond the ordering point or deadline that matters at the seam. Show what passed it. |
+| `reorder` | Two identified sends arrived in the opposite order. |
+| `fail-forever` | Failure has occurred and the party is in a state from which success is impossible. A finite string of errors alone cannot show this. |
+| `fail-then-succeed` | The caller observed failure and a later attempt at the same request succeeded. |
+| `crash` | The party stopped, lost what it held only in memory and retained its durable state. A restart is a separate action and requires a premise if the claim relies on it happening. |
+| `go-silent` | The party stopped partway through its work and can neither finish it nor reply. Identify what it did before stopping. Distinguish silence from a reply still on its way. |
 
-When the model keeps no state that tells the result from the ordinary course,
-write the stricter `Target` and say what the model would need to keep. What
-the parties do is in [world.md](world.md).
+Test a copy with the failure removed. On TLC omit its row from the
+next-state relation. On Alloy remove the behaviour from the facts.
+Keep the other actions, failures and bounds the same. The target should
+be reachable with the failure and unreachable without it. If both trials
+reach it, read the second history for a competing explanation. If neither
+does, inspect the bounds, the operator and the target. When the state
+cannot distinguish the two histories, keep the strongest defensible
+target and report the missing record. [The world](world.md) describes
+the differences between seams.
 
 ## Schedule
 
-Bind each step of the journey, in order, from its start, to inputs the bounds
-admit. When the model cannot take a step, do not bend the schedule: submit
-what the journey asks and say which step the model lacks. A journey code adds,
-a pick's, an offered one or a kept one, has no page: `item.json` holds it in a
-journey page's form (the door contract §gives).
+A schedule binds a confirmed journey to a TLC or Alloy model covering all
+its parts. A journey generated from a pick, offered by the lifecycle tool
+or kept by a ruling has no page. Read `journey` in `item.json` for its
+terms (door contract §gives).
 
-- **Entities.** Give a constant-level value for every entity the journey
-  names and every entity a step with a case moves. The case is asked of that
-  entity, so a wrong one leaves a path not reached and lets a refusal match.
-- **Start.** The start predicate is the journey's start, its phases and the
-  data its first step needs, and no weaker. It must hold in a reachable state.
-- **Bindings.** Mind the schedule form's rule for a `|` inside an expression.
-  Each names the actor, entity and input the journey means, right in the
-  state the step before left: the path takes no step between, so a journey
-  that needs another party to act between two steps lacks one. Say so.
-- **A refused step.** Bind it as the journey means it: the same entity, the
-  actor it names, inputs inside every guard but the mechanism. On a copy with
-  the mechanism removed the step must then be enabled.
-- **End.** A journey that should happen has an expected end, and its schedule
-  gives it as `End`, a state predicate asked of the state after the last step,
-  with a `Meaning` saying how it reads `Expected end` (the engines contract
-  §slot-forms). Make it the expected end and no weaker: an `End` that holds
-  wherever the steps can be taken lets a path pass that ended elsewhere. A
-  must-not journey has none.
+Suppose a journey requires refusal of a third renewal. Binding the final
+step to a different member could produce `not enabled` because the member
+has no loan. The refusal would match even if the renewal limit were
+missing. Retain the borrower, loan and every other eligibility condition.
+On a private copy with just the limit removed, check that the same
+attempt can now succeed.
+
+Write `schedule.md` against the journey as given (engines contract
+§slot-forms and §composition).
+
+1. **Entities.** Give one constant-level value for each named entity and
+   for each entity a step with a case moves. On Alloy the expression must
+   identify one atom in the first state, even when the entity will enter
+   later. An expression that returns several atoms cannot identify it.
+2. **Start.** Give a `Start` table exactly when the journey has a start
+   table. Require the data the journey assumes. Forma looks for a
+   reachable state satisfying that predicate and the starting phases
+   together. Without a start table the path begins in the initial state.
+   For a lifecycle `entered by` an action, a listed entity must be present
+   in `Over` at the specified phase. An unlisted one starts absent, even
+   if another entity has a start row. This applies even to a refusal
+   at step one.
+3. **Steps.** Give a row for each step in order, with a binding for
+   every parameter of its action. Write
+   `<parameter> = <native expression>`, separating pairs by `; ` outside
+   brackets and strings, or `none` for no parameters. Escape a table
+   cell's `|` as `\|`, even inside a code span. Evaluate the intended
+   inputs in the state left by the preceding step. No free step can
+   intervene. Report a missing action or an input outside the bounds
+   instead of substituting an easier one.
+4. **Cases.** For each case, follow the scheduled entity from its
+   previous phase to the outcome in every lifecycle with the action as
+   a column. Where none has that column, the question tests the operator
+   alone. Its evidence lists the step in `cases`. Report the untested
+   distinction.
+5. **End.** For `should happen` give `Meaning` explaining how you read
+   `Expected end` and a fenced state predicate `End` on TLC or `pred End`
+   on Alloy. Test it immediately after the last step. A path that takes
+   every step may still leave the desk without the promised receipt.
+   A `must not` schedule has no end.
+
+Read the results together. A journey that should happen needs one history
+with all the steps and `End`. A `must not` journey needs a `path` that
+takes every step before the refusal. The `refusal` result `not enabled`
+says no behaviour taking that prefix enables the designated step with
+those bindings and case. It can hold even when no behaviour takes the
+prefix. With a start table, the separate `start` question must reach the
+start too. A journey result alone establishes no safety claim.
 
 ## Slots of a lifecycle model
 
-The lifecycle engine holds one entity of each lifecycle of one part and
-evaluates no guard. A part's lifecycle model exists once one of its lifecycles
-is confirmed, and no answer writes it: it is those lifecycles (the models
-contract §lifecycle-model). Only a claim of that part alone has an encoding
-slot there, and a witness and a fault only when that encoding is a forbidden
-form. Every slot there is written for each lifecycle of the part too, so a
-change to any lifecycle of the part owes every slot there again: return the
-same text where it is still exact.
+The lifecycle engine explores one entity per confirmed lifecycle of a
+single part, with all cases possible and no guard evaluated. A claim
+about that part alone needs an encoding. There are no schedules or
+misbehaviour witnesses. Each slot depends on every lifecycle of the
+part. A change to any of their pins makes all those slots due again
+while they exist on a usable model (models contract §slot-currency).
 
-- **Encoding.** What holds at once is a combination of phases, at most one per
-  lifecycle; a move is a transition. One transition row forbids one move to
-  one phase, less than a sentence that forbids an action leading to several.
-- **Witness.** Prefer one reached without a guarded transition, which may be
-  unreachable in the design and is not sent back. When there is none, say so.
-- **Fault.** The overlay gives the one cell that refuses or leads elsewhere
-  the outcome the mechanism prevents, and changes no other.
-- **`Cannot express`** when the claim turns on data a guard reads, on two
-  entities of one lifecycle, on another part, on something that must follow,
-  or on an order over several moves.
+- **Encoding.** For safety or structure use `encoding.md` with a forbidden
+  combination, `| Lifecycle | Phase |`, with at least one row and at most
+  one per lifecycle, or one row of `| Lifecycle | From | Action | To |`.
+  A single move cannot express a prohibition on moves to several different
+  destinations. Give `Cannot express` for liveness or a claim that needs
+  data, two entities of the same lifecycle or an order of moves the
+  phases do not record. A claim covering another part as well has no
+  slot here.
+- **Witness.** After `Meaning` give a combination or transition to reach.
+  Prefer a path without a guarded transition. A witness reached through
+  one shows only phase-level reachability. A data guard could prevent the
+  step, and Forma does not send back a reached witness for that reason.
+  State the limit if no other path suffices.
+- **Fault.** Give `-` for `Action` and name the mechanism. The overlay
+  `| Lifecycle | Phase | Action | Outcome |` replaces at least one cell,
+  each at most once. If one refusal prevents the move, change just that
+  cell to the outcome it prevents. Leaving the outcome empty lets the
+  engine try every phase and may break the claim by an unrelated route.
+
+Only a forbidden form calls for a witness and fault here. Claim questions
+wait for confirmation of the lifecycles their slots name and for the
+journey rules apart from `explored`. That rule depends on the base result
+itself (evidence contract §questions).
 
 ## Before you submit
 
-Parse and run each slot in your own folder, as [tlc.md](tlc.md) and
-[alloy.md](alloy.md) say Forma invokes each engine, so that no answer is spent
-on a parse error. Your runs give no standing. Report what they showed: a
-surprise you can foresee is worth saying.
+A Fill-a-slot answer contains one file at its project path. For a slot
+owed again, compare the previous text with the changed entries and return
+it unchanged only if it still fits. An open surprise freezes the model
+files. For a claim question the freeze also covers all that claim's slots
+on the model, including new ones. Even an identical held file causes
+refusal. Other claims' slots and schedules remain available unless held
+by another surprise (models contract §freeze).
 
-| Slot | Run |
-| --- | --- |
-| Encoding | the base question; the allowed behaviour nearest the line reached; for liveness, the same without your `Fairness`, to see that the premise decides |
-| Witness | the witness and its trace: the state reached is the situation |
-| Fault | this claim's encoding violated, the type invariant not, and the held-back step letting it happen |
-| Misbehaviour witness | the `Target` with the behaviour and without it |
-| Schedule | the path, with `End` holding after its last step; for a must-not, the refusal, also on a copy with the mechanism removed |
+When your assignment permits local trials, use your own folder and the
+composition described for [TLC](tlc.md) and [Alloy](alloy.md). Parse the
+slot with exactly the model's imports. Give concurrent Java processes
+separate `-Djava.io.tmpdir=<folder>` settings so TLC and SANY do not
+overwrite one another's unpacked modules.
 
-- Import in your wrapper exactly what the model imports. An extra module hides
-  an operator the slot uses that the model never brought in.
-- Give each Java process its own `-Djava.io.tmpdir=<folder>` when you run
-  several at once. TLC and SANY unpack their standard modules there, and two
-  processes sharing it fail in ways that look like parse errors.
+Check the base property, the nearest permitted behaviour and the fault
+that admits the nearest forbidden one. For liveness compare a trial
+without fairness and inspect which behaviours the premise excludes.
+Read the histories that reach each target and compare the trials with
+the failure or protection removed. Check the scheduled start, bindings,
+end or refusal. Report what the trials showed and any uncertainty that
+remains. Only the design run supplies evidence for standing.

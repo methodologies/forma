@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- Use Intent 0.3.0 to select Checks for a change and link them to formal
+  examinations.
+- Create standalone examinations, track revisions and optionally link
+  them to Intent Checks.
+- Check models with TLC, Alloy or Spock, simulate with Quint and prove
+  properties with Spock and Z3.
+- Follow a shared claim across models in Explorer. Compare its meanings,
+  assumptions and evidence.
+
 ## 0.1.0
 
 Initial release.

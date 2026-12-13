@@ -1,648 +1,891 @@
 # The door
 
-Spells out [SPEC.md](SPEC.md) for how work enters the record: what Forma gives
-an agent for an item (`forma give`); what an answer holds, which contract checks
-it, and how Forma takes it in (`forma answer`), the Repair answer's routing
-included; the receipt of each folder of accepted files; refusals, the allowance
-spent and the sessions seen on each machine, the session rule's answer side and
-the writer's lock; which file Forma checks how whenever it reads the project,
-and `change:<path>`; how two copies of a project meet through git; and the clock
-rule. What `forma give` and `forma answer` print is
-[presentation.md §outputs](presentation.md#outputs)'s. It owns every `receipt`,
-everything under `work/`, the `.gitignore` in `work/` and in `runs/`, and the
-`.gitattributes` in `design/` and in `models/`. `M<n>` is line n of
-[SPEC.md](SPEC.md). Paths are relative to the project folder
-([project.md §commands](project.md#commands)).
+An [agent](SPEC.md#agents) submits work on a [design argument](SPEC.md#the-record)
+through `forma answer`. Forma checks the submission against the current
+project. Acceptance records the files and their receipts. Refusal leaves
+the tracked record unchanged. A refused answer can still spend allowance
+and leave a local record of the session and reasons.
+
+This contract defines `forma give`, `forma answer` and the checks that
+produce `change:<path>`. It specifies each `receipt`, the local files
+in `work/`, the [Git files](door.md#copies) and coordination of writers.
+[Presentation](presentation.md#outputs) defines command output. Paths
+are relative to the [project folder](project.md#commands) unless specified
+otherwise. Byte order means UTF-8 byte order.
 
 <a id="door"></a>
 
 ## The door
 
-- Agents choose what to work on; Forma checks every answer and takes in what it
-  accepts with a receipt (M236). An agent reads what is missing from
-  `forma missing` ([account.md §items](account.md#items)), takes an item's
-  inputs with `forma give` ([§forma-give](door.md#forma-give)), does the work in
-  a folder of its own, and submits it with `forma answer`
-  ([§forma-answer](door.md#forma-answer)). That list is the work; there is no
-  other flow (M264–267).
-- An agent may write `design/brief/` directly. Otherwise it works outside the
-  project: it writes no other file of the project folder, nor Forma itself, and
-  reaches the record only through Forma's commands, from folders of its own (M48,
-  M240, M308–313).
-- Only the developer makes decisions, through `forma decide`
-  ([decisions.md §forma-decide](decisions.md#forma-decide)); no answer holds a decision
-  or any evidence (M238).
-- The checks of [§read-checks](door.md#read-checks) catch accidents. The
-  boundary keeps out forgery, since a well-formed file written inside the
-  project would read as Forma's (M240).
+A design argument starts with a brief. The agent chooses an [item of
+missing work](account.md#items) from `forma missing`, obtains its inputs
+with [`forma give`](door.md#forma-give) and prepares the answer in a
+separate folder. [`forma answer`](door.md#forma-answer) accepts only
+items an agent can supply, including the additional witnesses and faults
+described below. [Design runs](evidence.md#forma-run) answer the generated
+questions. Only the [developer](SPEC.md#the-developer) makes decisions,
+through [`forma decide`](decisions.md#forma-decide). No agent's answer
+may contain a decision or evidence.
+
+A [named examination](SPEC.md#examinations) can stand alone. Its author
+prepares a manifest and any native files, saves revisions and can run
+one or more operations with [`forma examine`](checks.md#tools). Its
+typed subjects, native answers and optional [Intent links](checks.md#intent)
+belong to the examination. They supply no design item, confer no design
+standing and open no design surprise. Run only trusted models. Saving
+an examination shares the [writer's lock](door.md#lock) with design
+writes.
+
+**Access to the project.** The developer may authorise an agent to
+write `design/brief/` directly. For all other design work the agent
+must work outside the project and use Forma commands for changes. The
+agent must have no direct write access to the rest of the project or
+to Forma itself. The environment must enforce this boundary. Checking
+folder paths does not restrict a process's filesystem permissions.
+The [checks on reading](door.md#read-checks)
+can detect accidental edits. A writer with direct access can forge a
+consistent file and its receipt, name or digest. Forma cannot authenticate
+that writer or verify the declared session.
 
 <a id="forma-give"></a>
 
 ## `forma give`
 
-`forma give <item> <folder> [--json]` writes into `<folder>` what Forma gives for
-`<item>` ([§gives](door.md#gives); M228–234).
+`forma give <item> <folder> [--json]` writes a [packet](door.md#gives)
+for one item. It records no request, reserves no work and [spends no
+allowance](door.md#spent).
 
-| Argument | Is |
+| Argument | Requirement |
 | --- | --- |
-| `<item>` | an item as `forma missing` names it ([account.md §items](account.md#items)), missing now and supplied by an agent's answer ([§answer-holds](door.md#answer-holds), [§change](door.md#change)) |
-| `<folder>` | the agent's own: with every symbolic link in its path resolved, neither the project folder nor inside it (M240); absent or an empty folder, so it holds exactly the packet. Forma creates it when absent |
+| `<item>` | Use the exact name from `forma missing`. The [item](account.md#items) must be missing now and list an agent as a supplier of an [answer](door.md#answer-holds). This includes a [`change:<path>`](door.md#change) for a file an answer can supply. The exception for additional slots follows below. |
+| `<folder>` | Resolve the path from the caller's working directory. After resolving symbolic links in the existing path, the destination must be outside the project, distinct from the project folder itself. It must be absent or an empty directory. Forma creates an absent directory. |
 
-- **Reads** the project, with the checks of [§read-checks](door.md#read-checks);
-  Forma's own contracts and base pages; `work/refused/`
-  ([§scratch](door.md#scratch)); and, for an Explain item, `runs/`
-  ([evidence.md §runs](evidence.md#runs)).
-- **Writes** the packet into `<folder>`, and in the project only the runs an
-  Explain item needs again ([§gives](door.md#gives)), as a writer does
-  ([§lock](door.md#lock)). Nothing is recorded of a give, and a give spends
-  nothing ([§spent](door.md#spent)).
-- **Prints** as [presentation.md §give-output](presentation.md#give-output) gives.
-- **Refuses**, printing each reason and writing nothing, with exit status 1, or
-  with `--json` printing `{"refused": [<reason>, ...]}`: an argument missing; an
-  item that is not missing, but for `slot:<the claim's folder>/witness` and
-  `/fault`, which [models.md §owed](models.md#owed) lets an agent answer at any
-  time; or an item not supplied by an agent's answer (M264–267); a folder that
-  is the project folder or inside it, that is not a folder, or that is not empty
-  (M240); a run the packet needs that the clock rule holds back
-  ([§clock](door.md#clock)); and what every command refuses
-  ([project.md §commands](project.md#commands)).
+**Further witnesses and faults.** Both `forma give` and `forma answer`
+also accept `slot:<the claim's folder>/witness` or `/fault` when the
+generic item is absent from the list. Omit the leading `models/` from
+the folder. The model must be usable and the claim's encoding on it
+must be a current property. The answer must use a key unused by an
+accepted slot of that kind for the claim on that model. The [slot
+rules](models.md#owed) and the freeze still apply.
+
+Forma checks for missing arguments, then checks the folder, then the
+item. A dangling symbolic link at the destination is an existing entry
+that fails the directory check. Forma [reads the design](door.md#read-checks)
+with the local allowance and [refusals](door.md#scratch) in `work/refused/`.
+It reads its own contracts and Base pages. For Explain it also inspects
+[`runs/`](evidence.md#runs). Only a required Explain replay takes the
+[lock](door.md#lock) and writes in the project. Forma writes the packet
+files in byte order of path and [reports the contents](presentation.md#give-output)
+with exit status 0. With `--json` it gives `item`, the absolute `folder`,
+`files` as a list of `{path, sha256}` and `differ`, an empty list when
+no differences were found. A replay problem can add `cannot`.
+
+Forma refuses without writing if an argument is missing or empty, the
+item or destination fails the rules above, the [clock](door.md#clock)
+blocks a required replay or a [general command check](project.md#commands)
+fails. It prints the reasons and exits 1. With `--json` the refusal is
+`{"refused": [<reason>, ...]}`. An unavailable replay after these checks
+has a different effect, described below.
 
 <a id="gives"></a>
 
 ## What Forma gives
 
-Spells out the column "Forma gives" (M228–234). What Forma writes into the
-folder for an item is its **packet**. Each input is written at its project path
-in the folder (`design/…`, `models/…`, `runs/…`), as it stands.
+A **packet** contains the selected project inputs, the applicable
+contracts, Base and `item.json`. Copy each available input once, with
+its current bytes at its project path (`design/…`, `models/…` or `runs/…`).
+A file can help an agent correct a change even when it counts for
+nothing in the record. A packet does not certify the files it contains.
 
-| Kind | Forma gives |
+### Project inputs
+
+| Kind | Project files |
 | --- | --- |
-| restate | every brief document and source with its provenance ([design.md §brief](design.md#brief)); every page under `design/` outside `design/brief/` (M230) |
-| model | `design/README.md`; every page in the folder of each part the model covers ([engines.md §model-md](engines.md#model-md)), or, for a model not yet written, of each part its item names; the page of every thing filed in a span whose parts ([design.md §filing](design.md#filing)) all lie among those; the model's `model.md` and engine files when it exists; for an item that names no model, as `cover:`, `span:` and `express:` do, every TLC and Alloy model's `model.md` and engine files, so the answer may extend one (M231) |
-| slot | the page of the thing the slot serves and the page of every entry it names; `actions.md`, `boundary.md` and every lifecycle page of each of its parts; the model's `model.md` and engine files; the thing's other accepted slots on that model; the slot's own file when it is owed again ([models.md §slot-currency](models.md#slot-currency)) (M232) |
-| explain | the surprise's own file, the evidence of each of its reductions and weaker forms, and for a path surprise the evidence of its journey's start question ([evidence.md §surprises](evidence.md#surprises)); the page of every entry they read or their traces name, and the brief document or source holding each passage those entries cite ([design.md §passages](design.md#passages)), since the verdict an explanation recommends turns on what the brief says; every input file their bases name, the model's files and the slots; and what `runs/` holds of the run of the surprise and of each reduction, its composed inputs and the engine's output among it (M233) |
-| repair | what its target's kind is given ([§repair-answer](door.md#repair-answer)) and, for a model target, every slot on that model, accepted or not, since the answer may change any of them, and could break one it had not seen (M234) |
-| an item two kinds may answer, as `span:` may a Restate or a Model answer, and a property wrong `repair:` a Restate repair or a Repair of a model | what each of those kinds is given, together, since the kind is known only from the answer ([§answer-holds](door.md#answer-holds)) |
+| Restate | Every regular file under `design/brief/`, including the [documents and supplied sources](design.md#brief) with their provenance, and every page under `design/` outside `design/brief/`. The brief copy includes non-Markdown files and skips symbolic links, even when the brief reader follows a link to an external document. |
+| Model | `design/README.md` and every page in each part's folder for the parts the [model covers](engines.md#model-md) or the item names. Include each thing page [filed in a span](design.md#filing) whose nonempty set of parts lies wholly within those parts. Include the named model's `model.md` and engine files where present. For `cover:`, `span:` and `express:`, include these files for every TLC and Alloy model. |
+| Fill a slot | The page of the thing served and the pages of the entries it names. For each part involved include `actions.md`, `boundary.md` and every lifecycle page. Include `model.md` and the engine files where applicable, the other accepted slots in the same folder and the slot's own file if [owed again](models.md#slot-currency) or requested as a change. A misbehaviour witness uses the world row's part and slot folder. |
+| Explain | The [surprise](evidence.md#surprises), the evidence for its reductions and weaker forms and, for a `path` or `path-to-<n>` surprise, the journey's `start` evidence at the same bounds. Include the inputs and local runs specified below. |
+| Repair | The inputs for each possible [repair target](door.md#repair-answer). For a model target add every slot file on that model, including unaccepted files and slots for other claims. |
 
-- **Contracts**, under `forma/`: `door.md`, `account.md` and `presentation.md`
-  with every packet, the last for what each command prints; `design.md`,
-  `forms.md` and `lifecycle-tool.md` for restate; `models.md`, `engines.md`,
-  `design.md`, `forms.md` and `evidence.md` for model and slot; `evidence.md`,
-  `engines.md`, `models.md`, `decisions.md`, `design.md`, `forms.md` and
-  `lifecycle-tool.md` for explain, since an explanation recommends a verdict,
-  reads the engines' traces and lifecycles, and its `explain.md` follows the
-  pages' table rules; for repair, those of its target's kind and `decisions.md`,
-  which says when a repair is met (M228–234). A contract in a packet cites the
-  model and links contracts the packet does not hold; each rule states what
-  holds without them.
-- **The base**: every page of Forma's base, under `base/`. A page binds nothing;
-  code copies the pages and reads none.
-- **The run Explain needs.** Where `runs/` on this machine holds no run of the
-  surprise, or of a reduction, on the basis its evidence names, Forma first runs
-  it again as [evidence.md §rerun](evidence.md#rerun) says, writing no evidence;
-  that run spends nothing ([§spent](door.md#spent); M233). A generated file
-  composed now can differ from the one that ran where an entry changed since:
-  `differ` names each whose SHA-256 is not the one the evidence keeps
-  (M166–167). Where the run cannot be made on this machine, as when a file it
-  needs counts for nothing, the packet holds no engine output and `forma give`
-  prints why.
-- **Nothing else.** A packet holds no receipt, no decision file and no file of
-  `work/`, so no session of the developer's is in it (M238).
+A lifecycle model has no `model.md` or engine files. Its key identifies
+its part. For a Model answer, take the model from the question for
+`unanswered:` and from the path for `change:`. If its `model.md` does
+not count, use any parts recoverable by parsing the current bytes.
+For `express:` the claim supplies the parts. For `cover:` and `span:`
+the item names the parts directly.
 
-`item.json`, written by code (M59–60):
+If the item permits several answers, combine their inputs and contracts.
+For example, `span:` gives both Restate and Model inputs. A `repair:`
+for `property wrong` gives both the restatement and the model inputs.
+The [answer's files](door.md#answer-holds) must still fit one kind and
+one target.
 
-- **`item`**: the item as `forma missing --json` gives it
-  ([account.md §items](account.md#items))
-- **`confirmed`**: each unit confirmed and in force among the entries given, by
-  its name and pin ([design.md §units-and-pins](design.md#units-and-pins),
-  [decisions.md §in-force](decisions.md#in-force))
-- **`picks`**: each pick in force on a choice among the entries given, or on a
-  choice whose cells a lifecycle given poses: the choice, the journey picked,
-  and what the pick makes of each cell it posed
-  ([lifecycle-tool.md §as-read](lifecycle-tool.md#as-read))
-- **`struck`**: each misbehaviour struck and in force in the parts given, by its
-  name ([decisions.md §carry](decisions.md#carry))
-- **`refused`**: the reasons of each refusal of the item kept on this machine
-  ([§scratch](door.md#scratch)), oldest first
-- **`journey`**: for a slot or a surprise of a journey code adds, that journey
-  in a journey page's form ([design.md §code-journeys](design.md#code-journeys))
-  (M87–90); absent otherwise
-- **`decision`**: for a repair, what its decision says
-  ([§repair-answer](door.md#repair-answer)); absent otherwise
-- **`differ`**: for an explain, the generated files named above; absent
-  otherwise
+### Explain inputs and replay
+
+For `explain:<surprise>` use the named surprise. For a change to an
+explanation or weaker form use the surprise with the same stem. If
+that surprise is absent or does not count, `forma give` still supplies
+the contracts, Base and `item.json`. It supplies no surprise inputs,
+attempts no replay and omits `differ` from `item.json`. An Explain answer
+cannot be accepted for that change until the surprise counts again.
+
+For the surprise and each evidence file listed in the Explain row, take
+the entries in its basis and the actions, world rows and lifecycles named
+in its trace. Include their pages and each whole brief document or source
+containing a [passage](design.md#passages) they cite. Include every
+available project input named by those bases, the model's `model.md` and
+engine files where applicable, and the accepted slots in the surprise's
+own folder. A slot elsewhere enters only if a basis names it.
+
+Include the regular files under `runs/<name>/` for the surprise's
+**question** and for each reduction under its own name, excluding
+`running.json`. These can include the composed inputs and raw engine
+output. Weaker forms and the start question contribute evidence without
+their run folders.
+
+1. For the question and each reduction that counts, check that the
+   `name` in its local `basis.json` identifies that run. Compare the
+   [digest](evidence.md#basis) of `basis` in the run's `basis.json`
+   with the digest of the basis in the corresponding surprise or reduction
+   file. Matching both reuses the folder as it stands. Missing output alone does
+   not trigger a rerun. The check ignores `running.json`.
+2. If any name or basis is absent, unreadable as JSON or different, check the
+   clock and take the writer's lock. [Replay](evidence.md#rerun) rechecks
+   the surprise and the local bases under the lock. Rebuild each missing
+   run from the files as they stand, using the reduction's recorded bounds
+   where applicable. Replay can use a filled slot that is owed again.
+   It can also use a [kept slot](models.md#slot-currency) on a model
+   that is unusable for ordinary runs. Neither case requires a new
+   Fill-a-slot answer before replay.
+3. Compare each newly composed generated input with its recorded SHA-256.
+   List its `runs/<name>/inputs/<file>` path in `differ` if its digest
+   differs or the basis lacks that generated name. A difference does not
+   prevent execution. Use the limits in the tracked file. Each run started
+   replaces its own local run folder. Replay [spends nothing](door.md#spent),
+   writes no evidence and opens no surprise.
+4. If the surprise is no longer available, the question cannot be rebuilt
+   or composed, or its toolchain is unavailable, Forma reports why and
+   still supplies the packet. It continues with other available runs.
+   The command's JSON gives the last such reason in `cannot`. Omit the
+   local folder of each run that could neither be reused nor replayed.
+   Keep the tracked files, the matching runs and the completed replays.
+5. For a fresh replay, match the name, basis and finish time of that
+   execution. Check the bytes of each selected `basis.json` again after
+   collecting its folder. If the file disappears or changes, omit that
+   folder and report the change in `cannot`.
+
+A filesystem or execution error that interrupts `forma give` can leave
+a partial packet or run folder. The CLI reports an uncaught error on
+standard error and exits 1.
+
+### Contracts and Base
+
+Copy the following contracts under `forma/`. A link can refer to a
+contract outside the packet.
+
+| Packet | Contracts |
+| --- | --- |
+| Every packet | `door.md`, `account.md`, `presentation.md` |
+| Restate | `design.md`, `forms.md`, `lifecycle-tool.md` |
+| Model or Fill a slot | `models.md`, `engines.md`, `design.md`, `forms.md`, `evidence.md` |
+| Explain | `evidence.md`, `engines.md`, `models.md`, `decisions.md`, `design.md`, `forms.md`, `lifecycle-tool.md` |
+| Repair | The contracts for each target kind and `decisions.md` |
+
+Copy every Base page under `base/`. Base gives advice. Forma copies it
+without using it to check an answer.
+
+### `item.json`
+
+Forma writes the fields below in order, omitting the last three when
+inapplicable. Use UTF-8, two-space indentation and a final line feed.
+
+| Field | Value |
+| --- | --- |
+| `item` | The [item](account.md#items) from `forma missing --json`, including any `found` or `waits`. For an unlisted further slot, use its generic name as `item`, `[{"by":"agent","answer":"slot"}]` as `supply`, the name without `slot:` as `on` and `"further"` as `why`. |
+| `confirmed` | Each [unit](design.md#units-and-pins) with [confirmation in force](decisions.md#in-force) represented by an entry on a supplied page, as `{name, pin}` in name order. Include the confirmed `parts` unit when `design/README.md` is given. |
+| `picks` | Each pick in force on a supplied choice or on one posed by a supplied lifecycle, including a cell already filled by the pick. Give `{choice, journey, cells}` in choice order. Use the single journey name when there is one, otherwise the list of generated journey names. The [cell effects](lifecycle-tool.md#as-read) give `lifecycle`, `phase`, `action`, `case`, `choice`, `pick` and `outcome`. |
+| `struck` | The [strikes](decisions.md#carry) in force for parts whose pages are given, in name order. Select exclusions before testing independent support for the carry. |
+| `refused` | For each [refusal kept here](door.md#scratch), the list of reasons, oldest refusal first. Use `[]` when there are none. |
+| `journey` | For a slot or surprise concerning a [journey added by Forma](design.md#code-journeys), its text in journey page form. This supplies no new project page. |
+| `decision` | For a repair, the [decision's contents](door.md#repair-answer) with the identity fields omitted. A ruling with a project file table includes `surprises.files` in table order. Each row gives `surprise`, `path` and `sha256`. |
+| `differ` | For Explain with a recognised surprise, the generated paths described above in byte order, or `[]` if none differ. |
+
+The packet excludes project receipts, decision files and files under
+`work/`. It contains no other project material. These exclusions do not
+redact copied content. In particular a refusal reason can quote a
+declared session.
 
 <a id="answer-holds"></a>
 
 ## What an answer holds
 
-An answer is a folder the agent submits. It holds only regular files and the
-folders that hold them: a symbolic link, an empty folder or any other kind of file
-refuses it. Each file is at a path its kind holds, and a file at any other path
-refuses it, so no answer holds a decision, a receipt, evidence or JSON (M59–60,
-M238).
+An answer must contain at least one regular file. Only regular files
+and the directories needed to hold them may appear inside the folder.
+A symbolic link, an empty directory, any other file type or a file at
+an unrecognised path causes refusal. No answer may include a brief
+file, decision, receipt, evidence or JSON.
 
-| Kind | The folder holds | Its form and checks |
+The [item's suppliers](account.md#items) determine the possible answer
+kinds. All paths must fit a single kind. For example, a `span:` answer
+may contain Restate files or Model files. Mixing the two causes refusal.
+
+| Kind | Files in the answer folder | Checks |
 | --- | --- | --- |
-| restate | pages at their project paths under `design/`, outside `design/brief/`, and `removed.md` at the folder's top naming what it removes (M230) | [design.md §restate](design.md#restate), which refuses a page at a reserved key's path |
-| model | `models/<model>/model.md` and every engine file of one model, at the top of its folder (M231) | [models.md §model-answer](models.md#model-answer) |
-| slot | the one slot file, at its path under `models/<model>/` (M232) | [models.md §slot-answer](models.md#slot-answer) |
-| explain | `explain.md`, which names the surprise it explains, and `weaker/<key>.<ext>`, at the folder's top (M233) | [evidence.md §explain](evidence.md#explain) |
-| repair | what its target's kind holds, and `repair.md` at the folder's top; for a model target, also `removed.md` there, naming the slots of the model it removes, when it removes any (M234) | [§repair-answer](door.md#repair-answer) |
+| `restate` | Pages at their project paths under `design/` outside `design/brief/`, with removals in `removed.md` at the top of the answer folder. Supply at least one page or one removal. No page may use a reserved journey key. | [Restate](design.md#restate) |
+| `model` | `models/<model>/model.md` and every engine file of that one model beside it. For `model:<model>` the key must match. | [Model](models.md#model-answer) |
+| `slot` | Exactly one slot file at its project path under `models/<model>/`. A generic witness or fault item takes `witness-<key>.md` or `fault-<key>.md` in the named claim folder. | [Fill a slot](models.md#slot-answer) |
+| `explain` | `explain.md` at the top of the answer folder, naming the surprise, and `weaker/<key>.<ext>` for each required weaker form. | [Explain](evidence.md#explain) |
+| `repair` | Files for one target and `repair.md` at the top of the answer folder. For a model target, list any slot removals in `removed.md` there. | [Repair](door.md#repair-answer) |
 
-- **Its kind** is the one its item's supplier names
-  ([account.md §items](account.md#items)) (M228–234, M264–267). Where that names
-  two, a Restate and a Model answer, the kind is the one at whose paths its files
-  are; files at both kinds' paths refuse it. An answer for `change:<path>` is of
-  the kind that holds `<path>`, and holds it ([§change](door.md#change)).
-- **A file is taken as written**, an empty one too. An answer removes what it
-  names in `removed.md`, or, for a Model answer, the engine files it leaves out,
-  as its kind's contract says; leaving a file empty removes nothing (M230–231).
-- **What an unruled surprise rests on** is not removed: the Restate checks refuse
-  an answer that removes or re-files it, and the Model checks one that drops a
-  part it rests on (M146–147;
-  [design.md §removal](design.md#removal),
-  [models.md §parts-change](models.md#parts-change)).
+For [`change:<path>`](door.md#change) use the answer kind that supplies
+`<path>`. Supply the specified page or slot at that path. Supply an
+explanation as `explain.md` and a particular weaker form as
+`weaker/<key>.<ext>` alongside `explain.md`. A Model answer replaces
+the named model's files as a set and can omit an engine file to remove it.
+
+An empty file supplies its own bytes and must pass its kind's checks.
+It removes nothing. In particular, an empty `removed.md` lists no
+removals. Forma applies the removals in `removed.md` and removes any
+previous engine files omitted from a replacement model.
+Forma refuses a Restate answer that [removes or re-files](design.md#removal)
+anything an open surprise rests on. It also refuses a Model answer that
+[drops a part](models.md#parts-change) on which an open surprise on
+that model depends.
 
 <a id="forma-answer"></a>
 
 ## `forma answer`
 
 `forma answer <item> <folder> --provider <name> --model <name> --session <id> [--json]`
-submits the files in `<folder>` as the answer for `<item>`, with the session the
-agent declares ([§sessions](door.md#sessions); M189, M236). The three are
-required, none empty, and `<folder>` is a folder. An agent may answer without
-asking for its inputs; its answer is checked the same way.
+submits one answer with its [declared session](door.md#sessions).
+An agent may submit without requesting a packet. The checks are the
+same either way.
 
-- **Reads** the project, with the checks of [§read-checks](door.md#read-checks);
-  the folder; `work/spent.json`, `work/sessions.json` and `work/refused/`
-  ([§scratch](door.md#scratch)); and the decisions, for their sessions and the
-  allowance ([decisions.md §intake](decisions.md#intake)) (M189, M239–240).
-- **Writes**, holding the writer's lock ([§lock](door.md#lock)): what an
-  accepted answer brings into the record, with its receipt lines
-  ([§receipts](door.md#receipts)) and the folders' git files
-  ([§copies](door.md#copies)); and in `work/`, what it spends, the session seen
-  and a refusal ([§scratch](door.md#scratch)) (M52, M236, M239–240).
+All five values are required and must be nonempty. Resolve `<folder>`
+from the caller's working directory. A missing or empty argument, an
+absent folder, a path that is not a directory or a [clock refusal](door.md#clock)
+stops the command before it writes or counts anything.
 
-With an argument missing or empty, or a `<folder>` that is not a folder, or
-while the clock rule holds ([§clock](door.md#clock)), the answer is refused
-before anything is written, and nothing is counted (M236). Otherwise Forma takes
-the writer's lock, reads the project, and then:
+Otherwise Forma takes the [writer's lock](door.md#lock), [reads the
+project](door.md#read-checks) again and applies the following steps.
+It uses the decisions for sessions and the [allowance](decisions.md#intake)
+and the [local files](door.md#scratch) `work/spent.json`,
+`work/sessions.json` and `work/refused/`.
 
-1. **Allowance.** When the answers allowed are spent ([§spent](door.md#spent)),
-   the answer is refused: it counts nothing and its refusal is not kept; its
-   item goes to the developer (M239–240).
-2. **Count.** The answer counts one answer ([§spent](door.md#spent)), and its
-   session joins the sessions seen ([§sessions](door.md#sessions)).
-3. **The door's checks**, each failure a reason: the item is missing and
-   supplied by an agent's answer, or is a further witness or fault that
-   [models.md §owed](models.md#owed) lets be answered at any time (M264–267);
-   the folder is neither the project folder nor inside it, with every symbolic
-   link in its path resolved (M240), and holds what
-   [§answer-holds](door.md#answer-holds) allows; the session has made no
-   decision ([§sessions](door.md#sessions); M189); for an Explain answer, the
-   session is none of the authors of the surprise's model
-   ([§receipts](door.md#receipts); M237). When any fails, the answer is refused
-   with all of them, and its kind's checks are not made.
-4. **Its kind's checks.** Its kind's contract
-   ([§answer-holds](door.md#answer-holds)) checks it against the project as the
-   project would read with the answer taken in, and gives every check that
-   fails. A check that cannot finish, because a tool it needs fails, refuses the
-   answer with that reason.
-5. **Taken in**, when nothing failed (M236). Forma writes each file at its
-   project path, an Explain answer's files at the paths
-   [evidence.md §stems](evidence.md#stems) gives beside its surprise, and keeps
-   no `repair.md` ([§repair-answer](door.md#repair-answer)); it removes what the
-   answer removes, and what its kind's contract has code remove with it; it
-   writes each file's receipt line ([§receipts](door.md#receipts)); and it
-   deletes the item's refusals ([§scratch](door.md#scratch)).
-6. **Refused** otherwise. The record does not change. While the item is missing,
-   the refusal is kept under it in `work/refused/` on this machine, and the agent
-   may answer again (M239).
+1. **Check the allowance.** Refuse before counting if there is no intake
+   or the number of answers spent is at least the [number allowed](door.md#spent).
+   Record neither the session nor this refusal. The developer must
+   supply the intake or further allowance.
+2. **Count the submission.** Spend one answer and add the declared
+   session to the sessions seen here. Both changes stand on refusal.
+3. **Check the item, folder and session.** The item must currently list
+   an agent as a supplier or qualify for a [further witness or fault](models.md#owed).
+   After resolving symbolic links, the folder must be outside the project
+   and distinct from the project folder. Check its [contents and paths](door.md#answer-holds)
+   against the item. The session must have made no decision. For Explain
+   it must also be outside the [authors of the model](door.md#receipts)
+   on which the surprise arose. Report all applicable failures together.
+   If any fail, go directly to step 6.
+4. **Check the answer kind.** Apply that kind's checks to the project
+   as it would stand after the answer. Report each failed check.
+   If a required tool fails and a check cannot finish, give that failure
+   as a reason. On any failure go to step 6.
+5. **Accept.** Apply the required moves, then removals, then writes.
+   Include the dependent files specified by the answer's contract.
+   Write each supplied file at its project path, placing Explain files
+   [beside the surprise](evidence.md#stems). Update [receipts](door.md#receipts),
+   [repair marks](door.md#repair-answer) and the relevant [Git files](door.md#copies).
+   Keep neither `removed.md` nor `repair.md`. Delete the local refusals
+   for this item and exit 0.
+6. **Refuse.** Leave all tracked files unchanged. Report the reasons
+   and exit 1. Append them to this machine's refusal history only if
+   the item was missing and listed an agent as a supplier. A refused
+   additional slot for an unlisted item has no such history. The
+   agent may try again.
 
-While Forma takes in a file, the file is never without a receipt line its bytes
-match: Forma adds the new line beside the file's earlier lines, writes the file,
-then drops the earlier lines; it removes a file before its lines. It writes every
-file whole, from a temporary file in `work/tmp/` renamed into place, so no reader
-finds a file half written, and a stop midway leaves each file with a line it
-matches (M52, M236).
+The order matters. For example, a folder inside the project, a session
+that has made a decision and an item already supplied each cause a
+**counted** refusal if the submission reaches step 3.
 
-**A reason.** Every check of every contract gives each failure in this form
-(M239):
+### Writing accepted files
 
-- **`check`**: the contract and section that state the check, as
-  `door.md §forma-answer`
-- **`file`**: the file it is about: its path in the answer's folder, or in the
-  project for a file the answer does not hold; or `null`
-- **`entry`**: the entry it is about, by its name
-  ([design.md §pins](design.md#pins)); or `null`
-- **`field`**: the field or column it is about; or `null`
-- **`says`**: what failed, in one sentence
+For each replacement, write the new receipt line alongside the old
+lines for that name. Write the new file, then drop the old lines.
+Remove a file before removing its lines. Write each file whole by
+renaming a temporary file from `work/tmp/` into place. A reader can
+therefore match either version of a previously accepted file to a
+receipt line during replacement. An interruption can leave extra lines
+or only part of a multi-file answer installed. There is no transaction
+over the entire answer. An uncaught error during installation stops
+the CLI with exit status 1 and a diagnostic on standard error. It does
+not roll back earlier writes.
 
-**Prints** as [presentation.md §answer-output](presentation.md#answer-output) gives.
+When re-filing moves a folder of slots, rename the entry in their
+recorded pins, sort the pins again and update the [moved evidence](evidence.md#moved).
+Evidence that cannot be parsed moves unchanged and remains subject to
+the read checks.
+
+### Reasons and output
+
+Each failed check in any contract gives a reason with all five fields.
+Use `null` for an inapplicable location.
+
+| Field | Value |
+| --- | --- |
+| `check` | The contract and section that state the check, such as `door.md §forma-answer` |
+| `file` | The path in the answer folder, or the project path for a file outside the answer, or `null` |
+| `entry` | The [entry name](design.md#pins) or `null` |
+| `field` | The field or column name or `null` |
+| `says` | A sentence explaining the failure |
+
+The [answer output](presentation.md#answer-output) distinguishes an
+early refusal from a counted submission. With `--json` an early refusal
+gives `{"refused": [<reason>, ...]}`. A counted submission gives `item`,
+`kind`, `accepted`, `written`, `removed`, `reasons` and `answers`.
+The kind can be `null` if the checks could not select one. On refusal
+both path lists are empty. On acceptance `reasons` is empty. Report
+written files with their SHA-256 values and removed paths separately,
+each list in path order. A move reports the old path as removed and
+the new path as written. `answers` gives `spent` and `allowed`. The text
+output includes these counts for a counted submission or an allowance
+refusal.
 
 <a id="repair-answer"></a>
 
 ## The Repair answer
 
-A decline's reason and each ruling's verdict send a repair to a target, as
-[decisions.md §rulings](decisions.md#rulings) says, and its item
-is named by the decision ([account.md §items](account.md#items)) (M198, M204–214). A
-target in the restatement or a model is given a Repair answer:
+A decline gives the reason for a repair. A [ruling](decisions.md#rulings)
+gives the verdict and target. The [item](account.md#items) names the
+decision as `repair:<decision>`, or `repair:<decision>/<model>` for
+each model, even when there is only one. The [packet](door.md#gives)
+contains the decision's name, rows and sections except for the
+[identity fields](decisions.md#who-decides) `Provider`, `Model`, `Session`
+and `By`. Forma omits the decision file and its path.
 
-| Target | The answer holds | Checked as |
+| Decision | Target for an agent |
+| --- | --- |
+| Decline with an outstanding repair | The restatement of the declined unit, or the lifecycle for a declined offered journey |
+| `abstraction too coarse` | The restatement over the parts or spans in the ruling |
+| `property wrong` | The restatement of the affected claims or the encoding on the model named by the item |
+| `model wrong` | Each model on which the ruled surprises ran, separately |
+| `real finding` | The model targeted by the ruling. A target of `brief`, `premise:` or `choice:` gives no agent repair. |
+
+### Files and checks
+
+Every Repair answer must contain `repair.md` and files for one permitted
+target. The entire contents of `repair.md` must be one [field table](forms.md#page-rules)
+with header `| Field | Value |` and exactly one row, `Mechanism`.
+The nonblank value describes what the repair adds or changes in the
+developer's terms.
+
+| Target | Files besides `repair.md` | Checks |
 | --- | --- | --- |
-| the restatement: a claim, the parts, or a declined unit, as the decision names | what a Restate answer holds | [design.md §restate](design.md#restate) |
-| a TLC or Alloy model | files of that model only: what a Model answer holds, any of its slots, or both, and at least one; and, when it removes slots of the model, `removed.md` at the folder's top naming them | [models.md §model-answer](models.md#model-answer) for its model files, [models.md §slot-answer](models.md#slot-answer) for each slot, [models.md §model-repair](models.md#model-repair) for `removed.md` |
-| a lifecycle model | its slots, its part's confirmed lifecycle pages, or both, and at least one; and, when it removes slots of the model, `removed.md` at the folder's top naming them | [models.md §slot-answer](models.md#slot-answer) for each slot, [design.md §restate](design.md#restate) for the pages, [models.md §model-repair](models.md#model-repair) for `removed.md` |
+| Restatement | A Restate answer, including `removed.md` for removals | [Restate](design.md#restate) |
+| TLC or Alloy model | A complete Model answer, one or more slots of that model, or both | [Model](models.md#model-answer) for the model files except the item coverage check, [Fill a slot](models.md#slot-answer) for each slot and the [model repair rules](models.md#model-repair) |
+| Lifecycle model | One or more slots of that model, its part's confirmed lifecycle pages, or both | [Restate](design.md#restate) for the pages, [Fill a slot](models.md#slot-answer) for each slot and the [model repair rules](models.md#model-repair) |
 
-- **`repair.md`** is one field table, `| Field | Value |`, with exactly one row,
-  `Mechanism`, whose value says what the repair adds or changes, in the
-  developer's terms; the file holds nothing else, and the table follows
-  [forms.md §page-rules](forms.md#page-rules) (M212–213, M234).
-- **What it is given** ([§gives](door.md#gives)) is what the decision says,
-  never its file: every row and section of it but `Provider`, `Model`, `Session`
-  and `By` ([decisions.md §who-decides](decisions.md#who-decides); M234).
-- **Checked** as its target's kind, the freeze
-  ([models.md §freeze](models.md#freeze)) and the verdict's own rules
-  ([models.md §model-repair](models.md#model-repair)) included, so a Repair waits
-  for the ruling of every other surprise still open on what it would change
-  (M143–147, M204–214). It is refused when it changes no file, or when, taken in,
-  it would not do what its decision expects
-  ([decisions.md §expects](decisions.md#expects)).
-- **Taken in**, the receipt line of each file it changed names the decision in
-  `answers`, the decision with its mechanism in `mechanisms`, and the file's
-  SHA-256 before it ([§receipts](door.md#receipts)), as
-  [decisions.md §expects](decisions.md#expects) says; `repair.md` is not kept
-  (M212–214). Nothing an agent submits lands in `decisions/`.
-- **A repair made by removing.** When an answer, a Repair answer or another,
-  makes or meets a repair by removing files, Forma records the decision in
-  `answers`, for a Repair answer the decision with its mechanism in
-  `mechanisms`, and each file removed with its SHA-256 before in `removed`, on
-  the line of the `README.md` of the part or span it removed them from, or of
-  `design/README.md` when it removed a part or span whole, or under
-  `models/<model>/` of that model's `model.md`, and for a lifecycle model of its
-  part's `README.md`, or of `design/README.md` when that part is removed whole
-  in the same answer, rewriting that line with the same `sha256`. So every
-  repair has a surviving line that names it, with each file's hash before and
-  after, a removed file's after being its absence (M212–214).
-- **An answer for another item** that meets an open repair, as
-  [decisions.md §expects](decisions.md#expects) says, names
-  the decision in `answers` on the line of each file it writes that meets it,
-  with each file's hash before; it has no mechanism, since only a Repair answer
-  gives one (M212–214).
-- What a repair removed, and each earlier version of what it changed, is in git
-  once whoever runs Forma has committed it (M242–243).
+For a lifecycle model the path check selects lifecycle pages by part.
+Confirmation determines which pages constitute the model. The path
+check alone does not establish confirmation.
+
+Check slots against the model as the answer leaves it. A slot must
+exist but need not be missing. For either model target `removed.md`
+may also name filled slots to remove. Give each project path once,
+one per line without surrounding text or blank lines. The answer
+must supply a slot in the same claim, journey or world row folder as
+each removal. It must not supply a file it lists for removal. It cannot
+remove the last encoding of a claim, or its last witness or fault while
+the resulting encoding is a property. Remove the affected receipt lines
+and question evidence with the slots.
+
+Apply each remaining [freeze](models.md#freeze) and the [verdict's
+requirements](models.md#model-repair). A Repair answer must change the
+bytes of a file, add a file or remove one. Refuse an answer that makes
+no such change or fails to [meet the decision](decisions.md#expects).
+A mechanism description alone cannot meet a repair.
+
+For a model repair, if a ruled surprise arose on the target model,
+change at least one [recorded input](models.md#model-repair) of a
+question that produced a surprise still governed by this ruling on
+that model. A `real finding` can target another model, in which case
+this input requirement does not apply.
+
+- For `model wrong`, preserve the affected claims' encodings.
+- For `property wrong`, change an encoding on the named model for a claim
+  still at the pin read by a ruled surprise on that model. Count only
+  those surprises when identifying recorded inputs. Leave the model's
+  own files unchanged, including lifecycle pages. A restatement repair
+  must leave each model with either a [qualifying receipt](decisions.md#expects)
+  or no affected claim at its recorded pin.
+- For a `real finding` concerning a claim, supply a fault on the target
+  model for an affected claim with the same `Mechanism` as `repair.md`.
+  A ruling with no affected claim requires no such fault.
+
+### Recording the repair
+
+For each file changed to meet the repair, the [receipt](door.md#receipts)
+records the decision name in `answers`, its mechanism with the decision
+in `mechanisms`, the previous SHA-256 in `before` (`null` for a new
+file) and the new SHA-256 in `sha256`. An unchanged file included in an
+answer earns no repair mark merely by being supplied.
+
+If an answer for another item [meets an open repair](decisions.md#expects),
+record the decision and previous hash on each qualifying file's line.
+Only a Repair answer for that decision supplies its mechanism. Forma
+keeps no `repair.md` and writes nothing from an answer into `decisions/`.
+
+For removals record the decision in `answers` and each removed file's
+relative path and previous SHA-256 in `removed` on the surviving line
+below. A Repair answer also adds the decision and mechanism to
+`mechanisms` there.
+
+| Files removed | Surviving receipt line |
+| --- | --- |
+| Pages in a part or span | That part's or span's `README.md`, or `design/README.md` if the whole part or span goes |
+| Files under `models/<model>/` for TLC or Alloy | That model's `model.md` |
+| Files of a lifecycle model under `models/<model>/` | Its part's `README.md`, or `design/README.md` if the same answer removes the whole part |
+
+If the answer also writes the surviving file, use its new line.
+Otherwise amend each existing line for its name without changing
+`sha256` or `at`. The absence of the removed file is its state after
+the repair. The receipt records hashes. Recover previous contents
+from project history where they were committed.
 
 <a id="receipts"></a>
 
 ## Receipts
 
-Every folder under `design/` (outside `design/brief/`) or under `models/` that
-holds a file Forma took in from an answer, or wrote for a redirect, holds one
-receipt, named `receipt` (M52, M220–222, M236): `design/`, each part's and span's
-folder, each thing's folder, each model's folder, and each folder under a model
-that holds a slot, an explanation or a weaker form. Evidence and decisions are in
-no receipt ([§read-checks](door.md#read-checks)).
+Each folder that holds files accepted by [`forma answer`](door.md#forma-answer)
+or written by a [redirect](decisions.md#redirect) has one file named
+`receipt`. This applies to `design/`, the folders for parts, spans and
+things, model folders and any folder holding slots, explanations or
+weaker forms. Files in `design/brief/`, decisions and evidence have no receipt.
 
-- **Written** by code alone: by `forma answer`
-  ([§forma-answer](door.md#forma-answer)), by `forma decide` for a redirect
-  ([decisions.md §redirect](decisions.md#redirect)), and by whatever removes a
-  file Forma took in ([design.md §removal](design.md#removal),
-  [models.md §model-repair](models.md#model-repair),
-  [models.md §parts-change](models.md#parts-change),
-  [evidence.md §at-ruling](evidence.md#at-ruling)) (M52, M59–60).
-- **Read** by the checks of every read ([§read-checks](door.md#read-checks)),
-  the sessions ([§sessions](door.md#sessions)), the authors below,
-  [models.md §slot-currency](models.md#slot-currency) and
-  [§parts-change](models.md#parts-change) for slots' pins and models' strikes,
-  [decisions.md §redirect](decisions.md#redirect),
-  [§who-decides](decisions.md#who-decides) and [§rulings](decisions.md#rulings)
-  for redirects, the session rule, repairs and `brief` decisions, and
-  [account.md §box](account.md#box) for the mechanisms the box names (M52,
-  M176–177, M212–214, M237, M240, M276–281).
+Forma alone writes receipts. It updates them on acceptance, redirect,
+[removal](design.md#removal), [model repair](models.md#model-repair),
+[changes of parts](models.md#parts-change) and [removal of a ruled
+surprise's files](evidence.md#at-ruling). The [read checks](door.md#read-checks)
+use them to establish which files count. They also supply the authors
+and [sessions](door.md#sessions), the state of [models and slots](SPEC.md#models-and-slots)
+at acceptance, the information for [decisions](decisions.md#who-decides),
+[rulings and `brief` decisions](decisions.md#rulings) and the mechanisms
+reported in the [box](account.md#box).
 
-**Form.** UTF-8. Forma writes one line for each file it took in that the folder
-holds, each line the text `JSON.stringify` gives for one JSON object with its
-keys in the order below, ending in a line feed, the last line too (a last line
-without one does not parse), the lines in byte order (M52,
-M59–60).
+### Line format
 
-| Key | Holds | On |
+Write UTF-8. Each line must be exactly the text `JSON.stringify` produces
+for one object, followed by a line feed, including the last line. Use
+only the keys below in the order shown, omitting inapplicable keys.
+Nested objects also use the key order shown. Write distinct lines in
+byte order of the complete line. All list orderings below use byte order
+and include each sort key once.
+
+| Key | Value | When present |
 | --- | --- | --- |
-| `file` | the file's name in this folder | every line |
-| `sha256` | the SHA-256 of the file's bytes as Forma wrote them, 64 lowercase hexadecimal digits | every line |
-| `at` | when Forma wrote the line ([§clock](door.md#clock)) | every line |
-| `session` | `{"provider", "model", "session"}`, as the answer declared them ([§sessions](door.md#sessions)) | a file an answer wrote |
-| `decision` | the redirect's name ([decisions.md §decision-file](decisions.md#decision-file)) | a file a redirect wrote, in place of `session` |
-| `authors` | every session that wrote any version of the file: this line's `session` and the `authors` of each line it replaced, each once, in byte order of provider, model and session | a file an answer wrote, or that one wrote before |
-| `pins` | `[{"entry", "pin"}]`, in byte order of `entry`: each entry the slot was written for, by its name, with its pin ([models.md §slot-currency](models.md#slot-currency), [design.md §pins](design.md#pins)) | a slot |
-| `strikes` | each strike in force over the parts the model covers when Forma took it in, named as its decision's `On` names it, `strike:<part>/<row>/<item>`, in byte order ([decisions.md §carry](decisions.md#carry)) | a model's `model.md` |
-| `answers` | the names of the decisions whose repairs the file made or met, this time or in a version it replaced, in byte order ([§repair-answer](door.md#repair-answer)) | a file that made or met a repair, and every later version of it |
-| `mechanisms` | `[{"decision", "mechanism"}]`, in byte order of `decision`: for each decision whose repair a Repair answer made with the file, this time or in a version it replaced, the value of that answer's `repair.md` ([§repair-answer](door.md#repair-answer)) | a line on which a Repair answer named its decision in `answers`, its removals' line included ([§repair-answer](door.md#repair-answer)), and every later version of it |
-| `before` | the SHA-256 of the file before the answer wrote it, or `null` where there was none | a line a Repair answer, or an answer meeting a repair, wrote |
-| `removed` | `[{"file", "before"}]`, in byte order of `file`: each file a repair's removal took, by its path relative to this folder, with its SHA-256 before; a file an answer held or removed, never evidence or a folder ([§repair-answer](door.md#repair-answer)) | the line a repair made by removing is recorded on ([§repair-answer](door.md#repair-answer)): a `README.md`'s, or a `model.md`'s |
+| `file` | A nonempty file name in this folder, excluding `.`, `..` and names containing `/` | Always |
+| `sha256` | SHA-256 of the file's bytes as written, in 64 lowercase hexadecimal digits | Always |
+| `at` | The [time](door.md#clock) of the write | Always |
+| `session` | `{"provider", "model", "session"}`, the three nonempty strings declared for the answer | Answer, in place of `decision` |
+| `decision` | The [redirect's name](decisions.md#decision-file), eight digits, `T`, six digits, `Z-redirect-` and twelve lowercase hexadecimal digits | Redirected page, in place of `session` |
+| `authors` | Sessions that wrote the file, ordered by `provider`, `model`, then `session`. Include the line's own `session`. | Every answer and any redirect that inherits authors |
+| `pins` | `[{"entry", "pin"}]`, the names of entries the slot was written for with their [pins](design.md#pins), ordered by `entry`. Each name is a string and each pin a SHA-256. | Every slot and only a slot |
+| `strikes` | Names of [strikes in force](decisions.md#carry) over the covered parts at acceptance, each `strike:<part>/<row>/<item>` as given by the decision's `On`, ordered by name | Every `model.md` and only `model.md`, even for `[]` |
+| `answers` | Nonempty names of the decisions whose repairs the file made or met, ordered by name | Each file credited with a [repair](door.md#repair-answer), including a removal, and later versions |
+| `mechanisms` | `[{"decision", "mechanism"}]`, each a pair of nonempty strings giving a decision in `answers` and the `Mechanism` from `repair.md`. Order by `decision`, then `mechanism`. | Each file credited by a Repair answer, including a removal, and later versions |
+| `before` | SHA-256 of the previous file or `null` if there was none | A replacement or addition made to meet a repair |
+| `removed` | `[{"file", "before"}]`, the nonempty path of each file removed relative to this folder and its previous SHA-256. Order by `file`, then `before`. Exclude folders and evidence. | The surviving `README.md` or `model.md` specified for a [removal](door.md#repair-answer) and later versions |
 
-- **One line per file, and what it carries forward.** Taking in a file replaces
-  every line for its name with its new line; removing it removes them, and a
-  receipt goes with its last line, so a removed thing's folder keeps only
-  `decisions/` (M52). The new line keeps the `authors`, `answers`, `mechanisms`
-  and `removed` of the lines it replaces, so who ever wrote a file, and a repair
-  once met with the mechanism it added, outlive later versions of it (M212–214,
-  M237, M276–281). A receipt names files within its folder, so a
-  folder code moves keeps its receipt. Git keeps every earlier receipt that
-  was committed (M242–243).
-- **Union merge.** The `.gitattributes` of [§copies](door.md#copies) gives
-  receipts git's union merge, so a merge keeps both sides' lines and a file may
-  then have several (M244–245). Lines are read as a set: their order means
-  nothing and a line twice is one line. A line that does not parse in this form
-  is ignored, makes the receipt `change:<path>` ([§change](door.md#change)), and
-  is left out when Forma next writes the receipt.
-- **A file's entry.** A file is accepted when its folder's receipt has a line
-  whose `file` is its name and whose `sha256` is that of its bytes. That line is
-  its entry; of several, the latest by `at`, then the first in byte order. A
-  file with no entry counts for nothing ([§change](door.md#change); M238). Where
-  a merge left several lines for one file, the `authors`, `answers` and
-  `mechanisms` of the file are those of all its lines together, and Forma's next
-  write of the line joins them.
-- **A model's authors**, whom no explanation of its surprises may come from
-  (M237), are the authors of its `model.md` and of each of its engine files,
-  every line of each counted as the bullet above says; for a lifecycle model, of
-  its part's confirmed lifecycle pages
-  ([models.md §lifecycle-model](models.md#lifecycle-model)). A slot's line is in its own
-  folder's receipt, so a session that wrote only slots is no author.
-- **Strikes.** A model's action table holds a row for each unstruck misbehaviour,
-  so its acceptance rests on the strikes then in force (M96–98).
-  [forms.md §menu](forms.md#menu) reads the strikes
-  on the entry of a model's `model.md`, for what a strike withdrawn since makes of
-  the model.
-- **Slot pins.** A slot is owed again when an entry its entry lists has another pin
-  now, even if its file is unchanged; which entries, and the rest, are
-  [models.md §slot-currency](models.md#slot-currency)'s
-  (M176–177).
-- **A redirect** writes its page's line with `decision`, so the page counts as
-  accepted (M220–222).
+Exactly one of `session` and `decision` must appear. Each of `mechanisms`,
+`before` and `removed` requires `answers`. All SHA-256 values use the
+same form as `sha256`.
+
+### Reading and replacing lines
+
+A [Git merge](door.md#copies) can leave several lines for one file. Read
+the lines as a set, in any order, ignoring duplicates. Check each line's
+syntax and whether its fields apply to the kind of file it names. Ignore
+each invalid line and report [`change:<path>`](door.md#change) for the
+receipt. Other valid lines still count. Rewriting a receipt drops lines
+that fail to parse. A line that parses but has the wrong fields for its
+file can survive a write for a different name.
+
+A file's **entry** is the valid line that matches both its name and the
+SHA-256 of its current bytes. Of several matches, take the latest `at`,
+breaking ties by the first complete line in byte order. Without an entry
+the file counts for nothing. A redirected page can match through its
+`decision` line. Use the selected entry for the current `session`, `pins`
+and `strikes`.
+
+For the history of a file, use **all** valid lines for its name, including
+lines for different bytes. Replacing the file leaves one new line. Join
+the `authors`, `answers`, `mechanisms` and `removed` of the replaced lines
+with the new values. Keep distinct mechanisms for the same decision and
+distinct previous hashes for the same removed path. A later ordinary
+replacement does not inherit `before`.
+
+Removing a file removes all its lines. Removing the last line removes
+the receipt. A removed thing can retain its `decisions/` folder. A folder
+that Forma moves keeps its receipt because `file` names a file within
+that folder. Git preserves earlier versions that were committed.
+
+### Authors, strikes and pins
+
+**Model authors.** For TLC and Alloy, combine the authors of `model.md`
+and each engine file present, using every valid line for each name.
+For a [lifecycle model](models.md#lifecycle-model), combine the authors of
+its part's confirmed lifecycle pages. Writing slots alone confers no
+model authorship. An author of a model cannot explain its surprises.
+
+**Strikes.** A strike is in force when the latest decision at its
+current premise pin is an unrevoked `carry`. For TLC and Alloy, select
+these exclusions before checking independent support for the carry.
+Loss of that support alone does not withdraw a strike. If a strike on
+the selected `model.md` entry ceases to be in force, TLC requires a new
+Model answer even if the row is present. For Alloy, check the rows
+against the [menu](forms.md#menu) now required. Strikes do not apply
+to the lifecycle model.
+
+**Slot pins.** Compare each recorded pin with the entry's current pin.
+A changed or missing pin can make a filled slot [owed again](models.md#slot-currency)
+even when its bytes have not changed. The same applies when the model
+no longer accepts the slot. A filled slot that no longer exists or
+whose model is unusable is kept. It is neither current nor owed again
+until it exists on a usable model.
 
 <a id="sessions"></a>
 
 ## Sessions
 
-- **A session** is what an agent declares with `--provider`, `--model` and
-  `--session`; two are one session when all three are equal. Forma records it as
-  declared and cannot check it (M189, M286).
-- **Sessions seen.** `work/sessions.json` ([§scratch](door.md#scratch)) lists
-  every session that has submitted an answer on this machine, accepted or
-  refused ([§forma-answer](door.md#forma-answer)) (M189, M239–240).
-- **Has submitted an answer**: a session that a receipt line in the project
-  names, as its `session` or in its `authors` ([§receipts](door.md#receipts)),
-  or that `work/sessions.json` on this machine lists.
-  [decisions.md §who-decides](decisions.md#who-decides) refuses a decision from
-  such a session (M189).
-- **The answer side.** An answer from a session that has made a decision, one a
-  decision in the project names as its session
-  ([decisions.md §decision-file](decisions.md#decision-file)), is refused
-  ([§forma-answer](door.md#forma-answer)). Whenever the project is read, a file
-  whose entry's `session` is such a session counts for nothing, shown as
-  `change:<path>` with the reason; the decision stands (M247–249).
-- **Across clones** the rule holds once decisions are merged. A session known only
-  by answers refused is known only on the machine where it submitted (M189).
+A session is the triple declared by `--provider`, `--model` and
+`--session`. Two sessions are the same exactly when all three strings
+match. Forma records the declaration and cannot verify it.
+
+| Check | Effect |
+| --- | --- |
+| [`forma answer`](door.md#forma-answer) | Add the session to [`work/sessions.json`](door.md#scratch) for every counted submission, even on refusal. Refuse an answer from a session named by any valid [decision](decisions.md#decision-file), including a superseded one. |
+| [`forma decide`](decisions.md#who-decides) | Refuse a declared session listed locally or named in `session` or `authors` on any valid [receipt line](door.md#receipts) in the project. The line need not match a current file. |
+| Reading the design, including after a merge | If a file's selected entry names a deciding session as its `session`, the file counts for nothing and becomes `change:<path>`. A historical author alone does not trigger this check. The decision stands. |
+
+A session known only through refused submissions is known only in the
+copy where it submitted them. Merging decisions and receipts brings
+their session information into the other copy.
 
 <a id="spent"></a>
 
 ## The allowance spent
 
-The allowance is what the intake and every allowance give: a number of answers,
-a number of engine runs, and each engine's limits for one run, as
-[decisions.md §intake](decisions.md#intake) totals them (M191–192, M219). What
-is spent is counted in `work/spent.json` ([§scratch](door.md#scratch)) on each
-machine: a clone, or a machine whose `work/` was deleted, starts with nothing
-spent, and what one machine spent is not known to another (M239–240, M286).
+Before intake the design allowance is zero. Add the [intake in force
+and every allowance](decisions.md#intake) row by row. The totals give
+the numbers of answers and engine runs allowed and each engine's limits
+for one run. [`work/spent.json`](door.md#scratch) counts spending in
+this project copy. A fresh clone or a copy whose `work/` was deleted
+starts at zero. The remaining count cannot fall below zero.
 
-- An answer counts one answer when [§forma-answer](door.md#forma-answer) counts
-  it, accepted or refused (M239–240).
-- A run counts one run when it starts
-  ([evidence.md §forma-run](evidence.md#forma-run)), a reduction's and a weaker form's
-  included (M148, M191–192, M233). A run counts nothing when its question's
-  evidence has a basis that differs from the one it runs on only in the versions
-  it names ([evidence.md §versions](evidence.md#versions)), and nor does
-  the run `forma give` makes for an Explain item ([§gives](door.md#gives); M233).
-- Forma takes an answer only while answers spent are fewer than answers allowed,
-  and starts a run that counts only while runs spent are fewer than runs allowed; a
-  run that counts nothing starts either way
-  ([evidence.md §forma-run](evidence.md#forma-run)). When answers are spent, the items
-  an answer would serve go to the developer; when runs are, the runs
-  ([account.md §waits](account.md#waits); M239–240).
+| Operation | Charge |
+| --- | --- |
+| [`forma answer`](door.md#forma-answer) | One answer at step 2, including a submission refused at a later step |
+| [`forma run`](evidence.md#forma-run) | One run for each chargeable start, including a reduction, weaker form or retry. The charge stands if the run fails or writes no evidence. |
+| A design run whose basis differs from that of its question's evidence only in [versions](evidence.md#versions) | None |
+| [Explain replay by `forma give`](door.md#gives) | None. Use the limits recorded for the run. |
+| `forma examine` | No design allowance applies. |
+
+Forma counts an answer only when fewer answers have been spent than
+allowed. It starts a chargeable run only when fewer runs have been spent
+than allowed. A free run can start with no runs left, subject to its
+other checks and limits. The developer can grant further allowance.
+
+After intake the [account](account.md#waits) shows a local `allow` item
+when missing work needs answers or chargeable runs and that count is
+exhausted. It also reports a missing run whose engine lacks time or
+required memory. No other item waits for `allow`. Local spending
+affects what can start here and leaves the tracked record unchanged.
 
 <a id="scratch"></a>
 
 ## Scratch: `work/`
 
-`work/` is scratch, ignored by git through its `.gitignore`
-([§copies](door.md#copies)), and only code writes it (M56–60). Deleting it
-changes nothing the account says of the record; this machine then starts again
-with nothing spent, refused or seen (M56–57, M239–240, M286). A file in it that
-does not parse is read as absent, and Forma writes it whole the next time it
-writes it. Each file but `work/.gitignore` and those under `work/tmp/` is JSON
-in UTF-8 (M59–60); a file under `work/tmp/` holds the bytes of the file being
-written, whatever they are, and is renamed into place or removed by the writer
-that made it, or by the next writer once the process that made it is not
-running.
+Only Forma writes `work/`. [Git ignores it](door.md#copies). Deleting
+it leaves the tracked design and its standing unchanged. It clears local
+spending, refusals and sessions seen here. Sessions recorded in receipts
+and decisions remain visible.
 
-| Path | Holds | Written by | Read by |
+Apart from `work/.gitignore` and temporary files, write UTF-8 JSON with
+two-space indentation and a final line feed. Read absent or unparseable
+JSON as absent. Replace each file whole when next writing it.
+
+| Path | Contents | Writers | Readers |
 | --- | --- | --- | --- |
-| `work/.gitignore` | `*` and a line feed ([§copies](door.md#copies)) | code | git |
-| `work/refused/<h>.json` | `{"item": <name>, "refusals": [[<reason>]]}`: the item and the reasons of each refusal of it, oldest first; `<h>` is the first twelve hexadecimal digits of the SHA-256 of the item's name. Deleted when an answer for the item is taken in; one holding another item's name is replaced (M239) | `forma answer` ([§forma-answer](door.md#forma-answer)) | `forma missing` and `forma account` ([account.md §commands](account.md#commands)); `forma give` ([§gives](door.md#gives)) |
-| `work/spent.json` | `{"answers": <n>, "runs": <n>}`, what this machine spent ([§spent](door.md#spent)) | `forma answer`; `forma run` ([evidence.md §forma-run](evidence.md#forma-run)) | [§forma-answer](door.md#forma-answer), [§spent](door.md#spent); [account.md §items](account.md#items); [evidence.md §forma-run](evidence.md#forma-run) |
-| `work/sessions.json` | `[{"provider", "model", "session"}]`, each once, in byte order of provider, then model, then session ([§sessions](door.md#sessions)) | `forma answer` | [§sessions](door.md#sessions): `forma answer` and `forma decide` |
-| `work/lock` | `{"pid": <n>, "at": <time>}`, the writer holding the lock ([§lock](door.md#lock)) | every writer | every writer |
-| `work/tmp/` | files being written, named for the process writing them ([§forma-answer](door.md#forma-answer)) | every writer | none |
+| `work/.gitignore` | `*` and a line feed | Forma | Git |
+| `work/refused/<h>.json` | `{"item": <name>, "refusals": [[<reason>]]}`, one list of [reasons](door.md#forma-answer) per refusal kept, oldest first | `forma answer` | [`forma missing` and `forma account`](account.md#commands), [`forma give`](door.md#gives) |
+| `work/spent.json` | `{"answers": <n>, "runs": <n>}`, both nonnegative safe integers. If either is invalid, read both as zero. | `forma answer` and [`forma run`](evidence.md#forma-run) | [Allowance checks](door.md#spent), [account items](account.md#items) and design runs |
+| `work/sessions.json` | `[{"provider", "model", "session"}]`, each triple once in byte order of provider, model and session. Ignore invalid entries. A value other than an array gives no sessions. | `forma answer` | [Session checks](door.md#sessions) in `forma answer` and `forma decide` |
+| `work/lock` | `{"pid": <n>, "at": <time>}`, the process holding the [lock](door.md#lock) | Commands taking the lock | Commands taking the lock |
+| `work/tmp/` | Temporary files named for the writing process, containing the bytes to be written | Writers using [whole-file replacement](door.md#forma-answer) | No design reader |
+
+For a refusal file, `<h>` is the first twelve lowercase hexadecimal
+digits of the SHA-256 of the item's UTF-8 name. Check the stored name
+and the lists of reasons. A malformed list or a different name gives
+no history for this item. The next refusal kept for it replaces such
+a file. Acceptance deletes the item's file unless it names another item.
+The file has no separate session or time for a refusal.
+
+The writer renames each temporary file into place or removes it. The
+next process to acquire the lock clears temporary files left by
+processes that are no longer running.
 
 <a id="lock"></a>
 
 ## The writer's lock
 
-One writer at a time on each machine: Forma checks and takes in one answer at a
-time, and records one decision or writes one run's results at a time, each against
-the project as the one before it left it (M236).
+One project copy has one writer's lock, `work/lock`. It serialises the
+operations below. A command can do other work outside the lock.
 
-- A command that writes in the project folder holds `work/lock` from before it
-  reads what it checks until it has written what follows from it. An engine run is
-  not held under the lock; its results are written under it
-  ([evidence.md §forma-run](evidence.md#forma-run)). `forma decide` holds it to record
-  a decision (M236).
-- The lock appears whole in one step: Forma writes it in `work/tmp/` and links it
-  to `work/lock`, which fails while a lock is there. A command that finds the lock
-  held waits until it is gone. A lock that names no process running on this
-  machine is stale, and the next writer removes it (M56–57).
-- A command that only reads takes no lock and writes nothing in the project.
-  Read while an answer is being taken in, it may show that answer partly
-  written; the next read shows it whole (M54, M247).
-- So two answers submitted together for one item on one machine are one taken in
-  and one refused, the item no longer missing. Across clones there is no lock: two
-  clones can each take in an answer for one item, and their merge keeps one side's
-  files ([§copies](door.md#copies)).
+| Command | Work under the lock |
+| --- | --- |
+| `forma answer` | Read the project again, check allowance, count the submission, check it and record acceptance or refusal. |
+| `forma decide` | After showing and checking the decision, read the project again. If the record changed, recompute the showing. Refuse if it is no longer available or its token changed. Recheck and record the decision and any resulting changes. |
+| [`forma run`](evidence.md#forma-run) | Select and charge design runs. Release the lock for execution and local run output. Reacquire it to check and write results. |
+| `forma give` | Only when Explain needs [replay](door.md#gives), recheck the bases and hold the lock **through engine execution**. The initial read and packet assembly are outside the lock. |
+| `forma init`, `forma save`, `forma examine`, `forma link`, `forma unlink` | Check and replace a [named examination](checks.md#storage). Run its native operations before taking the lock. |
+
+On a design run's return, the question must still be owed and compose
+from the same project and generated files, matching names and SHA-256
+values. Otherwise discard the result. If execution stops with an
+exception, write no evidence. A returned `unanswered` result follows
+the [evidence rules](evidence.md#written). A timeout alongside another
+run writes no evidence and can be retried separately if still due and
+allowed.
+
+For an examination, compare the prior digest, including absence for a
+new record. Recheck new design citations or the Intent information being
+linked. Refuse on a mismatch. A changed record replaces the previous
+one by renaming a complete temporary file in the same folder. A refused
+batch saves no partial set of results. Saving the same manifest, files
+and design hashes again adds no revision.
+
+### Taking and releasing the lock
+
+1. Ensure `work/.gitignore` is in place. Write the lock file in
+   `work/tmp/`, then make a hard link to it at `work/lock`. This creates
+   the lock whole in one step and fails if the name is already present.
+   Remove the temporary name.
+2. If the lock already exists, read its `pid`. A positive safe integer
+   naming a live local process holds the lock. Treat a permission error
+   testing liveness as live. The lock's `at` gives no expiry. Wait and
+   retry while another live process holds it, normally every 50 ms.
+   Attempting to take the same lock twice in one process fails.
+3. If the file has disappeared, retry. A missing or invalid `pid`, an
+   unparseable file or a dead process makes the lock stale. Move a stale
+   lock aside under `work/tmp/`. If its contents changed in the meantime,
+   try to link the moved file back. Remove the temporary name and retry.
+4. On acquisition, clear abandoned temporary files. Release the lock
+   on completion or failure by removing `work/lock` only if its contents
+   still match the lock acquired.
+
+A command that only reads takes no lock and writes nothing in the
+project. It can see part of a multi-file answer during installation.
+A packet can also span more than one state of the record. Forma checks
+the submission against the project read under the lock, even if the
+agent obtained its packet earlier.
+
+If two agents submit an encoding, the second submission finds the slot
+filled after the first succeeds. It fails the item check. [Further
+witnesses and faults](models.md#owed) can still use distinct unused keys.
+Separate clones share no lock. Both can accept an answer for the same
+item before the [merge](door.md#copies).
 
 <a id="read-checks"></a>
 
 ## Checks whenever the project is read
 
-Every command reads the project. Whenever it does, it checks each file as this
-list says, and puts each accepted page, model file, slot and explanation to the
-checks its kind's contract makes of an answer, as the project now stands (M240,
-M247–249).
+Whenever Forma reads the design argument, including after a merge, it
+checks the following files. The [account](SPEC.md#the-account) uses
+the record that passes these checks. Examination records have their own
+[read checks](checks.md#storage).
 
-The files, and what they are checked by:
+| Files | Checks |
+| --- | --- |
+| `design/brief/` | Read documents and sources by the [brief rules](design.md#brief). They require no acceptance or receipt. |
+| [Pages](design.md#paths) elsewhere under `design/` | Match the [receipt](door.md#receipts), check the page's own form and apply the [restatement checks](design.md#at-read). |
+| Files in `decisions/` under `design/` | Check each [decision's name and contents](decisions.md#decision-file). |
+| [Model files and slots](models.md#paths) under `models/` | Match the receipt. Check `model.md`, engine file extensions and slot forms against the model where known. Check the model and slots against the current restatement. |
+| [Explanations and weaker forms](evidence.md#stems) | Match the receipt and check the form, surprise, weaker forms and authorship as specified below. |
+| [Evidence](evidence.md#question-names) under `models/` | Apply its [own checks](evidence.md#own-check), including its digest and the question named by its path. |
+| Every `receipt` | Check every line, including fields specific to the file it names. |
+| `design/.gitattributes` and `models/.gitattributes` | Check the required presence and exact bytes of the [Git files](door.md#copies). |
+| Other files or special entries in either tree outside `design/brief/` | Report a [change](door.md#change). This includes symbolic links. |
+| `work/` and `runs/` | Use the local rules for [scratch](door.md#scratch) and [run folders](evidence.md#runs). Neither supplies tracked evidence. |
 
-- **under `design/brief/`**: nothing: the developer's documents and sources,
-  which agents may write directly (M48, M240)
-- **the pages under `design/` outside `design/brief/`
-  ([design.md §paths](design.md#paths))**: their receipt
-  ([§receipts](door.md#receipts)), then
-  [design.md §at-read](design.md#at-read)'s checks
-- **each file under a `decisions/` folder of `design/`**: its name
-  ([decisions.md §decision-file](decisions.md#decision-file))
-- **under `models/`: `model.md`, engine files and slots
-  ([models.md §paths](models.md#paths)); explanations and weaker forms
-  ([evidence.md §stems](evidence.md#stems))**: their receipt
-  ([§receipts](door.md#receipts)), then their contract's checks
-- **evidence under `models/`
-  ([evidence.md §question-names](evidence.md#question-names))**: its own digest,
-  and that its question is the one its path names
-  ([evidence.md §own-check](evidence.md#own-check))
-- **every `receipt`**: each line parses ([§receipts](door.md#receipts))
-- **`design/.gitattributes`, `models/.gitattributes`**: each holds what Forma
-  writes there ([§copies](door.md#copies))
-- **any other file under `design/` outside `design/brief/`, or under `models/`,
-  and anything there that is neither a regular file nor a folder, a symbolic
-  link included**: nothing: it is not Forma's, and counts for nothing
-  ([§change](door.md#change)) (M240)
-- **under `work/`**: as [§scratch](door.md#scratch) says
-- **under `runs/`**: as [evidence.md §runs](evidence.md#runs) says
-- **anything else in the project folder**: not read, but git, for the diff alone
-  (M243–244)
+Other project files supply no part of the tracked design. The commands
+that consult Git are described under [Two copies](door.md#copies).
 
-Accepted files are also checked against:
+### Restrictions on accepted files
 
-- **the freeze**, as [models.md §freeze](models.md#freeze) states it: a file the
-  freeze holds whose bytes are not those an open surprise's basis names counts for
-  nothing (M143–147);
-- **the session rule**: the answer side of [§sessions](door.md#sessions) (M189);
-- **the authors**: an explanation or weaker form whose entry's session is one of
-  the authors of its surprise's model ([§receipts](door.md#receipts)) counts for
-  nothing (M237).
+**Freeze.** Each open surprise records the paths and hashes it holds in
+`held`. For TLC and Alloy these include `model.md` and the model's engine
+files. For a lifecycle model they include the confirmed lifecycle pages
+in the basis when the surprise opened. For a claim question they also
+include every accepted slot of that claim on that model, even a slot
+the question did not use.
 
-What fails its receipt, its name, its digest, these three, or a check of its own
-form ([design.md §at-read](design.md#at-read) says which of a page's checks are
-its own) is `change:<path>` ([§change](door.md#change)). Every other failure at
-read is what its contract makes of it, not a change: a citation or reference
-that no longer resolves leaves what holds it owed
-([design.md §at-read](design.md#at-read)); a model whose rows no longer match
-its parts is `model:<model>`, and a slot the model's files no longer accept is
-owed again ([models.md §parts-change](models.md#parts-change),
-[models.md §slot-currency](models.md#slot-currency)).
+Apply every open surprise's [freeze](models.md#freeze) independently.
+Report a missing held file. Discount a held file with different bytes,
+a new engine file for the frozen model or a new encoding, witness or
+fault for the frozen claim on that model. Compare paths and hashes
+regardless of dates. At submission the restriction is stronger. An
+answer cannot even resubmit the same bytes for a held path.
 
-Checked when an answer is submitted, and never at read: that its item is
-missing, the allowance ([§spent](door.md#spent)), the folder's rules
-([§answer-holds](door.md#answer-holds)), and what
-[models.md §model-answer](models.md#model-answer) and
-[§slot-answer](models.md#slot-answer) check only then (M236, M239–240,
-M247–249). So an answer taken in on another clone spends nothing here and is not
-refused here for this machine's allowance.
+**Sessions and authors.** Apply the [session rule](door.md#sessions) to
+the selected receipt entry. Also discount an explanation or weaker
+form whose entry's session is among the [authors](door.md#receipts) of
+the surprise's model.
 
-A file deleted, by hand or by a merge, leaves nothing to check, but a file the
-freeze holds ([§change](door.md#change)): it shows only through what rested on
-it, an item opening or standing changing, and through git (M240).
+### Other failures and deletions
+
+A failure of a file's own checks can give `change:<path>`. A broken
+relationship has the effect its contract specifies. A citation or
+reference that no longer resolves leaves work [owed](design.md#at-read).
+A model whose rows no longer match its parts needs a [Model answer](models.md#parts-change)
+as `model:<model>`. A slot that its model no longer accepts can be
+[owed again](models.md#slot-currency).
+
+When reading accepted files, do not repeat the checks on the item's
+availability to the agent, the [allowance](door.md#spent) or the
+[answer folder](door.md#answer-holds). The same applies to the checks
+specific to submission in [Model](models.md#model-answer) and
+[Fill a slot](models.md#slot-answer). Reading an answer accepted
+elsewhere spends nothing here and cannot reject it on local allowance
+grounds.
+
+A deleted file usually leaves no bytes to check. Its absence can reopen
+work or change standing, and Git can show the deletion. Required Git
+files and paths held by a freeze have explicit absence checks. A
+surviving file can also require a companion that is now missing.
 
 <a id="change"></a>
 
 ## `change:<path>`
 
-A file that counts for nothing shows as the item `change:<path>`, `<path>` from
-the project folder, with every reason ([§forma-answer](door.md#forma-answer))
-([account.md §items](account.md#items)). It is:
+A [change item](account.md#items) gives `<path>` relative to the project. In
+`forma missing --json`, `on` is that path and `found` joins the `says`
+texts of the reported [reasons](door.md#forma-answer) with `; `.
+Changes can appear even before intake.
 
-1. a page, model file, slot, explanation or weaker form with no entry
-   ([§receipts](door.md#receipts)): one edited by hand or by an editor, or
-   merged from both sides' text, or never taken in (M238). A developer's direct
-   edit of a page or a model file is one (M326–329);
-2. a page that fails a check of its own form
-   ([design.md §at-read](design.md#at-read));
-3. an accepted file the freeze, the session rule or the authors discount
-   ([§read-checks](door.md#read-checks)); a file the freeze holds that is gone,
-   cleared by restoring it ([models.md §freeze](models.md#freeze)); and an
-   explanation or weaker form that fails at read a check its answer passed
-   ([evidence.md §explain](evidence.md#explain)). Of that section's checks, at
-   read its check 2 asks only that `Question` and `Basis` name the surprise of
-   its stem, and its check 3 discounts no weaker form that the engine's parser
-   cannot check on this machine, for want of its toolchain, until it can;
-4. a file under a `decisions/` folder that is no decision
-   ([decisions.md §decision-file](decisions.md#decision-file));
-5. evidence whose digest fails, or whose question is not the one its path names;
-   its question is then missing, as if it had none
-   ([evidence.md §own-check](evidence.md#own-check));
-6. a receipt holding a line that does not parse ([§receipts](door.md#receipts));
-7. `design/.gitattributes` missing while `design/` holds a file outside
-   `design/brief/`, or `models/.gitattributes` missing while `models/` holds a
-   file, or either holding anything but what Forma writes there
-   ([§copies](door.md#copies)); a missing or altered `work/.gitignore` or
-   `runs/.gitignore` is no item, since Forma writes it again at its next write
-   there, and deleting either folder changes nothing the account says;
-8. any other file under `design/` outside `design/brief/`, or under `models/`,
-   and anything there that is neither a regular file nor a folder, a symbolic
-   link included: not Forma's.
+1. **No receipt entry.** A page, model file, slot, explanation or weaker
+   form has no [entry](door.md#receipts) matching its name and bytes.
+   This includes unaccepted files, direct edits by anyone, including the
+   developer, and merged text that matches no line.
+2. **Invalid form.** A [page](design.md#at-read), `model.md` or Markdown
+   slot fails a check of its own form. An engine file has the wrong
+   extension for its known engine.
+3. **Freeze, sessions, authorship or surprise files.** A [read
+   restriction](door.md#read-checks) discounts a file, a [held
+   file](models.md#freeze) is gone, a file shares a stem with no
+   surprise file, or an explanation or weaker form fails the applicable
+   [Explain checks](evidence.md#explain) below.
+4. **Invalid decision.** A file in a `decisions/` folder fails the
+   [decision checks](decisions.md#decision-file). A directory directly
+   inside `decisions/` and each file nested within it are changes too.
+5. **Invalid evidence.** The file fails its [own checks](evidence.md#own-check),
+   including a failed digest or a question inconsistent with the path.
+   Treat the question as having no such evidence. It needs a run if
+   the design run rules require one.
+6. **Invalid receipt.** A [line](door.md#receipts) fails to parse or
+   has fields incompatible with the file. The other valid lines remain
+   available.
+7. **Git attributes.** Either [attributes file](door.md#copies) has
+   different bytes, `design/.gitattributes` is missing while `design/`
+   contains a file outside `design/brief/`, or `models/.gitattributes`
+   is missing while `models/` contains a file. Missing or altered
+   `work/.gitignore` and `runs/.gitignore` give no item. Forma reinstates
+   each on its next write there.
+8. **Other files.** Any unrecognised file under `design/` outside
+   `design/brief/` or under `models/` counts for nothing. The same holds
+   for anything there other than a regular file or directory, including
+   a symbolic link.
 
-A file that counts for nothing is read as absent: what it holds is no part of the
-record, and what rests on it waits until it is restored or answered again, since
-Forma keeps no copy (M238). A file that fails only because another counts for
-nothing is not itself a change; it waits (M238, M240). What is at `<path>`, and
-what it is cleared by:
+### Explain checks on reading
 
-- **a page**: restoring it, or a Restate answer that holds it
-- **a model file**: restoring it, or a Model answer for its model
-- **a slot**: restoring it, or an answer for its slot
-- **an explanation or weaker form**: restoring it, or an Explain answer for its
-  surprise
-- **a file the freeze discounts**: the developer's ruling of the surprise, or
-  restoring the file it replaced
-- **a file the session rule or the authors discount**: restoring the file it
-  replaced, or an answer from another session
-- **a decision file**: restoring it, or removing what is no decision
-- **evidence**: the next run of its question
-  ([evidence.md §forma-run](evidence.md#forma-run)), or restoring it
-- **a receipt**: Forma's next write of it, or restoring it
-- **`.gitattributes`**: Forma's next write in its folder
-  ([§copies](door.md#copies)), or restoring it
-- **a file not Forma's**: removing it
+Check the explanation's form. For check 2, `Question` must match the
+surprise of its stem and `Basis` must give the first twelve hexadecimal
+digits of that surprise's basis digest. A companion whose surprise
+file is present but invalid waits for it.
 
-Whoever keeps the project's history restores a file, from git or wherever they
-keep it; Forma restores nothing (M238, M242–244). The answers this list names
-are submitted for `change:<path>` ([§answer-holds](door.md#answer-holds)) or for
-any item they serve.
+For check 3, require at least one weaker form only for a base question
+whose result was a violation of the encoding's own TLC `Invariant` or
+`Property` or Alloy `Claim`. Forbid weaker forms in all other cases,
+including a violation of the TLC type invariant. A forbidden weaker
+form fails even if the explanation does not count.
+
+Each key in `Weaker` must have a corresponding file. With a valid
+explanation, check that each weaker form is named, has the encoding's
+extension and passes the checks on encoding text. Defer checks that
+need a missing model or claim. If the parser cannot run for lack of
+the toolchain here, leave that check outstanding until it can run.
+This exception applies on reading. An answer that needs the parser
+must pass the check before acceptance.
+
+### Clearing a change
+
+Treat a discounted file as absent. What depends on it waits or becomes
+owed. A file that fails only because another counts for nothing acquires
+no change item of its own. Forma keeps no restoration copy. Whoever
+maintains the project's history can restore the required bytes from
+Git or another copy.
+
+| Affected file or rule | Ways to clear the change |
+| --- | --- |
+| Page | Restore the page or supply it in a Restate answer. |
+| Model file | Restore the file or supply a Model answer for the model. |
+| Slot | Restore the file or answer for the slot. |
+| Explanation or weaker form | Restore the file or supply an Explain answer if the surprise is open and has no accepted explanation. |
+| Freeze | Restore the held file, remove a new file or obtain the developer's ruling. Other open surprises can still hold the same file. |
+| Session or authorship | Restore an eligible version or supply an answer from an eligible session. |
+| Decision | Restore the file or remove the invalid file. |
+| Evidence | Restore the file or let the next [design run](evidence.md#forma-run) that writes its question replace it. |
+| Receipt | Restore it or let Forma replace the invalid lines on a subsequent write. |
+| `.gitattributes` | Restore it or let Forma reinstate it on the next [write](door.md#copies) in that tree. |
+| Unrecognised file | Remove it. |
+
+A replacement [answer](door.md#answer-holds) can serve `change:<path>`
+or another item for which it supplies the affected file. All ordinary
+checks still apply. In particular, an agent supplier listed for a
+change gives no exemption from a freeze.
 
 <a id="copies"></a>
 
 ## Two copies
 
-Two copies of a project meet through git (M242). Whoever runs Forma commits what it
-wrote; what nobody commits exists on one machine only (M242–243). Forma never
-commits, merges or restores: it reads git only to fetch the earlier copy for the
-diff ([account.md §diff](account.md#diff)), and of git's files it writes only
-`.gitignore` and `.gitattributes` (M243–244). A project commits `design/` and
-`models/`; `work/` and `runs/` stay out by the `.gitignore` Forma writes in each,
-so the project's own `.gitignore` needs no line for them (M56).
+The person maintaining the project commits and merges the files. Forma
+does neither and restores no earlier version. Track `design/` and
+`models/` for the [design argument](SPEC.md#tracking) and
+`.forma/examinations/NAME.json` for each [examination](checks.md#storage).
+Uncommitted changes remain local. Keep `work/` and `runs/` out of Git.
+Forma supplies their ignore files. The project's own `.gitignore` needs
+no change.
 
-Whenever Forma writes a file in `design/`, `models/`, `work/` or `runs/`, it first
-writes that folder's file below where the file is missing or holds anything else,
-so a change to it lasts only until then. Written by code, read by git; each line
-ends in a line feed.
+[`forma diff`](account.md#diff) can read a commit from Git to obtain an
+earlier copy. Comparison with another folder needs no Git history.
+[Explorer](project.md#explore) also runs `git rev-parse HEAD` and
+`git rev-parse --all` when computing its cache key. It hashes the two
+trimmed results, using `null` for a failed command. A change of revisions
+can invalidate the cache. Git history supplies no design standing.
 
-`work/.gitignore` and `runs/.gitignore`:
+### Git files
+
+Forma writes the following `.gitignore` and `.gitattributes` files.
+It leaves other Git files unchanged. Before a whole-file write, ensure
+that `work/.gitignore` and the file for the destination tree have
+exactly the stated bytes. Replace each missing or different file.
+Removal alone need not reinstate one. Each line ends in a line feed.
+
+**`work/.gitignore` and `runs/.gitignore`**
 
 ```
 *
 ```
 
-`design/.gitattributes`:
+**`design/.gitattributes`**
 
 ```
 * -text -ident -filter -working-tree-encoding
@@ -650,7 +893,7 @@ receipt merge=union
 brief/** !text !ident !filter !working-tree-encoding !merge
 ```
 
-`models/.gitattributes`:
+**`models/.gitattributes`**
 
 ```
 * -text -ident -filter -working-tree-encoding
@@ -658,62 +901,69 @@ brief/** !text !ident !filter !working-tree-encoding !merge
 receipt merge=union
 ```
 
-So git converts no byte of a file Forma wrote; merges no evidence by line, as every
-evidence file is JSON ([evidence.md §evidence-file](evidence.md#evidence-file)), and
-stops with a conflict whenever both sides changed one; and keeps both sides'
-receipt lines. `design/brief/` is left to git's own defaults (M244–245).
+The attributes disable text conversion, identifier expansion, filters
+and working-tree encoding for Forma's files in these trees. Files in
+`design/brief/` revert to Git's defaults for the listed attributes.
+Receipts use the union merge driver. JSON under `models/`, including
+every [evidence file](evidence.md#evidence-file), has line merging
+disabled.
 
-**Settling a merge.** A conflict in a file Forma wrote is settled by taking one
-side's file whole, never by editing it; a file one side removed and the other
-changed, by keeping the removal or the file whole, and its folder's receipt from
-the same side (M245–246).
+### Resolving a merge
 
-- **a page, model file, slot, explanation, weaker form**
-  - Git merges it: line by line
-  - Then: one both sides changed and git merged without a conflict holds neither
-    side's bytes, so it has no entry and is `change:`
-    ([§change](door.md#change)) until one side's file is restored whole
-- **a receipt**
-  - Git merges it: by union, keeping both sides' lines
-  - Then: each file's entry is the line its bytes match
-    ([§receipts](door.md#receipts))
-- **evidence, a surprise's own file included**
-  - Git merges it: not by line
-  - Then: the side taken stands, and its question's next run rewrites it when it
-    is not current; evidence merged by line anyway fails its digest
-    ([§change](door.md#change)). An open surprise is a file of its own, so
-    taking one side of its question's evidence never drops it (M143–145). Two
-    clones that found one answer at different times hold different times and
-    durations, so their evidence conflicts and one side is taken, either being
-    right
-- **a decision**
-  - Git merges it: without conflict, each being a new file under a name of its
-    own
-  - Then: both sides' are kept; which is in force is
-    [decisions.md §in-force](decisions.md#in-force)'s (M224)
+Resolve a conflict in a file Forma wrote by taking one side's file
+whole. Do not edit the contents to settle the conflict. If one side
+removed a file and the other changed it, keep the removal or the whole
+file, taking its folder's receipt from the same side.
 
-After a merge, the checks of [§read-checks](door.md#read-checks) find whatever
-it brought in that the record, the freeze or the session rule forbids
-(M247–249). What each machine keeps alone does not merge: refusals, the
-allowance spent, the sessions seen, the lock and a run in progress stay on their
-machine ([§spent](door.md#spent) to [§lock](door.md#lock); M239–240, M286).
+| File | Effect of the merge |
+| --- | --- |
+| Page, model file, slot, explanation or weaker form | Git can merge lines without a conflict. If the resulting bytes match no receipt line, the file has a [`change:` item](door.md#change). Restore a whole accepted version. |
+| Receipt | A union merge keeps both sides' lines. Select each file's [entry](door.md#receipts) by its bytes. |
+| Evidence, including a surprise's own file | Conflicting versions require a whole file. Even identical outcomes can have different times and durations. Either complete version can be taken in that case. A combined file whose digest fails is a change. The next applicable run can replace evidence that is no longer current. Taking one version of a question's evidence leaves the separate surprise file in place. |
+| Decision | Decisions with distinct names occupy separate files. Keep both. The [decision rules](decisions.md#in-force) determine which is in force. |
+
+The design attributes do not apply to examination records. Each saved
+examination must pass its own digest and record checks. Forma provides
+no automatic combination of divergent examination histories.
+
+After a merge apply the [read checks](door.md#read-checks), including
+the freeze and the session rule. Local refusals, [spending](door.md#spent),
+sessions seen only here, the [lock](door.md#lock) and runs in progress
+stay in their own copy.
 
 <a id="clock"></a>
 
 ## The clock rule
 
-Forma writes nothing while a tracked time is more than a minute ahead of its
-clock, so no time it writes is more than a minute before one the record holds
-(M52, M224). A tracked time is one Forma wrote into the record: a receipt line's
-`at` ([§receipts](door.md#receipts)), a decision's `At`
-([decisions.md §decision-file](decisions.md#decision-file)) and each time
-evidence holds ([evidence.md §keys](evidence.md#keys)), in a receipt line that
-parses, a decision read under its own name, or evidence whose digest holds.
+The design clock check compares the latest tracked time with the
+machine's clock. The check fails when the latest time is **more than
+60 seconds ahead**. Exactly 60 seconds is allowed. A refusal or
+warning names the file and the time. The check passes as soon as the
+difference is within the limit.
 
-- Before it writes anything in the project folder, a command compares the latest
-  tracked time with the machine's clock. More than sixty seconds ahead, the command
-  is refused, naming the file and the time, and writes nothing: not in the record,
-  not in `work/`, not in `runs/`.
-- A command that only reads still reads, and says which time is ahead.
-- Each time this contract writes is the machine's clock in UTC to the millisecond,
-  `YYYY-MM-DDTHH:MM:SS.sssZ` (M52).
+| Source | Times included |
+| --- | --- |
+| [Receipts](door.md#receipts) | `at` on every valid line, even if it matches no current file |
+| [Decisions](decisions.md#decision-file) | `At` on every valid decision read under its own name, even when no longer in force |
+| [Evidence](evidence.md#keys) | Valid `established` and `previous.until` times in files whose digest holds, including surprises, reductions and weaker forms, even if another check fails |
+
+Exclude filesystem dates, local scratch and examination records. Use
+UTC to the millisecond in the form `YYYY-MM-DDTHH:MM:SS.sssZ`. The
+value must name a real instant. Ordinary answer receipts use the
+machine's clock. A decision uses the machine's time if it is later than
+the latest tracked time. Otherwise add one millisecond to the latest
+tracked time. All decisions made together share this `At`. A redirect
+uses it for the page's receipt as well.
+
+| Operation | Effect when the check fails |
+| --- | --- |
+| `forma answer`, `forma run`, `forma decide` | Refuse with exit status 1. The initial check precedes the lock, spending and all writes in the record, `work/` and `runs/`. |
+| `forma give` | If an Explain replay is needed, refuse before taking the lock or writing the packet. Otherwise give the packet without a clock warning. |
+| `forma show`, `forma missing`, `forma account`, `forma box`, `forma diff`, `forma explore` | Continue reading and give the clock warning on standard error, including with `--json`. |
+| [`forma-explorer`](project.md#explore) | Keep the read index in memory. Check before and after computing an export and refuse the export if either check fails. |
+| Examination commands and the Intent passthrough | The design clock check does not apply. Examination writes still use the writer's lock. |
+
+The clock check applies at specific points. `forma run` checks again on
+first acquiring the lock. `forma decide` rechecks when recording, using
+the time taken for the decision. `forma answer` and Explain replay do
+not repeat the clock check after waiting for the lock.

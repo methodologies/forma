@@ -1,4 +1,5 @@
 // A document's title: its number in a circle, its name, its path, and a rule drawn out to the sheet's border.
+import { Fragment } from 'react';
 import type { Document } from '../../../domain/reading.ts';
 import { cx } from '../../ui/cx.ts';
 import text from '../../ui/text.module.css';
@@ -9,7 +10,9 @@ export function DocumentTitle({ document }: { document: Document }) {
     <div className={cx(text.forma, styles.title)}>
       <span className={styles.number}>{document.number}</span>
       <span className={styles.name}>{document.name}</span>
-      <span className={styles.path}>{document.path}</span>
+      <span className={styles.path}>
+        {document.path.split('/').map((part, i) => i === 0 ? part : <Fragment key={i}>/<wbr />{part}</Fragment>)}
+      </span>
     </div>
   );
 }

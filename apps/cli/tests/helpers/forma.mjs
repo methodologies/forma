@@ -4,7 +4,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { after } from 'node:test';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
@@ -21,8 +22,18 @@ export const fixtures = join(app, 'tests', 'fixtures');
 /** The SHA-256 of bytes or text, as 64 lowercase hexadecimal digits. */
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+// Keep all folders made by this test file under one disposable parent. A nested
+// fixture can still address a sibling by name, and a failed test leaves no project behind.
+let scratch;
+after(async () => {
+  if (scratch) await rm(await scratch, { recursive: true, force: true });
+});
+
 /** A new empty folder outside any project, for a project, an answer or a packet. */
-export const tempFolder = (prefix = 'forma-') => mkdtemp(join(tmpdir(), prefix));
+export async function tempFolder(prefix = 'forma-') {
+  scratch ??= mkdtemp(join(tmpdir(), 'forma-tests-'));
+  return mkdtemp(join(await scratch, prefix));
+}
 
 /** Writes `files`, a map from a path relative to `dir` to its text or bytes; a value of `null` writes nothing. */
 export async function writeFiles(dir, files) {
@@ -34,10 +45,23 @@ export async function writeFiles(dir, files) {
   return dir;
 }
 
-/** A project folder in a new temporary folder: a copy of `tests/fixtures/<name>` when a name is given, then `files` over it. */
+/** Read just the hand-written files of a fixture, with no project files added. */
+export function readFixture(name) {
+  const dir = join(fixtures, name);
+  if (!existsSync(dir)) throw new Error(`Missing fixture: ${name}`);
+  return snapshot(dir);
+}
+
+/** Copy a fixture into a folder, preserving symbolic links for the file checks. */
+export async function copyFixture(name, dir) {
+  await cp(join(fixtures, name), dir, { recursive: true });
+  return dir;
+}
+
+/** A new project with only the optional fixture and the test's own files. */
 export async function project(name = null, files = {}) {
   const dir = await tempFolder('forma-project-');
-  if (name) await cp(join(fixtures, name), dir, { recursive: true });
+  if (name) await copyFixture(name, dir);
   return writeFiles(dir, files);
 }
 

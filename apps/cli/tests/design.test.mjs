@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { project, answerFolder, forma, read, writeFiles, snapshot, tree, sha256, hasToolchain } from './helpers/forma.mjs';
+import { project, answerFolder, tempFolder, forma, read, readFixture, writeFiles, snapshot, tree, sha256, hasToolchain } from './helpers/forma.mjs';
 
 // Deliberately unspecified: presentation.md §reading does not fix nested
 // page/table/facts/move representations, and decisions.md §forma-show
@@ -17,7 +17,7 @@ const PART = 'design/parts/alpha/';
 const LIFE = `${PART}lifecycles/ticket/README.md`;
 const AT = '2000-01-01T00:00:00.000Z';
 const AUTHOR = { provider: 'fixture', model: 'author', session: 'answer-session' };
-const BASE = await snapshot(await project('design/base'));
+const BASE = await readFixture('design/base');
 
 // forms.md §page-rules specifies these hand-written field/table fixture forms.
 function table(columns, rows) {
@@ -312,6 +312,15 @@ describe('design.md §passages passages', () => {
       assert.equal(pin, sha256(`Purpose: Manages tickets.\nCites: ${sha256(canonical)}`));
     });
   }
+  test('design.md §passages a case-only heading change keeps coverage and lapses the confirmation', async () => {
+    const dir = await setup();
+    await confirmParts(dir);
+    assert.ok(!items(dir).some(i => i.item === 'confirm:parts'));
+    await writeFiles(dir, { 'design/brief/overview.md': BASE['design/brief/overview.md'].replace('# System', '# SYSTEM') });
+    const missing = items(dir);
+    assert.ok(!missing.some(i => i.item === `passage:${CITE}`));
+    assert.ok(missing.some(i => i.item === 'confirm:parts'));
+  });
   test('design.md §passages renaming a heading leaves its old citation unresolved and its new address uncovered', async () => {
     // design.md §passages; account.md §items: the old address is unresolved and the new one uncovered.
     const dir = await setup();
@@ -1323,7 +1332,7 @@ describe('forms.md §code-premises premises code adds', () => {
     ['postgres repeatable read', 'write skew, phantom'],
     ['oracle serializable', 'write skew, phantom'],
     ['sql server snapshot', 'write skew, phantom'],
-    ['mysql repeatable read', 'lost update, write skew, phantom'],
+    ['mysql repeatable read', 'read skew, lost update, write skew, phantom'],
     ['sql server repeatable read', 'read skew, phantom'],
     ['serializable', 'no anomaly'], ['postgres serializable', 'no anomaly'],
     ['sql server serializable', 'no anomaly'], ['mysql serializable', 'no anomaly'],
@@ -2623,7 +2632,7 @@ describe('design.md §code-journeys journeys added by code', () => {
     const decision = ruling.recorded[0].split('/').at(-1).slice(0, -3);
     const repair = `repair:${decision}`;
     assert.ok(items(dir).some(item => item.item === repair));
-    const packet = await answerFolder({});
+    const packet = await tempFolder('forma-packet-');
     query(dir, ['give', repair, packet]);
     for (const path of [LIFE, `${PART}actions.md`, 'forma/door.md', 'forma/account.md', 'forma/design.md', 'forma/decisions.md']) {
       assert.notEqual(await read(packet, path), null, path);
@@ -3378,7 +3387,7 @@ describe('design.md §restate Restate answers, removal and re-filing', () => {
       const dir = await withLifecycleModel({ slots: true });
       const item = `${claimSlotItem}/${kind}`;
       assert.ok(!items(dir).some(entry => entry.item === item));
-      const folder = await answerFolder({});
+      const folder = await tempFolder('forma-packet-');
       const packet = query(dir, ['give', item, folder]);
       for (const path of [claimPath, LIFE, slotPath, 'forma/door.md', 'forma/account.md', 'forma/models.md', 'forma/design.md', 'forma/evidence.md']) assert.ok(packet.files.some(file => file.path === path));
     });
@@ -3505,7 +3514,7 @@ describe('design.md §restate Restate answers, removal and re-filing', () => {
     assert.ok(explain);
     assert.ok(Object.hasOwn(explain, 'found'));
     assert.notEqual(explain.found, null);
-    const folder = await answerFolder({});
+    const folder = await tempFolder('forma-packet-');
     const packet = query(dir, ['give', explain.item, folder]);
     for (const name of ['door', 'account', 'evidence', 'models', 'decisions']) {
       assert.ok(packet.files.some(file => file.path === `forma/${name}.md`));
@@ -3813,7 +3822,7 @@ describe('design.md §restate Restate answers, removal and re-filing', () => {
   test('design.md §repairs-redirects: a lifecycle-model Repair applies lifecycle pages as a Restate answer', async () => {
     const { dir, repair } = await ruledLifecycleSurprise();
     // door.md §gives: the Repair packet adds decisions.md to its target contracts.
-    const folder = await answerFolder({});
+    const folder = await tempFolder('forma-packet-');
     const packet = query(dir, ['give', repair, folder]);
     assert.ok(packet.files.some(file => file.path === 'forma/decisions.md'));
     const bytes = lifecycle({}, [['idle', 'None.', 'None.'], ['active', 'active', 'closed'], ['closed', 'None.', 'None.']]);
@@ -3857,7 +3866,7 @@ describe('design.md §restate Restate answers, removal and re-filing', () => {
     const before = await read(dir, slotPath);
     const bytes = table(['Lifecycle', 'From', 'Action', 'To'], [['ticket', 'closed', 'open', 'active']]);
     const mechanism = 'Forbids reopening a closed ticket.';
-    const folder = await answerFolder({});
+    const folder = await tempFolder('forma-packet-');
     const packet = query(dir, ['give', repair, folder]);
     for (const name of ['door', 'account', 'design', 'models', 'evidence', 'decisions']) assert.ok(packet.files.some(file => file.path === `forma/${name}.md`));
     accepted(await submit(dir, { [slotPath]: bytes, 'repair.md': fields([['Mechanism', mechanism]]) }, repair));

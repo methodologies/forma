@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerFolder, forma, hasToolchain, project, read, sha256, snapshot, tempFolder, tree, writeFiles,
+  answerFolder, forma, hasToolchain, project, read, readFixture, sha256, snapshot, tempFolder, tree, writeFiles,
 } from './helpers/forma.mjs';
 
 // All fixtures are handwritten. Hashes, receipts and historical decision names
@@ -191,9 +191,9 @@ async function intake(dir, opts = [], who = MAKER) {
   return resultPaths(result);
 }
 async function base({ initialized = true, confirmed = true, files = {}, omit = [] } = {}) {
-  let dir = await project('decisions/base', files);
-  if (omit.length) dir = await project(null, Object.fromEntries(Object.entries(await snapshot(dir)).filter(([path]) => !omit.some((prefix) => path.startsWith(prefix)))));
-  const source = await snapshot(dir);
+  const source = { ...await readFixture('decisions/base'), ...files };
+  for (const path of Object.keys(source)) if (omit.some((prefix) => path.startsWith(prefix))) delete source[path];
+  const dir = await project(null, source);
   await accepted(dir, Object.fromEntries(Object.entries(source).filter(([path]) => !path.startsWith('design/brief/'))));
   if (initialized) await intake(dir);
   if (initialized && confirmed) await decide(dir, 'confirm', 'parts');
@@ -421,8 +421,7 @@ async function journeySurprise() {
   return { dir, ref, surprise: surprises[0] };
 }
 async function betaEvidence(dir, { cyclic = false } = {}) {
-  const fixture = await project('decisions/beta-lifecycle');
-  await accepted(dir, await snapshot(fixture));
+  await accepted(dir, await readFixture('decisions/beta-lifecycle'));
   const boundary = await read(dir, 'design/parts/beta/boundary.md');
   await accepted(dir, { 'design/parts/beta/boundary.md': boundary.replace('\n\n## Surface', `\n| observation | Observation | entity | machine | - | - | observer | observer | stated | ${CITE} |\n\n## Surface`) });
   const ref = 'beta/claims/safe';
@@ -444,13 +443,12 @@ async function nativeSurprise({ typeFailure = false, liveness = false } = {}) {
   const dir = await base({ initialized: false });
   resultPaths(forma(dir, ['decide', 'intake', '--situation', 'design new', '--words', 'Only observations are examined.', '--answers', '10', '--runs', liveness ? '3' : '2', '--tlc-seconds', '10', '--tlc-megabytes', '512', ...identity(), '--json']));
   await decide(dir, 'confirm', 'parts');
-  const fixture = await project('decisions/tlc');
-  const files = await snapshot(fixture);
+  const files = await readFixture('decisions/tlc');
   files['models/tiny/Tiny.tla'] = files['models/tiny/Tiny.tla'].replace("Observe == x' = x", typeFailure ? "Observe == /\\ x < 2\n           /\\ x' = x + 1" : "Observe == x' = 1");
   if (liveness) {
-    const fixture = await project('decisions/beta-lifecycle');
+    const fixture = await readFixture('decisions/beta-lifecycle');
     await accepted(dir, {
-      [pathOf('beta/lifecycles/observation')]: await read(fixture, pathOf('beta/lifecycles/observation')),
+      [pathOf('beta/lifecycles/observation')]: fixture[pathOf('beta/lifecycles/observation')],
       'design/parts/beta/boundary.md': (await read(dir, 'design/parts/beta/boundary.md')).replace('\n\n## Surface', `\n| observation | Observation | entity | machine | - | - | observer | observer | stated | ${CITE} |\n\n## Surface`),
       [pathOf('beta/claims/safe')]: (await read(dir, pathOf('beta/claims/safe'))).replace('| Kind | safety |', '| Kind | liveness |').replace('| Rests on | none |', '| Rests on | alpha/fair |'),
     });
@@ -458,9 +456,9 @@ async function nativeSurprise({ typeFailure = false, liveness = false } = {}) {
   }
   await accepted(dir, files);
   await accepted(dir, { 'models/tiny/model.md': files['models/tiny/model.md'] }, { strikes: [] });
-  const journeyFixture = await project('decisions/beta-lifecycle');
+  const journeyFixture = await readFixture('decisions/beta-lifecycle');
   const ref = 'beta/journeys/observe';
-  await accepted(dir, { [pathOf(ref)]: await read(journeyFixture, pathOf(ref)) });
+  await accepted(dir, { [pathOf(ref)]: journeyFixture[pathOf(ref)] });
   await decide(dir, 'confirm', ref);
   await decide(dir, 'confirm', 'beta/claims/safe');
   const citation = await passageHash(dir);
@@ -550,7 +548,7 @@ describe('decisions.md §who-decides — who decides', () => {
   // decisions.md §who-decides; door.md §forma-answer: no tracked file changes.
   test('decisions.md §who-decides answers cannot introduce a decision', async () => {
     const dir = await base();
-    const saved = await historical(await project(), { kind: 'decline', on: 'parts', pin: await partsPin(dir), words: 'Do not confirm.' });
+    const saved = await historical(await tempFolder(), { kind: 'decline', on: 'parts', pin: await partsPin(dir), words: 'Do not confirm.' });
     const folder = await answerFolder({ [`design/decisions/${saved.name}.md`]: saved.text });
     const before = await snapshot(dir, { skip: ['work'] });
     const result = forma(dir, ['answer', `passage:${CITE}`, folder, ...sessionArgs(AUTHOR), '--json']);
@@ -718,7 +716,7 @@ describe('decisions.md §decision-file — decision files', () => {
     // decisions.md §decision-file; account.md §items (confirmation owed).
     test(`decisions.md §decision-file ${mutation} corruption counts for nothing and is a change`, async () => {
       const dir = await base();
-      const scratch = await project();
+      const scratch = await tempFolder();
       const good = await historical(scratch, { kind: 'decline', on: CLAIM, pin: await claimPin(dir), words: 'Reject this unit.' });
       let text = good.text;
       if (mutation === 'field') text = text.replace('| By |', '| Unexpected |');
@@ -1195,7 +1193,7 @@ describe('decisions.md §kept-journeys — kept journeys', () => {
     assert.ok(!Object.hasOwn(fieldsOf(kept), 'Journey'));
   });
   test('decisions.md §kept-journeys a later decline retains the kept journey as declined while preserving its ruling', async () => {
-    // decisions.md §expects keeps the declined journey, counting nowhere, and meets its repair at once; decisions.md §decision-file preserves its ruling.
+    // decisions.md §expects keeps the journey outside the confirmed set and meets the decline at once.
     const { dir, surprises } = await rulingBase({ violation: true });
     const s = surprises.find((entry) => entry.data.kind === 'base');
     const r = (await rule(dir, [s.name])).records[0];
@@ -1506,8 +1504,8 @@ describe('decisions.md §redirect — redirects', () => {
     // decisions.md §redirect, §decision-file, §filing fix page, Words, filing and confirmation; door.md §receipts fixes the receipt.
     test(`decisions.md §redirect adds and receipts a new journey in ${where} from the supplied page`, async () => {
       const dir = await base();
-      const fixture = await project('decisions/journey');
-      let page = await read(fixture, 'README.md');
+      const fixture = await readFixture('decisions/journey');
+      let page = fixture['README.md'];
       if (where === 'together') page = page.replace('| wait |', '| alpha/wait |');
       const input = await answerFolder({ 'journey.md': page });
       const on = `${where}/journeys/new-wait`;
@@ -1524,8 +1522,8 @@ describe('decisions.md §redirect — redirects', () => {
     // decisions.md §redirect, §forma-show refuse absent claims, existing journeys and reserved keys.
     test(`decisions.md §redirect refuses redirect creation at ${on}`, async () => {
       const dir = await base();
-      const fixture = await project('decisions/journey');
-      const folder = await answerFolder({ 'journey.md': await read(fixture, 'README.md') });
+      const fixture = await readFixture('decisions/journey');
+      const folder = await answerFolder({ 'journey.md': fixture['README.md'] });
       await refusesUnchanged(dir, ['show', 'redirect', on, ...(on.includes('/claims/') ? ['--words', 'New claim.'] : ['--from', `${folder}/journey.md`])]);
     });
   }
@@ -1537,8 +1535,8 @@ describe('decisions.md §redirect — redirects', () => {
         await writeFiles(dir, { [pathOf(CLAIM)]: (await read(dir, pathOf(CLAIM))).replace('completes safely', 'has an unaccepted change') });
         await refusesUnchanged(dir, ['show', 'redirect', CLAIM, '--words', 'Replace it.']);
       } else {
-        const fixture = await project('decisions/journey');
-        let page = await read(fixture, 'README.md');
+        const fixture = await readFixture('decisions/journey');
+        let page = fixture['README.md'];
         if (problem === 'form') page = page.replace('| Origin | added |', '| Origin | invented |');
         if (problem === 'reference') page = page.replace('| wait |', '| absent |');
         if (problem === 'finding') page = page.replace('| 1 | Worker | wait | - | - | - |', '| 1 | Worker | advance | - | - | - |\n| 2 | Worker | advance | - | - | - |');
@@ -2212,8 +2210,7 @@ describe('decisions.md §carry — external basis and native bounds', () => {
     test(`decisions.md §carry ${engine} bounds pin rows in model order with their meanings`, { skip: !hasToolchain && 'toolchain absent' }, async () => {
       // decisions.md §carry fixes ordered bounds hashes and each meaning in the showing.
       const dir = await base();
-      const fixture = await project(`decisions/${engine}`);
-      const files = await snapshot(fixture);
+      const files = await readFixture(`decisions/${engine}`);
       const model = files['models/tiny/model.md'];
       await accepted(dir, files);
       // door.md §receipts: model.md records the strikes accepted with it; beta has no world row.
@@ -2237,8 +2234,7 @@ describe('decisions.md §carry — external basis and native bounds', () => {
   test('decisions.md §carry TLC liveness excludes the constraint and shows the choose trade', { skip: !hasToolchain && 'toolchain absent' }, async () => {
     // decisions.md §carry excludes the TLC liveness constraint and displays the choose trade.
     const dir = await base();
-    const fixture = await project('decisions/tlc');
-    const files = await snapshot(fixture);
+    const files = await readFixture('decisions/tlc');
     await accepted(dir, files);
     await accepted(dir, { 'models/tiny/model.md': files['models/tiny/model.md'] }, { strikes: [] });
     const ref = 'beta/claims/safe';
@@ -2556,8 +2552,7 @@ describe('decisions.md §filing — native ruling subjects', () => {
       const dir = await base();
       const engine = subject === 'facts' ? 'alloy' : 'tlc';
       resultPaths(forma(dir, ['decide', 'allow', `--${engine}-seconds`, '10', `--${engine}-megabytes`, '512', ...identity(), '--json']));
-      const fixture = await project(`decisions/${engine}`);
-      const files = await snapshot(fixture);
+      const files = await readFixture(`decisions/${engine}`);
       if (subject === 'action') files['models/tiny/Tiny.tla'] = files['models/tiny/Tiny.tla'].replace("Observe == x' = x", 'Observe == FALSE /\\ UNCHANGED x');
       if (subject === 'facts') files['models/tiny/Tiny.als'] = files['models/tiny/Tiny.als'].replace('no Flag and always Observe', 'some Flag and no Flag');
       if (subject === 'world row') {
@@ -2567,8 +2562,8 @@ describe('decisions.md §filing — native ruling subjects', () => {
         files['models/tiny/Tiny.tla'] = files['models/tiny/Tiny.tla'].replace('====', menu.map(([, operator]) => `${operator} == ${operator === 'Drop' ? 'FALSE /\\ ' : ''}UNCHANGED x`).join('\n') + '\n====');
       }
       if (subject === 'phases') {
-        const life = await project('decisions/beta-lifecycle');
-        await accepted(dir, { [pathOf('beta/lifecycles/observation')]: await read(life, pathOf('beta/lifecycles/observation')), 'design/parts/beta/boundary.md': (await read(dir, 'design/parts/beta/boundary.md')).replace('\n\n## Surface', `\n| observation | Observation | entity | machine | - | - | observer | observer | stated | ${CITE} |\n\n## Surface`) });
+        const life = await readFixture('decisions/beta-lifecycle');
+        await accepted(dir, { [pathOf('beta/lifecycles/observation')]: life[pathOf('beta/lifecycles/observation')], 'design/parts/beta/boundary.md': (await read(dir, 'design/parts/beta/boundary.md')).replace('\n\n## Surface', `\n| observation | Observation | entity | machine | - | - | observer | observer | stated | ${CITE} |\n\n## Surface`) });
         files['models/tiny/model.md'] = files['models/tiny/model.md'].replace('| Lifecycle | Over | Expression |\n| --- | --- | --- |', '| Lifecycle | Over | Expression |\n| --- | --- | --- |\n| beta/observation | e \\in {1} | IF x = 0 THEN "outside" ELSE "pending" |');
       }
       await accepted(dir, files);
@@ -2588,45 +2583,98 @@ describe('decisions.md §filing — native ruling subjects', () => {
 });
 
 describe('decisions.md §rulings — native world-row grouping', () => {
-  test('decisions.md §rulings claims with no shared premise group when their traces take one world row', { skip: !hasToolchain && 'toolchain absent' }, async () => {
-    // decisions.md §rulings fixes grouping by a shared world row; engines.md §trace fixes trace misbehaviour rows.
+  async function worldRowRun(engine, { source, end, target, other, encodings }) {
     const dir = await base();
-    resultPaths(forma(dir, ['decide', 'allow', '--tlc-seconds', '10', '--tlc-megabytes', '512', ...identity(), '--json']));
+    resultPaths(forma(dir, ['decide', 'allow', `--${engine}-seconds`, '10', `--${engine}-megabytes`, '512', ...identity(), '--json']));
     await accepted(dir, { 'design/parts/beta/boundary.md': (await read(dir, 'design/parts/beta/boundary.md')).replace('\n\n## Surface', `\n| remote | Remote observer | service | world | request-response | - | - | - | added | ${CITE} |\n\n## Surface`) });
     const struck = ['duplicate', 'delay', 'reorder', 'fail-forever', 'fail-then-succeed', 'crash', 'go-silent'].map((item) => `strike:beta/remote/${item}`);
     await decide(dir, 'carry', struck.join(','), ['--choice', 'carry']);
-    const fixture = await project('decisions/tlc');
-    const files = await snapshot(fixture);
+    const files = await readFixture(`decisions/${engine}`);
     files['models/tiny/model.md'] = files['models/tiny/model.md'].replace('| Row | Item | Operator | Parameters |\n| --- | --- | --- | --- |', '| Row | Item | Operator | Parameters |\n| --- | --- | --- | --- |\n| beta/remote | drop | Drop | none |');
-    // engines.md §slot-forms: observation has its own state, so its End does not
-    // depend on the separate world-row drop that violates the claims.
-    files['models/tiny/Tiny.tla'] = files['models/tiny/Tiny.tla']
-      .replace('VARIABLE x', 'VARIABLE x, observed').replace('vars == <<x>>', 'vars == <<x, observed>>')
-      .replace('Init == x = 0', 'Init == /\\ x = 0 /\\ observed = FALSE')
-      .replace("Observe == x' = x", "Observe == /\\ x' = x /\\ observed' = TRUE")
-      .replace('====', "Drop == /\\ x' = 1 /\\ UNCHANGED observed\n====");
+    if (engine === 'alloy') files['models/tiny/model.md'] = files['models/tiny/model.md']
+      .replace('1..3 | Up to three observations.', '2..2 | One step and the closing loop.')
+      .replace('2 | At most two flags.', '2 Observed, 2 Lost | Up to two observations and two losses.');
+    const ext = engine === 'tlc' ? 'tla' : 'als';
+    const entry = `models/tiny/Tiny.${ext}`;
+    files[entry] = source(files[entry]);
     await accepted(dir, files);
     await accepted(dir, { 'models/tiny/model.md': files['models/tiny/model.md'] }, { strikes: struck.sort() });
-    const journeyFixture = await project('decisions/beta-lifecycle');
-    await accepted(dir, { [pathOf('beta/journeys/observe')]: await read(journeyFixture, pathOf('beta/journeys/observe')), [pathOf('beta/claims/other')]: (await read(dir, pathOf('beta/claims/safe'))).replace('A request completes safely.', 'Every completion remains visible.') });
+    const journeyFixture = await readFixture('decisions/beta-lifecycle');
+    await accepted(dir, {
+      [pathOf('beta/journeys/observe')]: journeyFixture[pathOf('beta/journeys/observe')],
+      [pathOf('beta/claims/other')]: (await read(dir, pathOf('beta/claims/safe'))).replace('A request completes safely.', other),
+    });
     await decide(dir, 'confirm', 'beta/journeys/observe');
     const hash = await passageHash(dir);
     // design.md §pins fixes the action, journey and world-row receipt pins.
     const actionPin = sha256(`Actor: Observer (actor, machine, -, -)\nSentence: Observe the completion.\nCases: \nGuard: none\nCites: ${hash}`);
     const journeyPin = sha256(`Polarity: should happen\nExpected end: The completion is observed.\nRefused step: -\nCites: ${hash}\nStep 1: Observer | Observe the completion. | - | - | -`);
     const rowPin = sha256(`Names: Remote observer\nKind: service\nSide: world\nSeam: request-response\nIsolation: -\nReads: -\nWrites: -\nCites: ${hash}`);
-    await accepted(dir, { 'models/tiny/parts/beta/journeys/observe/schedule.md': '| Entity | Value |\n| --- | --- |\n\n| Step | Bindings |\n| --- | --- |\n| 1 | none |\n\n| Field | Value |\n| --- | --- |\n| Meaning | The completion is observed. |\n\n```tla\nEnd == observed\n```\n' }, { pins: [{ entry: 'beta/actions/observe', pin: actionPin }, { entry: 'beta/journeys/observe', pin: journeyPin }] });
-    await accepted(dir, { 'models/tiny/world/beta/remote/drop.tla': 'Target == x = 1\n' }, { pins: [{ entry: 'beta/boundary/remote', pin: rowPin }] });
-    for (const ref of ['beta/claims/safe', 'beta/claims/other']) {
+    const schedule = '| Entity | Value |\n| --- | --- |\n\n| Step | Bindings |\n| --- | --- |\n| 1 | none |\n\n'
+      + table([['Meaning', 'The completion is observed.']])
+      + '\n```' + (engine === 'tlc' ? 'tla' : 'alloy') + '\n' + end + '\n```\n';
+    await accepted(dir, { 'models/tiny/parts/beta/journeys/observe/schedule.md': schedule }, { pins: [{ entry: 'beta/actions/observe', pin: actionPin }, { entry: 'beta/journeys/observe', pin: journeyPin }] });
+    await accepted(dir, { [`models/tiny/world/beta/remote/drop.${ext}`]: target }, { pins: [{ entry: 'beta/boundary/remote', pin: rowPin }] });
+    for (const [key, encoding] of Object.entries(encodings)) {
+      const ref = `beta/claims/${key}`;
+      assert.equal(fieldsOf(await read(dir, pathOf(ref)))['Rests on'], 'none');
       await decide(dir, 'confirm', ref);
-      await accepted(dir, { [`models/tiny/parts/beta/claims/${ref.split('/').at(-1)}/encoding.tla`]: 'Invariant == x = 0\n' }, { pins: [{ entry: ref, pin: await claimPin(dir, ref) }] });
+      await accepted(dir, { [`models/tiny/parts/${ref}/encoding.${ext}`]: encoding }, { pins: [{ entry: ref, pin: await claimPin(dir, ref) }] });
     }
     ok(forma(dir, ['run', '--json']));
     const surprises = await surpriseRecords(dir);
-    assert.equal(surprises.length, 2);
+    assert.deepEqual(surprises.map(s => s.data.question.split('/').at(-2)), ['other', 'safe']);
+    for (const s of surprises) {
+      assert.equal(s.data.basis.engine.name, engine);
+      assert.equal(s.data.kind, 'base');
+      assert.equal(s.data.found.outcome, 'violation');
+    }
+    return { dir, surprises };
+  }
+  test('decisions.md §rulings claims with no shared premise group when their traces take one world row', { skip: !hasToolchain && 'toolchain absent' }, async () => {
+    // engines.md §slot-forms: observation has its own state, so its End does not
+    // depend on the separate world-row drop that violates the claims.
+    const { dir, surprises } = await worldRowRun('tlc', {
+      source: text => text.replace('VARIABLE x', 'VARIABLE x, observed').replace('vars == <<x>>', 'vars == <<x, observed>>')
+        .replace('Init == x = 0', 'Init == /\\ x = 0 /\\ observed = FALSE')
+        .replace("Observe == x' = x", "Observe == /\\ x' = x /\\ observed' = TRUE")
+        .replace('====', "Drop == /\\ x' = 1 /\\ UNCHANGED observed\n===="),
+      end: 'End == observed',
+      target: 'Target == x = 1\n',
+      other: 'Every completion remains visible.',
+      encodings: { safe: 'Invariant == x = 0\n', other: 'Invariant == x = 0\n' },
+    });
     for (const s of surprises) assert.ok(s.data.trace.states.some((state) => state.rows?.some((row) => row.misbehaviour === 'beta/remote/drop')));
     assert.deepEqual(waiting(dir), [surprises[0].name]);
   });
+  for (const dropAlone of [false, true]) {
+    const outcome = dropAlone ? 'group when only Drop takes the loop' : 'stay separate when Observe also takes every Drop step';
+    test(`decisions.md §rulings Alloy claims ${outcome}`, { skip: !hasToolchain && 'toolchain absent' }, async () => {
+      // presentation.md §rendering and engines.md §trace. Both predicates hold
+      // on the first step. Only a step without Observe counts as taking Drop.
+      const { dir, surprises } = await worldRowRun('alloy', {
+        source: () => `module Tiny
+var sig Observed {}
+var sig Lost {}
+pred Observe { ${dropAlone ? 'no Observed and ' : ''}some Observed' }
+pred Drop { some Lost' }
+fact Behavior { no Observed and no Lost and always (some Observed' and Drop) }
+`,
+        end: 'pred End { some Observed }',
+        target: 'pred Target { some Lost }\n',
+        other: 'At most one completion is observed at a time.',
+        encodings: { safe: 'assert Claim { always no Lost }\n', other: 'assert Claim { always lone Observed }\n' },
+      });
+      const observe = { action: 'beta/observe', bindings: {} };
+      const drop = { misbehaviour: 'beta/remote/drop', bindings: {} };
+      for (const { data: { trace } } of surprises) {
+        assert.equal(trace.states.length, 2);
+        assert.deepEqual(new Set(trace.states[1].rows), new Set([observe, drop]));
+        assert.deepEqual(new Set(trace.loop.rows), new Set(dropAlone ? [drop] : [observe, drop]));
+      }
+      assert.deepEqual(waiting(dir), dropAlone ? [surprises[0].name] : surprises.map(s => s.name));
+    });
+  }
 });
 
 describe('decisions.md §rulings — same-question basis ordering', () => {
@@ -2653,9 +2701,7 @@ describe('decisions.md §rulings — same-question basis ordering', () => {
 });
 
 describe('decisions.md §expects — repair evidence and multiple models', () => {
-  test('decisions.md §expects property-wrong encoding repairs remain owed on each unrepaired model', async () => {
-    // decisions.md §rulings, §expects: the encoding route meets the ruling only on every model its claim surprises ran on.
-    // models.md §model-repair requires each accepted model repair to change a ruled input and preserve that model's own files.
+  async function groupedModels() {
     const { dir } = await rulingBase();
     await betaEvidence(dir);
     const fault = 'models/lifecycles-beta/parts/beta/claims/safe/fault-return.md';
@@ -2666,6 +2712,11 @@ describe('decisions.md §expects — repair evidence and multiple models', () =>
     assert.equal(surprises.length, 2);
     for (const s of surprises) if (s.data.question.startsWith('lifecycles-beta/')) await explain(dir, s);
     const d = (await rule(dir, waiting(dir), 'property wrong')).records[0];
+    return { dir, d };
+  }
+
+  test('decisions.md §expects property-wrong encoding repairs remain owed on each unrepaired model', async () => {
+    const { dir, d } = await groupedModels();
     for (const [index, part] of ['alpha', 'beta'].entries()) {
       const remaining = itemNames(dir).filter((name) => name.startsWith(`repair:${d.name}`));
       const item = remaining.find((name) => name.endsWith(`/lifecycles-${part}`)) ?? remaining.find((name) => name === `repair:${d.name}`);
@@ -2683,6 +2734,126 @@ describe('decisions.md §expects — repair evidence and multiple models', () =>
       assert.equal(itemNames(dir).some((name) => name.startsWith(`repair:${d.name}`)), index === 0);
     }
   });
+  test('decisions.md §expects a redirect retires only its own model’s property repair', async () => {
+    const { dir, d } = await groupedModels();
+    const repairs = () => itemNames(dir).filter(name => name.startsWith(`repair:${d.name}/`));
+    const alpha = `repair:${d.name}/lifecycles-alpha`;
+    const beta = `repair:${d.name}/lifecycles-beta`;
+    assert.deepEqual(repairs().sort(), [alpha, beta]);
+    const words = ['--words', 'A request completes exactly once.'];
+    await decide(dir, 'redirect', CLAIM, words, words);
+    assert.deepEqual(repairs(), [beta]);
+    const folder = await answerFolder({
+      'repair.md': table([['Mechanism', 'Correct the prohibited observation phase.']]),
+      'models/lifecycles-beta/parts/beta/claims/safe/encoding.md': '| Lifecycle | Phase |\n| --- | --- |\n| observation | observed |\n',
+    });
+    assert.equal(ok(forma(dir, ['answer', beta, folder, ...sessionArgs(AUTHOR), '--json'])).accepted, true);
+    assert.deepEqual(repairs(), []);
+  });
+
+  test('decisions.md §expects a property repair must address a claim still at its recorded pin on this model', async () => {
+    const other = 'alpha/claims/dependent';
+    const { dir, surprises } = await rulingBase({ violation: true, refs: [CLAIM, other] });
+    const names = waiting(dir);
+    assert.equal(names.length, 2);
+    assert.deepEqual(surprises.map(s => s.data.kind), ['base', 'base']);
+    const [d] = (await rule(dir, names, 'property wrong')).records;
+    const words = ['--words', 'A request completes exactly once.'];
+    await decide(dir, 'redirect', CLAIM, words, words);
+    const item = `repair:${d.name}/lifecycles-alpha`;
+    assert.ok(itemNames(dir).includes(item));
+    const submit = async claim => {
+      const folder = await answerFolder({
+        'repair.md': table([['Mechanism', 'Forbid returning completed requests to ready.']]),
+        [`models/lifecycles-alpha/parts/${claim}/encoding.md`]:
+          '| Lifecycle | From | Action | To |\n| --- | --- | --- | --- |\n| request | done | wait | ready |\n',
+      });
+      return forma(dir, ['answer', item, folder, ...sessionArgs(AUTHOR), '--json']);
+    };
+    const before = await snapshot(dir, { skip: ['work', 'runs'] });
+    const refused = await submit(CLAIM);
+    assert.equal(refused.status, 1, refused.stdout);
+    assert.equal(refused.json.accepted, false);
+    assert.match(JSON.stringify(refused.json.reasons), /alpha\/claims\/dependent/);
+    assert.deepEqual(await snapshot(dir, { skip: ['work', 'runs'] }), before);
+    assert.ok(itemNames(dir).includes(item));
+    assert.equal(ok(await submit(other)).accepted, true);
+    assert.ok(!itemNames(dir).includes(item));
+  });
+
+  test('decisions.md §expects one grouped property ruling can combine an encoding repair with a restatement', async () => {
+    const { dir, d } = await groupedModels();
+    const alpha = `repair:${d.name}/lifecycles-alpha`;
+    const beta = `repair:${d.name}/lifecycles-beta`;
+    const encoding = await answerFolder({
+      'repair.md': table([['Mechanism', 'Correct the forbidden phase.']]),
+      'models/lifecycles-alpha/parts/alpha/claims/safe/encoding.md': '| Lifecycle | Phase |\n| --- | --- |\n| request | done |\n',
+    });
+    assert.equal(ok(forma(dir, ['answer', alpha, encoding, ...sessionArgs(AUTHOR), '--json'])).accepted, true);
+    assert.deepEqual(itemNames(dir).filter(name => name.startsWith(`repair:${d.name}`)), [beta]);
+    const page = pathOf('beta/claims/safe');
+    const restatement = await answerFolder({
+      'repair.md': table([['Mechanism', 'State the observation guarantee.']]),
+      [page]: (await read(dir, page)).replace('A request completes safely.', 'A completed observation remains recorded.'),
+    });
+    assert.equal(ok(forma(dir, ['answer', beta, restatement, ...sessionArgs(AUTHOR), '--json'])).accepted, true);
+    assert.ok(!itemNames(dir).some(name => name.startsWith(`repair:${d.name}`)));
+  });
+
+  test('decisions.md §expects an ordinary Restate answer cannot claim credit for a previous redirect', async () => {
+    const { dir } = await rulingBase({ refs: [CLAIM, 'alpha/claims/dependent'] });
+    const [d] = (await rule(dir, waiting(dir), 'property wrong')).records;
+    const words = ['--words', 'A request completes exactly once.'];
+    await decide(dir, 'redirect', CLAIM, words, words);
+    await writeFiles(dir, { 'design/brief/addition.md': '# Addition\n\nRecord completion explicitly.\n' });
+    const page = (await read(dir, pathOf(CLAIM))).replace(CITE, `${CITE}, design/brief/addition.md#addition`);
+    const folder = await answerFolder({ [pathOf(CLAIM)]: page });
+    assert.equal(ok(forma(dir, ['answer', 'passage:design/brief/addition.md#addition', folder, ...sessionArgs(AUTHOR), '--json'])).accepted, true);
+    const receipt = JSON.parse((await read(dir, pathOf(CLAIM).replace('README.md', 'receipt'))).trim());
+    assert.ok(!receipt.answers?.includes(d.name));
+    assert.ok(itemNames(dir).includes(`repair:${d.name}/lifecycles-alpha`));
+  });
+
+  test('models.md §model-repair a redirected claim cannot supply the original input for another claim’s repair', async () => {
+    const { dir } = await rulingBase({ violation: true });
+    const other = 'alpha/claims/dependent';
+    await decide(dir, 'confirm', other);
+    const folder = 'models/lifecycles-alpha/parts/' + other;
+    const form = '| Lifecycle | From | Action | To |\n| --- | --- | --- | --- |\n';
+    const change = form + '| request | done | wait | ready |\n';
+    const witness = (phase) => table([['Meaning', 'The completed request waits.']]) + '\n' + form + `| request | done | wait | ${phase} |\n`;
+    await accepted(dir, {
+      [folder + '/encoding.md']: change,
+      [folder + '/witness-wait.md']: witness('ready'),
+      [folder + '/fault-return.md']: table([['Action', '-'], ['Mechanism', 'Waiting reopens a completed request.']])
+        + '\n| Lifecycle | Phase | Action | Outcome |\n| --- | --- | --- | --- |\n| request | done | wait | ready |\n',
+    }, { pins: [{ entry: other, pin: await claimPin(dir, other) }, { entry: LIFE, pin: await lifecyclePin(dir) }] });
+    ok(forma(dir, ['run', '--json']));
+    const surprises = await surpriseRecords(dir);
+    assert.deepEqual(surprises.map(s => s.data.kind).sort(), ['base', 'witness']);
+    const missed = surprises.find(s => s.data.kind === 'witness');
+    assert.ok(missed.data.basis.files.some(f => f.path === folder + '/witness-wait.md'));
+    assert.ok(!missed.data.basis.files.some(f => f.path === folder + '/encoding.md'));
+    await explain(dir, missed);
+    const [d] = (await rule(dir, waiting(dir), 'property wrong')).records;
+    const words = ['--words', 'A request completes exactly once.'];
+    await decide(dir, 'redirect', CLAIM, words, words);
+    const item = `repair:${d.name}/lifecycles-alpha`;
+    const submit = async files => forma(dir, ['answer', item, await answerFolder(files), ...sessionArgs(AUTHOR), '--json']);
+    const files = {
+      'repair.md': table([['Mechanism', 'Correct the waiting transition and its witness.']]),
+      ['models/lifecycles-alpha/parts/' + CLAIM + '/encoding.md']: change,
+      [folder + '/encoding.md']: form + '| request | done | advance | ready |\n',
+    };
+    const before = await snapshot(dir, { skip: ['work', 'runs'] });
+    const refused = await submit(files);
+    assert.equal(refused.status, 1, refused.stdout);
+    assert.match(JSON.stringify(refused.json.reasons), /witness-wait/);
+    assert.deepEqual(await snapshot(dir, { skip: ['work', 'runs'] }), before);
+    assert.equal(ok(await submit({ ...files, [folder + '/witness-wait.md']: witness('done') })).accepted, true);
+    assert.ok(!itemNames(dir).includes(item));
+  });
+
   test('decisions.md §expects an offered journey decline requires its lifecycle part repair and is offered afresh after that lifecycle changes', async () => {
     // decisions.md §expects: unlike a picked or kept journey, an offered decline sends a repair of its lifecycle's part.
     // design.md §code-journeys regenerates the declined offer; door.md §repair-answer refuses an answer that does not meet its decision.

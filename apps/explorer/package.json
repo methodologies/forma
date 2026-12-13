@@ -1,8 +1,8 @@
 {
   "name": "@forma/explorer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Reads a Forma project: the brief as written, with its examination beside each section.",
+  "description": "Explore formal specifications, recorded evidence and the software design they describe.",
   "license": "CC0-1.0 OR 0BSD",
   "repository": "github:methodologies/forma",
   "type": "module",

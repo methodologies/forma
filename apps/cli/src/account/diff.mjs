@@ -16,7 +16,7 @@ import { journeyRules, spanRules } from '../evidence/conformance.mjs';
 import { evidenceContext } from '../evidence/context.mjs';
 import { modelStates, slotStates, writtenLater } from '../evidence/currency.mjs';
 import { byName, claimQuestions, modelQuestions, reductionPlan, weakerForms, weakestFailing } from '../evidence/questions.mjs';
-import { CANNOT_KNOW } from './reading.mjs';
+import { CANNOT_KNOW, decisionState } from './reading.mjs';
 import { CHECKPOINTS, kindOf } from './items.mjs';
 
 const run = promisify(execFile);
@@ -298,12 +298,9 @@ function diffOf(then, now, from) {
   const L = (kind, ref, t, n, extra = {}) => ({ kind, ref, ...extra, out: { kind, ref, then: t, now: n } });
   // Went stale.
   const stale = [];
-  // A decision's state as the reading names it (presentation.md §reading; decisions.md §in-force "decides nothing", and a carry whose
-  // basis claim is not established "has lapsed too", as account.md §standing's fixpoint counts it).
+  // A decision's state as the reading names it (presentation.md §reading).
   const stateOf = (acc, d) => {
-    const s = acc.design.force.states.get(d.name)?.state ?? null;
-    const carry = d.kind === 'carry' ? acc.standing.carries.get(d.on) : null;
-    if (s === 'in force' && carry?.by?.name === d.name && carry.carried && !carry.counted) return 'lapsed';
+    const s = decisionState(acc, d)?.state ?? null;
     return s === 'nothing' ? 'decides nothing' : s;
   };
   for (const d of then.project.decisions) {

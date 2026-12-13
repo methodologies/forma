@@ -84,7 +84,8 @@ export function titleBlock(ctx: Context): TitleBlock {
             label: recorded ? LABEL.hereDiffers : LABEL.asRecorded,
             says: recorded && hereCause ? hereCause.says : LABEL.differs,
           },
-    build: `${LABEL.forma} ${graph.versions.forma.version}${graph.versions.forma.source ? `+${graph.versions.forma.source}` : ''} · ${engines}`,
+    build: `${LABEL.forma} ${graph.versions.forma.version}${graph.versions.forma.source ? `+${graph.versions.forma.source}` : ''}`,
+    designEngines: engines,
     sheets: [
       plural(ctx.order.files.length, LABEL.document),
       plural(g.byKind('part').length, LABEL.part),

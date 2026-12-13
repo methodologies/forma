@@ -1,245 +1,434 @@
 # Alloy as Forma runs it
 
-What Alloy 6.2.0 does with what Forma composes, which way each trap errs, and
-how to see it before you submit.
+In a named examination, [Alloy `run` or `check`](examine.md#choose-the-operation)
+selects a labelled command in a standalone module without `open`. An
+instance of `run` witnesses the predicate. An instance of `check` breaks
+the assertion. The corresponding negative results, `no-witness` and
+`no-counterexample`, apply within the command's bounds.
+
+In a design run (`forma run`), Forma writes `FormaExam.als`. This
+wrapper opens the entry module, includes the relevant slot text and
+observers, and asks one question at the model's bounds. The examples
+below use Alloy 6.2.0.
 
 ## 1. What Forma composes, and what follows for what you write
 
-**The model's own facts give its behaviour; the rows only observe it.** Code
-writes no next-state relation for Alloy (the engines contract §alloy). A step
-the facts allow happens whether or not a row names it, and a row's predicate
-is observed for every allowed step it is true of, called or not. So the fact
-that says what a step may be, usually `always (...)` over a disjunction of
-the action and misbehaviour predicates, is the next-state relation you write.
+The model's own facts give its behaviour. [TLC](tlc.md#1-what-forma-composes)
+uses the tables to construct its next-state relation. The Alloy wrapper
+uses them to observe steps. A step the facts allow can occur without a
+row. A row's observer records every binding in the row's domains for
+which its predicate holds on that step, even if a different predicate
+allowed the step.
 
-**A fact is a silent guard.** It removes behaviours and raises no alarm. Write
-the design's guards inside the action predicates, from each action's own
-sentence. Keep facts for the initial state, the step relation, and relations
-the signatures' types cannot say.
+Consider a seller who issues a ticket on the strength of an earlier
+availability check. In this model `seenFree` records customers' outstanding
+offers and `issued` records the tickets they hold. Each relation pairs a
+person with a seat.
 
-**The wrapper leaves out every behaviour that takes a struck misbehaviour:** a
-step its row holds for and no Actions row does. Still leave the struck item
-out of the step relation whenever you write the model, keeping its predicate
-and row: facts that need the struck step lose the behaviours that took it. A
-strike alone does not make a Model answer owed; when a model you cannot
-answer for still takes a struck item, say so in your report.
+```alloy
+module Booking
 
-**The facts question shows only that one instance exists.** It is `run {}`
-at the model's bounds, and one state looping to itself answers it. It does not
-show that an action is possible, a guarded state reachable, or that every
-reachable state can go on (section 3). A facts question not reached blocks
-every claim on the model, and nothing clears it.
+sig Seat {}
+sig Person {
+  var seenFree: set Seat,
+  var issued: set Seat
+}
 
-**The names kept for code.** No model file, definition or tabled parameter may
-begin `Forma` or `forma`, and no definition may be `Claim`, `Target`, `Fault`
-or `End`. The wrapper is `FormaExam.als`, and would overwrite a file so named.
+pred Look[p: Person, s: Seat] {
+  no issued.s
+  seenFree' = seenFree + (p -> s)
+  issued' = issued
+}
 
-**A slot is one definition:** exactly `assert Claim`, `pred Target`,
-`pred Fault` with its action's parameters, or, in a schedule of a journey that
-should happen, `pred End`. Nothing stands beside it, no
-helper, fact, `open` or `private`; a helper goes in the model through a Model
-answer. What the engine cannot express is the `Cannot express` file (the
-engines contract §slot-forms), never a weakened assertion. The parser does not
-tell a state predicate from an action: keep `Target` a state predicate.
+pred Issue[p: Person, s: Seat] {
+  (p -> s) in seenFree
+  issued' = issued + (p -> s)
+  seenFree' = seenFree - (p -> s)
+}
 
-**A fault is a copy of a file with one predicate replaced** by your
-`pred Fault` and a predicate of the action's name that applies it to its
-parameters. The claim is checked on that copy.
+pred Idle {
+  seenFree' = seenFree
+  issued' = issued
+}
 
-- It reaches every predicate that calls the faulted one, a duplicate written
-  as a call to the action included, and a violation through that shows
-  nothing of the named mechanism. Give such a predicate a body of its own.
-- It reaches nothing the facts do not call by name: a step relation that
-  writes an action's body out leaves the behaviour as it was. Let the step
-  relation call each action's predicate.
-- `Fault` is parsed in the copy, where names the entry sees may not be. Write
-  it from names the defining file has.
+fact Behaviour {
+  no seenFree
+  no issued
+  always (Idle or (some p: Person, s: Seat | Look[p, s] or Issue[p, s]))
+}
+```
+
+Two people can see a seat free before either buys it. The first sale
+removes only the first customer's offer. The second customer's `Issue`
+still succeeds. Put `no issued.s` in `Issue` only if the brief says
+the seller checks again and issues the ticket in one indivisible step.
+
+Keep each guard in its action predicate. Use facts for the initial
+state, the step relation and restrictions on relations that the
+signature types cannot express. A fact that rules out a behaviour
+removes it from every search without reporting a violation.
+
+**Struck misbehaviours.** The wrapper excludes a step when a struck
+misbehaviour's row holds and no Actions row holds. A step matching
+both remains possible. Leave the struck alternative out of the step
+relation when writing the model. You can retain its predicate and
+row. A strike alone need not make a new Model answer due. If an
+existing model still depends on the excluded step, report which
+behaviours the wrapper can lose.
+
+**Definitions.** Reserve the prefixes `Forma` and `forma` for generated
+files and definitions. Keep them off table parameters, including the
+one in each Over cell. The model must leave `Claim`, `Target`, `Fault`
+and `End` available for slots (engines contract §model-fields).
+
+The native text in a slot supplies one definition. Write `assert Claim`,
+`pred Target`, `pred Fault` with its action's parameters or, for a
+should-happen schedule, `pred End`. Helpers belong in a Model answer.
+A fact, `open`, second definition or `private` modifier in the slot
+causes refusal. Keep `Target` and `End` predicates of a state. Alloy's
+parser cannot enforce that distinction. Use `Cannot express` with the
+reason if the model cannot express the whole claim.
+
+**Faults.** Forma copies the file defining the action. In the copy it
+replaces the predicate with `pred Fault` and a predicate of the original
+name that passes its parameters to `Fault`. Forma checks the unchanged
+assertion on this copy (engines contract §alloy).
+
+- If the step relation calls `Issue`, the fault changes that step. If
+  the fact spells out the body of `Issue`, those lines stay unchanged.
+- Every caller now uses the fault. This includes a misbehaviour that
+  duplicates a sale by calling `Issue` and an assertion that refers to
+  `Issue`. Give the duplicate its own body. A violation through a
+  second changed predicate may say little about the mechanism.
+- Write `Fault` with names visible in the defining file. The entry may
+  see names a module it opens cannot see.
 
 ## 2. Facts, predicates and the empty pass
 
-A `check` passes whenever the facts admit no counterexample.
+For the sale, put the assertion in the encoding and the target in a
+separate [witness slot](slot.md#witness).
 
-| What over-constrains | What catches it |
+```alloy
+assert Claim { always (all s: Seat | lone issued.s) }
+```
+
+```alloy
+pred Target { some s: Seat | not lone seenFree.s }
+```
+
+The assertion forbids two people holding tickets for one seat. It
+allows one person to hold several seats. Two tickets for the same
+person and seat would give just one pair in `issued`. To detect that
+kind of duplicate, give each ticket an identity. The witness requires
+two people to have outstanding offers for one seat. Forma asks
+`check Claim` and `run { eventually Target }` separately.
+
+Suppose someone adds `fact { always (all s: Seat | lone seenFree.s) }`.
+The seller can now offer the seat to only one person at a time. After
+the sale, `Look` refuses a new offer. A check can find no violation
+because the fact has removed the race.
+
+| What over-constrains the search | What exposes it |
 | --- | --- |
-| facts that admit no instance | the facts question, not reached |
-| an action no behaviour can take | its enabled question, not reached |
-| a reachable state no behaviour can hold | a witness or path that asks for it |
-| a fact that says what the claim says | the claim's fault, not caught |
-| a fact that forbids the design's trigger, while the fault reaches the violation another way | nothing |
+| No instance satisfies the facts within the bounds. | The `facts` question, `run {}`, gives `not reached`. This blocks claims on the model. |
+| No behaviour can take an action. | Its `enabled` question gives `not reached`. |
+| No behaviour reaches a particular situation. | A witness or path that requires that situation gives `not reached`. |
+| A fact enforces the assertion even after the mechanism is removed. | The property's fault goes uncaught. |
+| A fact excludes the trigger, a weaker witness still succeeds and a fault breaks the claim another way. | All these controls can match. Inspect the fact and ask for the missing trigger itself. |
 
-The last row is silent. A fact "no two people see one seat free at once"
-hides a seat booking's race, yet the witness, enabled and facts questions are
-reached and the fault "take without looking" is caught. So a fact needs a
-reason in the design's or the brief's words, never "so that the claim holds".
-A narrowing the world needs is a bound or a premise the developer carries.
+The last case can occur here. A witness to a single offer succeeds.
+The fault “take without looking” removes the need for an offer and
+lets both customers buy. The assertion catches it. Only the witness
+to **both** offers tests the restriction that hid the race. Give each
+fact a reason in the brief. If the argument depends on narrowing what
+the world can do, state the bound or premise for the developer to carry.
 
 ## 3. Time in Alloy 6
 
-**Every trace is infinite, found as a lasso:** a finite list of states whose
-last steps back to one of them. A behaviour that ends in the design exists in
-the model only if its last state can step for ever, to itself or round a loop.
+Alloy represents an infinite behaviour by a **lasso**, a finite list
+of states whose last step returns to one of them. A single state
+looping to itself can satisfy `run {}`. That result leaves open whether
+any particular action can occur and whether every intended state has
+a continuation.
 
-**A state from which no step is possible is invisible to a check.** No trace
-passes through it, or through a state whose every continuation leads to one:
-a `check` passes there and a `run` fails, while the facts and enabled
-questions are reached. Ask of each reachable state whether the facts let it
-go on, and ask for the design's end states by a witness of your own. Never
-forbid a step that changes nothing: where nothing more happens, the world
-still goes on.
+Return to the model in section 1. Allow two customers and one seat.
+Remove `Idle` from `Behaviour`. While the seat is free, `Look` can
+repeat. Once both customers have bought it and no offers remain,
+neither `Look` nor `Issue` can occur. No infinite trace can include
+that final state. The double sale disappears from the check even
+though the four actions leading to it still make sense one by one.
+Restore `Idle` so a completed sale can persist. Seek a witness to the
+intended end state and check the effect of idle steps on progress.
 
-**Steps.** `N steps` lets a trace hold at most N states, its loop included,
-and a violation first seen in state k needs at least k. With no steps given,
-Alloy's default is ten. At `1 steps` only steps that change nothing exist, and
-Forma flags `tiny-trace`. Give the steps the claim's worst story needs, two of
-each contender acting in turn, and a few more. Steps are never reduced.
+**Steps.** `N steps` allows at most N transitions, counting the step
+back to the loop's start. That leaves room for N states. The default
+maximum is ten. The first double sale needs five distinct states.
 
-**Frame conditions.** A predicate that says nothing of a `var` relation lets
-the step set it to anything: a check fails by a step the design cannot take,
-loud, and a witness, path or enabled question is reached by it, silent. Every
-action and misbehaviour predicate says what each `var` relation becomes,
-"unchanged" included. A predicate that says only its guard holds for every
-step taken while the guard is true. A frame is necessary, not sufficient:
-read each step for a relation that changed and its sentence does not change.
+| State | Last action | Outstanding offers | Ticket holders |
+| --- | --- | --- | --- |
+| 1 | Initial state | None | None |
+| 2 | First customer looks | First | None |
+| 3 | Second customer looks | Both | None |
+| 4 | First customer buys | Second | First |
+| 5 | Second customer buys | None | Both |
+
+`Idle` can loop at state 5. At `4 steps` the witness in section 2 can
+succeed while the assertion has no counterexample. At `1 steps` every
+transition must return to the same state. Forma flags `tiny-trace` on
+a base result of `no violation` with fewer than two steps. There is no
+flag for the missing fifth state. Allow room for the whole failure,
+including the loop and any extra states the observers need.
+
+**Frame conditions.** Remove `issued' = issued` from `Look`. The step
+can now change the ticket relation within the other constraints. A
+single look could issue both tickets, or supply a witness to a sale
+nobody made. Inspect what changed before accepting a trace. Give each
+action and misbehaviour a condition for every variable relation,
+including those that stay unchanged. A predicate with only a guard
+can match every step from a state in which the guard holds.
 
 ## 4. Scope
 
-**The Bounds form.** The required `scope` row is what follows `for`: a default
-number; a default number, ` but ` and signature bounds; or signature bounds
-alone; steps and bitwidth are rows of their own. The default number bounds
-each top-level signature the scope does not name; a `one` signature holds one
-atom whatever the scope. `exactly n Sig` fixes a count, `n Sig` caps it, and a
-child never holds more than its top-level parent: `for 1 but 2 Staff` gives
-one Staff.
+The required `scope` row in Bounds gives what follows `for`. Use a
+default number, signature bounds alone, or both as in
+`2 but exactly 1 Seat`. The optional `steps` row takes a number or a
+range such as `1..5`. The optional `int` row gives the integer bitwidth,
+at least one.
 
-**Small, but able to interact.** Give every signature whose atoms contend at
-least two, the same request able to arrive twice, and one more than each
-limit. Forma flags `tiny-scope` when a signature declared without `one`,
-`lone` or `abstract` may hold fewer than two, but misses a bound on a middle
-signature and a `one` signature where the design has many.
+The default caps top-level type signatures without an explicit or
+inferred bound. `exactly 2 Person` requires two people and `2 Person`
+allows fewer. A `one` signature requires one atom.
 
-**Integers wrap at the bitwidth.** At bitwidth b integers run from −2^(b−1)
-to 2^(b−1)−1; the default is 4, from −8 to 7. Forma does not pass `-n`, so at
-3 Int a counter steps from 3 to −4, a false alarm, and four books count as
-−4, so "never more than 3 on the shelf" passes, silent. Give every count and
-value the claim compares room for one more than its limit, and no more: each
-bit doubles the integer atoms (section 5). The row is at least 1. Where the
-design needs only order or identity, use atoms.
+Suppose `Staff` extends the non-abstract `Person` of section 1.
+With `for 1 but 2 Staff`, the default limits `Person` to one atom.
+Every staff member is a person, so there can be at most one. Now make
+`Person` abstract with `Staff` its only child. Alloy infers the parent's
+bound from the sum of its children's bounds before applying the
+default. The same command can now admit two staff members. In a local
+copy, try `run { not lone Staff } for 1 but 2 Staff` in each version.
 
-**`util/ordering` makes its signature's scope exact.** At `for 3` an ordered
-signature holds exactly three, so two are not examined. Where a smaller
-population matters, run it yourself and report what the Bounds leave out.
+In a design model that opens `util/ordering` for a signature, the
+scope of that signature becomes exact. At `for 3` a population of two
+then goes unexamined. If it matters, check it separately and report
+the gap.
 
-**Reduction shrinks only the default number,** by one, at most six times.
-A scope whose contending signatures are all named gets no smaller story.
+Choose a scope large enough for competing actors, a second arrival of
+the same request and a value beyond each limit. On a `base` result of
+`no violation`, Forma flags `tiny-scope` if it calculates that a
+signature allows fewer than two atoms, except for signatures declared
+`one`, `lone` or `abstract`. This calculation uses the written bounds
+and the top-level ancestors in the command summary. It can miss an
+intermediate parent's bound or use the default where Alloy inferred a
+bound. It cannot tell that a `one` signature stands for people who can
+compete.
+
+**Integer overflow.** At bitwidth `b` the signed range runs from
+`−2^(b−1)` to `2^(b−1)−1`. The default of four bits gives −8 to 7.
+Forma runs Alloy without `-n`. At `3 Int` an increment from 3 wraps
+to −4. A counter can appear to go backwards, and a shelf holding four
+books can satisfy `#books <= 3` because the count appears as −4.
+Allow for intermediate results as well as the first forbidden value.
+Each extra bit doubles the integer atoms. Use atoms for identity or
+order where the design needs no arithmetic.
+
+**Reductions.** When a `base` or `fault` surprise reports a violation,
+Forma can lower the default scope by one at a time, down to one, with
+at most six attempts. It keeps a reduction only if the same property
+fails. Signature bounds, steps and bitwidth stay fixed. A scope made
+up of signature bounds alone has no default to reduce.
 
 ## 5. What the observers cost
 
-**A row of k parameters is a relation of k columns over the whole universe:**
-the model's atoms and every integer of the bitwidth. On 20 atoms at 4 Int
-with 1,024 MB of heap, a row of 3 answers in 2 s at `for 5`; a row of 4 runs
-out of memory at `for 3` at every steps above one, and answers in 2 s at 1
-Int; a row of 8 is refused as not representable. Keep every parameter the
-action's sentence needs and none it does not, give the bitwidth only what the
-design's numbers need, and time the enabled and base questions with the
-observers in.
+Forma adds `one sig FormaSteps in Int`. Its fields use an existing
+integer atom. For a row without parameters, the field contains that
+atom when the predicate holds and is empty otherwise. For a row with
+`k` parameters, reading the field on that atom gives a relation of
+`k` columns. Each column ranges over `univ`, including all the integers
+at the chosen bitwidth. In a universe of `u` atoms there are `u^k`
+tuples to index, even if the row's domains admit few bindings.
 
-**A past-time predicate may need more steps with the observers in.** One
-that `once`, `before` or `historically` ties to the past can differ at two
-visits of one state: a counter going 0, 1, 2, 0 needs five states, not three,
-under a row "after it has once been 2". Write action predicates over the
-state and the step from it, and keep history in a `var` relation the actions
-set.
+Take three people, one seat and the sixteen integers at `4 Int`.
+There are only three ways to bind a person and a seat for `Look`,
+but two columns over twenty atoms allow `20² = 400` pairs. Now
+consider a row with eight parameters. Its `20⁸ = 25,600,000,000`
+possible tuples exceed the
+[limit of 2,147,483,647 tuples](https://github.com/AlloyTools/org.alloytools.alloy/blob/v6.2.0/org.alloytools.pardinus.core/src/main/java/kodkod/instance/TupleFactory.java#L258-L267)
+in Kodkod, Alloy's relational solver. Every question includes that
+observer, even `run {}`. At those bounds every question on the model
+is `unanswered`. More heap cannot raise the index limit.
 
-**An Over's domain, a parameter's domain and a Phases expression are each one
-whole expression,** refused if it ends its definition or adds one. A domain
-is a set of atoms, with no `set`, `lone` or arrow, and may name earlier
-parameters. Write it as the predicate's, unchecked: a binding outside it is a
-step no observer sees. A Phases expression gives one atom of one phase's
-signature in every reachable state; read the phases question, not the
-trace, which still shows an entity given two atoms of one phase.
+Four parameters give `20⁴ = 160,000` possible tuples. That count alone
+cannot tell you whether the search will fit in memory. Try the
+`enabled` and `base` questions locally with all the observers and the
+intended heap. Record the bounds, elapsed time and any failure. Vary
+one bound at a time and repeat the witness for the behaviour you need.
+At `1 steps` no sale can change the state. A smaller bitwidth reduces
+the universe but can also [change the arithmetic](#4-scope).
 
-**One atom for an entity.** A schedule's entity value is evaluated in the
-first state and must give exactly one atom. A `var` relation empty at the
-start gives none; `Seat` reaches a path only in instances with one seat,
-silently. Give a `one` signature or an atom the fixed relations single out.
+**Past time.** Two visits to the same model state can give different
+answers to `once`, `before` or `historically`. A counter cycling through
+0, 1, 2 needs three states. An observer recording whether the counter
+has ever been 2 must distinguish the first 0 and 1 from their later
+visits. The lasso now needs 0, 1, 2, 0, 1 before looping to 2. A step
+bound of three loses the behaviour. Prefer row predicates determined
+by the current state and its successor. If the action depends on
+history, record that history in a `var` relation the actions update.
+
+**Domains and phases.** Each parameter domain, Over domain and Phases
+expression must form one whole expression. Forma refuses a cell that
+ends its definition or adds another. A parameter ranges over a set of
+atoms without `set`, `lone` or an arrow in the domain. It can depend on
+earlier parameters. Match the row's domains to the bindings the model
+uses. If `Behaviour` allows any person to buy but the `Issue` row ranges
+only over `Staff`, a sale to another customer can satisfy the facts
+without appearing in that row's observer.
+
+Each Phases expression must give one atom of exactly one phase
+signature for each entity in Over in every reachable state. Read the
+`phases` question. A trace can show one phase even when the expression
+gave two atoms of that signature.
+
+**Scheduled entities and arguments.** A [schedule](slot.md#schedule)
+gives a constant-level value for each entity. Forma requires exactly
+one atom in the first state and fixes that choice even for a journey
+that starts later. A `var` relation empty initially gives no atom.
+Using `Seat` as the value silently restricts the search to instances
+with one seat. Use a `one` signature or an atom singled out by fixed
+relations.
+
+The same protection does not apply to step arguments. Forma defines
+each as a function returning `set univ`. When the wrapper calls
+`Issue[p, s]`, Alloy checks the types but does not impose the
+declaration constraints of `p: Person` and `s: Seat`. The facts and
+explicit guards still apply.
+
+Suppose there is one seat and a schedule supplies `p = seenFree.Seat`
+and `s = Seat`. With no offers, `p` is empty. The empty product
+`p -> s` is a subset of `seenFree`, so the guard passes. Adding and
+removing the empty product changes nothing. `Idle` permits the step
+and an `End` that asks only for `no seenFree` succeeds. The observer
+finds no `Issue` binding and nobody receives a ticket. Bind the
+intended customer and require that customer's ticket in `End`.
+
+The wrapper joins scheduled steps with Alloy's sequence operator `;`.
+Without a start table the sequence begins in the first state. With
+one it can begin later, where the start predicate and the required
+phases hold together. A should-happen path ends with `; End`. A result
+of `not reached` can mean that a step was impossible or that no
+completion satisfied `End`. In a local copy, try the same sequence
+without `; End` to distinguish the two.
 
 ## 6. Properties
 
-**Safety needs `always`.** A formula without a temporal operator is about the
-first state only, so it passes and its fault goes uncaught. Write
-`assert Claim { always ... }`, with primes under `always` for a claim over a
-step. A claim over relations not declared `var` needs no `always`.
+For safety over changing relations, put the condition under `always`
+as in section 2. With no temporal operator the state formula checks
+only the initial state. There are no tickets then, even in the faulted
+model. For a claim about a step, compare the current and primed
+relations under `always`. A property of fixed relations needs no
+temporal operator.
 
-**Liveness is read from the lasso.** A counterexample is a loop that never
-brings what the claim waits for; a loop that changes nothing violates it only
-where that is still to come. Read the loop, not only the prefix.
+For a structural claim, start with the configurations the design
+admits. A procedure for building them may reach only a subset. Search
+the fixed relations directly when the route is immaterial. Show the
+developer the relevant pairs in the instance and identify the rule
+that permits or excludes them. Declaring `issued` so that each seat
+can have only one holder would settle the example by construction.
+No fault in `Issue` could then expose two holders.
 
-**The fairness a premise names is the assertion's antecedent, never a fact,**
-where it would be a silent guard on every other question ([slot.md](slot.md),
-under Liveness). An antecedent no behaviour satisfies passes the claim
-unexamined, and no witness shows it. Run `run { <antecedent> }` at the model's
-bounds, `and eventually <the trigger>` when the claim waits on one. With no
-instance the pass means nothing: report it, never weaken premise or claim.
+For liveness, locate the trigger and follow the loop. An idle loop
+breaks a promise only if a response is still due and the loop meets
+the stated fairness condition. Put [fairness](slot.md#liveness-and-its-fairness)
+in the assertion's antecedent. As a fact it would also constrain
+every witness, journey and other claim.
 
-**Structure claims are Alloy's natural ground.** It searches every structure
-in scope at once, where steps that build them reach only some. Model a claim
-about what a configuration may be, not how it arose, as fixed relations, and
-give the instance as the story: "is this configuration one you meant?".
+If no behaviour satisfies the antecedent, the assertion holds even
+when the seller never replies. A state witness for the trigger alone
+cannot resolve this. In a separate copy at the same bounds, try
+`run { Fair }` and `run { Fair and eventually Pending }`, with `Fair`
+and `Pending` representing the actual premise and trigger. If either
+search finds no instance, report which condition you could not reach.
+Keep the premise and claim intact.
 
 ## 7. Reading an instance
 
-`exec` writes its command summary, which Alloy names `out/receipt.json` and
-which is no receipt of Forma's, and `out/FormaQuestion-solution-0.xml` only
-when it finds an instance. The summary gives `type`, `overall` (the default
-number), `scopes`, `minprefix` and `maxprefix` (least and most steps, −1 if
-not given), `bitwidth`, and, exactly when found, a `solution` whose
-`instances` are the states. In the XML the last state steps back to state
-`tracelength − looplength + 1`, from 1. Forma shows `Booking/Seat$0` as
-`Seat$0`, a `one` atom without its number unless two would clash, and the
-observers' fields under one integer atom, such as `-8`.
+In a local run of the design wrapper, `exec` writes the command summary
+to `out/receipt.json`. This is Alloy's report. Forma keeps its own
+receipts for accepted answers. Check the command `type`, overall scope
+(`overall`), signature bounds (`scopes`), least and most steps
+(`minprefix` and `maxprefix`) and `bitwidth`. A value of −1 indicates
+an unspecified bound.
 
-A row's observer in state i holds the bindings its predicate holds for from
-state i to i + 1, shown as the step into i + 1; the last state's is the step
-that loops back. Read each step three ways:
+When Alloy finds an instance, the summary includes `solution` with the
+states in `instances`. It also writes `out/FormaQuestion-solution-0.xml`.
+Numbering states from one, the last state steps back to
+`tracelength − looplength + 1`. Forma's stored trace numbers from zero,
+so its loop returns to `tracelength − looplength`. Forma shortens
+`Booking/Seat$0` to `Seat$0` and drops the number for a `one` atom unless
+the names would clash.
 
-- **Which rows hold.** Predicates that hold, not the action that took the
-  step: two rows mean an unframed predicate, two that coincide here, or a
-  copy. Read both before you change either. A step two Actions rows hold for
-  keeps a ruling from keeping the trace as a journey. A misbehaviour is taken
-  where its row holds and no Actions row does.
-- **No row holds.** A step that changes nothing, a disjunct with no row, or a
-  binding outside its row's domain.
-- **What changed.** A `var` relation the step's sentence does not change is
-  where the model and the design part. Find it, then its cause.
+Look for the observers' fields on a single integer atom, such as `-8`.
+Their values in state `i` describe the step **out of** that state.
+Forma shows those rows on the step into the next state. The final
+state's rows describe the loop back.
+
+- **Several rows match.** A guard alone can match another action's
+  step. Two complete predicates can also agree. When a customer
+  already holds an offer and the seat is still free, `Look` and `Idle`
+  both hold on the same unchanged pair of states. Compare the bindings
+  and frame conditions. For a `model wrong` ruling to keep a journey,
+  each step between recorded states needs exactly one Actions binding
+  and no other matching row. Two bindings of `Look` alone can prevent
+  this. So can a misbehaviour matching the same step, even though it
+  counts as taken only when no Actions row matches.
+- **No row matches.** Check for an idle step, an alternative without
+  a row or a binding outside the row's domain.
+- **A relation changes unexpectedly.** Trace the change to the
+  predicate that permitted it. Two tickets appearing during `Look`
+  point to its missing frame condition. A second ticket appearing
+  during `Issue` after two offers points to the missing recheck.
 
 ## 8. Running Alloy yourself as Forma does
 
-Write the wrapper beside copies of the model's files: a module `FormaExam`
-that opens the entry, the slot's text, the observers of the engines contract
-§alloy for every row and Phases row, and one command at the model's bounds,
-such as `FormaQuestion: check Claim for 3 but 8 steps, 4 Int`. Without the
-observers you leave out their cost and steps. Copy a fault as in section 1. A
-file system that ignores case treats `q.als` and `Q.als` as one. Give each
-Java process its own temporary folder. From the wrapper's folder, with
-TOOLCHAIN the folder the standing text gives:
+Use copies of the model files in your own folder. On a file system
+that ignores case, `q.als` and `Q.als` name the same file. Write a
+module `FormaExam` that opens the entry, includes the slot text and
+reproduces the observers for every row and phase (engines contract
+§alloy). Include the strike restrictions and scheduled entities where
+applicable. For a fault, replace the predicate in the copy as in
+section 1. End with one labelled command at the actual bounds, such as
+`FormaQuestion: check Claim for 3 but 8 steps, 4 Int`.
+
+Set `TOOLCHAIN` to the supplied folder and the heap to the developer's
+allowance. The example uses `-Xmx1024m`. Give each Java process its own
+temporary folder. Use a fresh working folder because `exec -f` replaces
+`out/`.
 
 ```sh
-alloy() { "$TOOLCHAIN/jdk-21.0.13+9-jre/Contents/Home/bin/java" -Xmx1024m \
-  -Djava.io.tmpdir="$PWD/java-tmp" \
-  -jar "$TOOLCHAIN/org.alloytools.alloy.dist-6.2.0.jar" "$@"; }
-alloy commands FormaExam.als
-alloy exec -q -f -c FormaQuestion -t xml -o out FormaExam.als
+J="$TOOLCHAIN/jdk-21.0.13+9-jre/Contents/Home/bin/java"
+A="$TOOLCHAIN/org.alloytools.alloy.dist-6.2.0.jar"
+mkdir -p jtmp-parse jtmp-check
+"$J" -Xmx1024m -Djava.io.tmpdir="$PWD/jtmp-parse" -jar "$A" \
+  commands FormaExam.als
+"$J" -Xmx1024m -Djava.io.tmpdir="$PWD/jtmp-check" -jar "$A" \
+  exec -q -f -c FormaQuestion -t xml -o out FormaExam.als
 ```
 
-`commands` type-checks the file and what it opens and lists its commands; an
-error names file, line and column. `exec` solves the command with SAT4J and
-replaces `out/`. Set `-Xmx` to the developer's allowance for Alloy runs.
+`commands` type-checks the file and the modules it opens and lists
+the commands. Read any error by file, line and column. `exec` solves
+the selected command with the default solver, SAT4J.
 
-Before you submit a model, run its facts, every enabled row, the phases check
-and each base you foresee, with the observers in, and note the longest. For an
-encoding, run its check, its fault and its witness. Your own runs count for
-nothing in the account.
+Before submitting a Model answer, try `facts`, the required `enabled`
+questions, `phases` where applicable and the base questions you expect.
+Report the longest run. For an encoding, try the assertion, fault and
+witness in separate runs at the same bounds. Local results give no
+standing.
 
 ## Sources
 
-- Alloy 6, https://alloytools.org/alloy6.html
+The Alloy team's [Alloy 6](https://alloytools.org/alloy6.html) describes
+mutable relations and temporal traces. The
+[language specification](https://alloytools.org/spec.html#command-section)
+explains how commands determine scope and when argument declarations
+constrain a predicate. The engines contract §alloy specifies the wrapper
+and observers. The evidence contract §outcomes, §measures and §flags
+gives the rules for reading a design run.

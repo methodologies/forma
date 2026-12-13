@@ -3,6 +3,7 @@
 import type { Graph } from '../graph.ts';
 import type { Reading, Standing, Thing } from '../reading.ts';
 import { context } from './context.ts';
+import { designPages } from './designPages.ts';
 import { documents } from './document.ts';
 import { lists } from './lists.ts';
 import { thingOf } from './things/index.ts';
@@ -13,6 +14,8 @@ export function deriveReading(graph: Graph, standing: Standing): Reading {
   const sheet = {
     standing,
     generation: graph.generation,
+    formal: graph.formal,
+    designPages: designPages(ctx),
     general: generalNotes(ctx),
     title: titleBlock(ctx),
     documents: documents(ctx),

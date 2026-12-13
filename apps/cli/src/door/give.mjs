@@ -9,11 +9,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readAccount } from '../account/index.mjs';
 import { journeyTablesText, whatItSays } from '../record/decisions.mjs';
-import { aheadOfClock, basisDigest, jsonText, sha256, sortedBy } from '../record/json.mjs';
+import { aheadOfClock, jsonText, sha256, sortedBy } from '../record/json.mjs';
 import { parseModel } from '../record/models.mjs';
 import { resolveRef } from '../record/pages.mjs';
 import { designPath, modelsPath, readBytes, walk } from '../record/tree.mjs';
-import { rerunForExplain } from '../evidence/run.mjs';
+import { localRunBasis, rerunForExplain } from '../evidence/run.mjs';
 import { withLock } from './lock.mjs';
 import { agentFolder, CONTRACTS, itemOf, reason, reasonLine } from './common.mjs';
 import { repairOf } from './repair.mjs';
@@ -57,14 +57,23 @@ export async function giveCommand(root, { item, folder, json = false, cwd = proc
   const kinds = found.kinds;
   const surprise = kinds.includes('explain') ? surpriseOf(project, item) : null;
   if (surprise) {
-    const needed = await runsNeeded(root, project, surprise);
+    let runs = await explainRuns(root, project, surprise);
+    const { needed } = runs;
     if (needed.length) {
       const ahead = aheadOfClock(project.clock.latest);
       if (ahead) return refused([reason('door.md §clock', ahead.file, null, null, `the packet needs ${needed.join(' and ')} run again on this machine, and ${ahead.file} holds the time ${ahead.at}, more than a minute ahead of this machine's clock, so Forma writes nothing until the clock passes it`)], json);
-      const rerun = await withLock(root, () => rerunForExplain(root, surprise.name));
-      extra.differ = rerun.differ;
-      extra.cannot = rerun.cannot;
+      await withLock(root, async () => {
+        const rerun = await rerunForExplain(root, surprise.name);
+        extra.differ = rerun.differ;
+        extra.cannot = rerun.cannot;
+        runs = await explainRuns(root, project, surprise, rerun.ran);
+      });
     } else extra.differ = [];
+    const changed = (name) => `Local output for ${name} changed while Forma prepared the packet. Request a fresh packet.`;
+    if (runs.needed.length && !extra.cannot) extra.cannot = changed(runs.needed[0]);
+    for (const [name, held] of runs.available) {
+      if (!await addRun(root, packet, name, held)) extra.cannot = changed(name);
+    }
   }
 
   // What each kind is given (door.md §gives), together where the item may be answered by more than one.
@@ -78,7 +87,7 @@ export async function giveCommand(root, { item, folder, json = false, cwd = proc
     if (kind === 'restate') await restatePacket(root, project, add);
     if (kind === 'model') await modelPacket(project, design, modelTargetOf(project, item), add);
     if (kind === 'slot') await slotPacket(project, design, evidence, slotTargetOf(project, item, found), add, extra);
-    if (kind === 'explain' && surprise) await explainPacket(root, project, design, surprise, add, extra);
+    if (kind === 'explain' && surprise) await explainPacket(project, design, surprise, add, extra);
     if (kind === 'repair') {
       const repair = repairOf(project, design, item);
       if (repair.decision) extra.decision = whatItSays(repair.decision);
@@ -302,25 +311,38 @@ function surpriseOf(project, item) {
   return surprise?.counts ? surprise : null;
 }
 
-/** The surprise's run and each of its reductions' that runs/ here does not hold on the basis its evidence names (evidence.md §rerun). */
-async function runsNeeded(root, project, surprise) {
+/**
+ * Check each run separately (evidence.md §rerun). Only a replay completed for this packet may have a different
+ * basis. A failed attempt can leave an older folder in place. A matching run may also arrive while we wait for the lock.
+ */
+async function explainRuns(root, project, surprise, ran = new Map()) {
   const items = [{ name: surprise.value.question, value: surprise.value }];
   for (const path of project.stems.get(surprise.name)?.reductions ?? []) {
     const file = project.files.get(path);
     if (file?.counts && file.value) items.push({ name: file.value.name, value: file.value });
   }
   const needed = [];
-  for (const item of items) {
-    const held = await readBytes(root, `runs/${item.name}/basis.json`);
-    let ok = false;
-    try {
-      ok = Boolean(held) && basisDigest(JSON.parse(held.toString('utf8')).basis) === basisDigest(item.value.basis);
-    } catch {
-      ok = false;
-    }
-    if (!ok) needed.push(item.name);
+  const available = new Map();
+  for (const { name, value } of items) {
+    const held = await localRunBasis(root, name, ran.get(name) ?? value);
+    if (held) available.set(name, held);
+    else needed.push(name);
   }
-  return needed;
+  return { needed, available };
+}
+
+/** A new run replaces the folder and writes basis.json last. Omit the folder if it changed during the copy. */
+async function addRun(root, packet, name, held) {
+  const basis = `runs/${name}/basis.json`;
+  const files = new Map();
+  for (const { path, type } of await walk(root, `runs/${name}`)) {
+    if (type !== 'file' || path.endsWith('/running.json')) continue;
+    const bytes = path === basis ? held : await readBytes(root, path);
+    if (bytes !== null) files.set(path, bytes);
+  }
+  if (!files.has(basis) || !(await readBytes(root, basis))?.equals(held)) return false;
+  for (const [path, bytes] of files) packet.set(path, bytes);
+  return true;
 }
 
 /** The entries a trace names (door.md §gives): each action, lifecycle and world row its states hold (engines.md §trace). */
@@ -348,9 +370,9 @@ function traceEntries(trace) {
 /**
  * Explain (door.md §gives): the surprise's file, the evidence of its reductions and weaker forms, and for a path surprise its
  * journey's start question's evidence; the pages of what they read or their traces name; the files their bases name,
- * the model's files and the slots; and runs/ of the surprise and each reduction.
+ * the model's files and the slots. addRun supplies the local runs separately.
  */
-async function explainPacket(root, project, design, surprise, add, extra) {
+async function explainPacket(project, design, surprise, add, extra) {
   const stem = project.stems.get(surprise.name) ?? {};
   const read = [surprise.path, ...(stem.reductions ?? []), ...(stem.weakerEvidence ?? [])];
   if (surprise.where.question?.kind === 'path') {
@@ -391,9 +413,6 @@ async function explainPacket(root, project, design, surprise, add, extra) {
   }
   const folder = surprise.path.slice(0, surprise.path.lastIndexOf('/'));
   for (const slot of project.slots.values()) if (slot.counts && slot.path.slice(0, slot.path.lastIndexOf('/')) === folder) await add(slot.path);
-  // What runs/ holds of the run of the surprise and of each reduction.
-  const runs = [surprise.value.question, ...(stem.reductions ?? []).map((p) => project.files.get(p)?.value?.name).filter(Boolean)];
-  for (const name of runs) for (const entry of await walk(root, `runs/${name}`)) if (entry.type === 'file' && !entry.path.endsWith('/running.json')) await add(entry.path);
 }
 
 // --- item.json (door.md §gives) -------------------------------------------------------------------------------------

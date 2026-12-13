@@ -45,11 +45,34 @@ export async function contents(folder: string): Promise<Record<string, string>> 
   return found;
 }
 
-/** A small Forma project: one brief document. */
-export const project = (folder: string, text = '') =>
-  writeFiles(folder, {
+/** One brief document, with no external project. */
+export function project(folder: string, text = '') {
+  return writeFiles(folder, {
     'design/brief/ticket.md': `# Ticket\n\n${MARKER}. ${text}\n\n## Clause 0\n\nReceipt clause 0 remains in the record.\n`,
   });
+}
+
+/** A separate, optional Intent record for testing a change outside the design. */
+export function withIntent(folder: string) {
+  return writeFiles(folder, {
+    'intent/intent.json': JSON.stringify({ name: 'tickets', code: ['.'], packs: [] }),
+    'intent/behavior/tickets.md': `---
+{"id":"behavior:tickets"}
+---
+# A ticket can be claimed once
+
+One ticket gives its holder one receipt.
+
+## Claim
+
+### Check one-receipt
+
+**Claim.** Claiming a ticket twice gives at most one receipt.
+**Fails when.** Both claims produce a fresh receipt.
+**Applied by.** judgment
+`,
+  });
+}
 
 /** A tracked time far ahead of this machine's clock (door.md §clock). */
 export const clockAheadRecord = () => {
@@ -82,8 +105,10 @@ export function readingFor(generation: string, standing: Standing, marker: strin
     sheet: {
       standing,
       generation,
+      formal: { examinations: [], subjects: [], intent: { status: 'absent', problem: null, checks: [] } },
+      designPages: [],
       general: [[{ text: `general ${marker}`, tone: 'plain' }]],
-      title: { project: 'ticket', computedAt: '2026-11-12T00:00:00.000Z', differs: null, build: 'forma 0.1.0', sheets: '1 of 1', revisions: [] },
+      title: { project: 'ticket', computedAt: '2026-11-12T00:00:00.000Z', differs: null, build: 'forma 0.1.0', designEngines: '', sheets: '1 of 1', revisions: [] },
       documents: [
         {
           number: 1,

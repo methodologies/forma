@@ -3,6 +3,7 @@
 // pages of the restatement, files of one TLC or Alloy model, or a lifecycle model's slots and its
 // part's confirmed lifecycle pages (decisions.md §rulings, §expects; models.md §model-repair).
 
+import { meetingLines } from '../account/mechanisms.mjs';
 import { modelsPath } from '../record/tree.mjs';
 
 /** The surprises a ruling's `## Surprises` records (decisions.md §rulings): `[{ surprise, question, parts, ... }]`. */
@@ -15,6 +16,38 @@ export function questionPlace(question) {
   const thingFolder = where.thing ? `models/${model}/${where.holder.span ? 'spans' : 'parts'}/${where.holder.key}/${where.thing.kind}/${where.thing.key}` : null;
   const entry = where.thing ? `${where.holder.key}/${where.thing.kind}/${where.thing.key}` : null;
   return { model, where, thingFolder, entry };
+}
+
+/** Keep the pin and model together. Two surprises can concern the same claim
+ * on different models or on different versions of its page (decisions.md §expects). */
+export function ruledClaims(decision, rows) {
+  const claims = [];
+  for (const row of rows) {
+    const { model, where, thingFolder, entry } = questionPlace(row.question);
+    if (where.thing?.kind !== 'claims') continue;
+    const pin = decision.surprises.entries.find((e) => e.surprise === row.surprise && e.entry === entry)?.pin;
+    claims.push({ model, entry, pin, folder: thingFolder + '/', row });
+  }
+  return claims;
+}
+
+/** Encoding paths belong to a particular model, holder and claim. */
+export const encodingOf = (claim, path) => path.startsWith(claim.folder + 'encoding.');
+
+/** Only claims still at the pin their surprise read need an encoding repair.
+ * One matching receipt meets that requirement on its model. A restatement
+ * can finish a ruling already met on another model by a receipt. */
+export function propertyRepairs(project, decision, rows, restatement = project.restatement) {
+  const pending = new Map();
+  for (const claim of ruledClaims(decision, rows)) {
+    if (!claim.pin || restatement.pins.entries.get(claim.entry)?.pin !== claim.pin) continue;
+    if (!pending.has(claim.model)) pending.set(claim.model, []);
+    pending.get(claim.model).push(claim);
+  }
+  for (const [model, claims] of pending) {
+    if (meetingLines(project, decision.name, (path) => claims.some((c) => encodingOf(c, path))).length) pending.delete(model);
+  }
+  return pending;
 }
 
 /** A model target (door.md §repair-answer): its key, parts, and whether it is a lifecycle model. Its packet holds every slot on it (door.md §gives). */

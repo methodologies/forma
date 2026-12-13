@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerFolder, forma, project, read, sha256, snapshot, tempFolder, tree, writeFiles,
+  answerFolder, forma, project, read, readFixture, sha256, snapshot, tempFolder, tree, writeFiles,
 } from './helpers/forma.mjs';
 
 const CITE = 'design/brief/system.md#workflow';
@@ -89,8 +89,8 @@ async function decide(dir, kind, on, args = []) {
 }
 
 async function base() {
-  const dir = await project('decisions/request');
-  const pages = await snapshot(dir);
+  const pages = await readFixture('decisions/request');
+  const dir = await project(null, pages);
   await accepted(dir, Object.fromEntries(Object.entries(pages).filter(([path]) => !path.startsWith('design/brief/'))));
   // door.md §copies: valid tracked fixture folders have their git attributes.
   await writeFiles(dir, { 'design/.gitattributes': '* -text -ident -filter -working-tree-encoding\nreceipt merge=union\nbrief/** !text !ident !filter !working-tree-encoding !merge\n' });
@@ -652,8 +652,7 @@ describe('decisions.md §confirm — revised lifecycle stepping before confirmat
   for (const explicitStart of [false, true]) {
     test(`decisions.md §confirm an entered entity ${explicitStart ? 'listed in the start is already present' : 'refuses another action before entry'}`, async () => {
       const dir = await base();
-      const overlay = await project('decisions/request-entered');
-      const files = await snapshot(overlay);
+      const files = await readFixture('decisions/request-entered');
       files[JOURNEY_PATH] = (await read(dir, JOURNEY_PATH));
       if (explicitStart) files[JOURNEY_PATH] = files[JOURNEY_PATH].replace(
         '| Step | Actor | Action | Arguments | Entity | Case |',
@@ -673,7 +672,7 @@ describe('decisions.md §confirm — revised lifecycle stepping before confirmat
 
   test('decisions.md §confirm shortest offered journeys enter absent entities before taking other actions', async () => {
     const dir = await base();
-    await accepted(dir, await snapshot(await project('decisions/request-entered')));
+    await accepted(dir, await readFixture('decisions/request-entered'));
     await decide(dir, 'confirm', LIFE);
     const offered = 'alpha/journeys/reach-request--done';
     assert.ok(itemNames(dir).includes(`confirm:${offered}`));

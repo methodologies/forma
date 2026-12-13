@@ -1,585 +1,823 @@
 # The account
 
-Spells out [SPEC.md](SPEC.md) for the account: standing
-on each model and its labels (M253–262), the journey and span rules a model meets
-before its claims count (M131–135, M178–180), the items of missing work and their
-names (M264–267), what waits for the developer and at which checkpoint
-(M191–222, M266–267), what the basis line holds (M269–272), the box,
-with the mechanisms real-finding repairs added under its claims (M276–281), the
-diff (M181–185) and what the account cannot know (M283–286); the commands
-`forma missing`, `forma account`, `forma box` and `forma diff`; and the graph
-`forma explore --json` prints (M37–38). The account is computed and is no file
-(M54), so this contract owns no path. The reading's layout (M272–274), and what
-each of these commands prints, are
-[presentation.md §outputs](presentation.md#outputs)'s.
-`M<n>` is line n of [SPEC.md](SPEC.md).
+[The account](SPEC.md#the-account) gives each design claim's standing on
+each model, the evidence and decisions that support it, and the work still
+missing. It also gives the [box](account.md#box) of claims and premises
+and the [diff](account.md#diff) between two copies of a project.
+
+This contract defines `forma missing`, `forma account`, `forma box`,
+`forma diff` and the graph that `forma explore --json` prints. The
+[presentation contract](presentation.md#outputs) specifies how the
+commands present these results.
 
 <a id="what-it-is"></a>
 
 ## What the account is
 
-- **Computed, never stored.** Code computes the account from the project's
-  tracked files each time a command reads it, and writes it nowhere in the tree
-  (M54). No file holds a label, a standing or an item. No decision sets one:
-  decisions change what is computed, through [§standing](account.md#standing)'s
-  conditions, and nothing else does (M35–36).
-- **What it reads.** `design/` and `models/`, each file checked as
-  [door.md §read-checks](door.md#read-checks) checks every file whenever the
-  project is read, against the freeze and the session rule too (M54, M240,
-  M247–249). A file that counts for nothing, as
-  [door.md §change](door.md#change) says which do, is the item `change:<path>`
-  ([§items](account.md#items)), and the account is computed as if the file were
-  absent, so what rests on it waits until the file is restored or answered again
-  (M238); any other failure a read finds is what its owning contract makes of
-  it, an item owed with the file read as it stands.
-- **What it does not read.** Neither `runs/` nor `work/`: deleting either changes
-  nothing the account says (M56–58). Beside the account, `forma missing` and the
-  reading show what this machine keeps in `work/`, the reasons answers were
-  refused here and the allowance spent here
-  ([door.md §scratch](door.md#scratch)), marked as this machine's, with the item
-  `allow` ([§items](account.md#items)), which rests on what is spent here and
-  holds back no other item. None of that is part of the account: the box and the
-  diff never show it (M238–240, M286).
-- **Versions.** Evidence is current or not as
-  [evidence.md §currency](evidence.md#currency) says, against the versions of the
-  engines, their runtimes and Forma in use on this machine (M166–169), except in
-  the diff ([§diff](account.md#diff)).
-- **Lifecycle facts.** The lifecycle tool's facts
-  ([lifecycle-tool.md](lifecycle-tool.md)) are computed at every read,
-  before any engine runs, against every journey, confirmed or not, the journeys
-  code adds included. They are never stored and count for no standing: they block
-  confirmation as [decisions.md §confirm](decisions.md#confirm) says and show in
-  the reading ([presentation.md §reading](presentation.md#reading)) (M69–71,
-  M87–90).
+Forma computes the account from the [design record](SPEC.md#the-record)
+on every read. This contract owns no path. No project file stores the
+account, a claim's standing or label, or an item of missing work.
+Decisions affect the result through
+the [standing conditions](account.md#standing) and the rules for
+[items](account.md#items). A decision cannot set a claim's standing
+directly.
+
+**Files.** Forma [checks each file](door.md#read-checks) in `design/` and
+`models/`, including the checks for the freeze and the session rule. For
+each [file that counts for nothing](door.md#change), Forma reports
+`change:<path>` and computes the account as if the file were absent. Work
+that depends on it waits for restoration or a new answer. For any other
+failed check, Forma reads the file as it stands and reports the item
+specified by the contract for that check.
+
+**Local information.** The account is independent of `runs/` and `work/`.
+Deleting either leaves the account unchanged. Beside the account,
+`forma missing` and the [reading](presentation.md#reading) identify the
+allowance spent on this machine and its
+[reasons for refusing answers](door.md#scratch). They also show the local
+`allow` item when due. No other item waits for `allow`. Neither the box
+nor the diff includes this local information.
+
+**Evidence.** Forma checks [currency](evidence.md#currency) against this
+machine's versions of the engine, its runtime, any applicable library and
+Forma. The [diff](account.md#diff) and the
+[graph's recorded mode](account.md#explorer-graph) use the versions
+recorded in the evidence.
+
+**Lifecycle facts.** On each read, before any design run, the
+[lifecycle tool](lifecycle-tool.md) considers every journey, including
+unconfirmed journeys and those Forma adds. Its findings can
+[block confirmation](decisions.md#confirm) and appear in the
+[reading](presentation.md#reading). Forma stores no separate record of
+these facts. They confer no standing.
+
+**Examinations.** A [named examination](SPEC.md#examinations) can exist
+independently of the design argument. A native answer from `forma examine`
+satisfies no design question, opens no design surprise and confers no
+standing. The graph includes the [shared examination reading](checks.md#reading)
+whether or not the project uses Intent.
 
 <a id="standing"></a>
 
 ## Standing
 
-A claim is **established on a model** whose parts include all of the claim's parts
-([models.md §slots](models.md#slots)), at that model's bounds, when every condition
-below holds (M253–262). The account names a condition that fails by its word.
+Assess a claim separately on every
+[model covering all its parts](models.md#slots). The claim is
+**established on a model** at that model's bounds if and only if all
+seven conditions hold there. Report each failed condition by the name
+in the table.
 
 | Condition | Holds when |
 | --- | --- |
-| `confirmed` | the unit that holds the claim ([design.md §units](design.md#units)) has a confirmation in force on its current pin ([decisions.md §in-force](decisions.md#in-force)) (M161–165, M193–195, M256) |
-| `examined` | its encoding on the model is a property, not a reason the engine cannot express it, and the evidence of its base question there is current and found no violation (M112, M139–140, M257) |
-| `controlled` | the evidence of at least one of its faults on the model is current and was caught by its property (M114, M258) |
-| `witnessed` | it has at least one witness on the model, and the evidence of every witness it has there is current and reached (M113, M259) |
-| `conforming` | the model meets the journey rules ([§journey-rules](account.md#journey-rules)) (M131–135, M260) |
-| `carried` | every premise it rests on there (below) is carried (M261) |
-| `no open surprise` | no surprise is open on any question on the model, the claim's or another's ([evidence.md §surprises](evidence.md#surprises)) (M143–147, M262) |
+| `confirmed` | A [confirmation is in force](decisions.md#in-force) at the current pin of the [unit holding the claim](design.md#units). |
+| `examined` | The encoding is a property and the current evidence for its base question records `no violation`. |
+| `controlled` | Current evidence shows that the claim's own property caught at least one of its faults. |
+| `witnessed` | The claim has at least one witness on this model and current evidence records `reached` for every witness it declares there. |
+| `conforming` | The model meets all its [journey rules](account.md#journey-rules). |
+| `carried` | Every premise the claim rests on here counts as carried under the rules below. |
+| `no open surprise` | No [surprise](evidence.md#surprises) is open on any question on this model, including questions about other claims. |
 
-- **Same bytes, same bounds.** A fault or witness counts only when its evidence
-  is on the same model bytes and bounds as the base evidence's
-  ([evidence.md §basis](evidence.md#basis)) (M136–137). That is what clears the
-  base evidence's flags `instant-pass`, `tiny-state-space`, `tiny-scope` and
-  `tiny-trace` ([evidence.md §flags](evidence.md#flags)), so on an established
-  line every such flag is cleared, by the faults and witnesses its basis line
-  names (M136–138). The lifecycle engine's flags are cleared by nothing: they
-  bear on the model, as [§journey-rules](account.md#journey-rules)'s rule
-  `explored` says.
-- **The premises a claim rests on, on a model:**
-  - each premise its page names in `Rests on`
-    ([forms.md §claims](forms.md#claims)): a choice premise carried by the
-    pick in force on its choice (M199–201), any other by a carry in force
-    ([decisions.md §carry](decisions.md#carry));
-  - its bounds on the model, the premise `bound:<model>/<part or span>/<claim>`,
-    of the claim's part or span, wherever its encoding there is a property; on a
-    lifecycle model they are phase level (M117–121, M215–216);
-  - every strike in force on a world row of the model's parts, since the model
-    leaves struck misbehaviours out (M96–98, M215–216).
-- **A carry with a basis** counts only while its basis claim is established
-  without it. Code counts the carries that name no basis, computes the claims
-  established with them, then counts each carry whose basis claim is established,
-  and repeats until no carry is added. A carry not counted then does not count, so
-  no claim is established through a carry resting on it (M216–218).
-- **Labels.** A claim is `established` when it is established on at least one
-  model; otherwise `accepted` while an acceptance of its risk is in force
-  ([decisions.md §accept](decisions.md#accept)) (M218–219); otherwise
-  `not established`. On each model whose parts include its parts, its standing
-  there is `established`, or `not established` with every condition that fails
-  and the items that supply them ([§items](account.md#items)), or its reason
-  where none does ([§basis-line](account.md#basis-line)) (M264–265). A claim no
-  model covers names its `cover:` item. There is no other label.
+A fault or witness counts only on the same model bytes and at the same
+bounds as the [base evidence](evidence.md#basis). Meeting `controlled`
+and `witnessed` clears the base [flags](evidence.md#flags) `instant-pass`,
+`tiny-state-space`, `tiny-scope` and `tiny-trace`. On an established line
+the [basis](account.md#basis-line) names the faults and witnesses that
+cleared them. Nothing clears a lifecycle flag on current base evidence.
+It affects the whole model under [`explored`](account.md#journey-rules).
+
+### Premises on a model
+
+Use the following three sources of premises.
+
+1. Include each premise named in the claim's [`Rests on` field](forms.md#claims).
+   A pick in force carries a `choice:<part>/<choice>` premise unless a
+   ruling has revoked that effect of the pick. Premise pages and `store:`
+   premises require a [carry](decisions.md#carry). A plain reference to
+   a boundary row affects the claim's pin but adds no carry.
+2. Where the encoding is a property, include the bounds premise
+   `bound:<model>/<part or span>/<claim>` of the part or span holding the
+   claim. On a lifecycle model the bound is `phase level`.
+3. For TLC and Alloy, include every [strike](forms.md#menu) that excludes
+   a misbehaviour on a world row of any part the model covers. Include
+   the strike even if its basis lacks independent support. A lifecycle
+   model operates on phases and actions. Its claims retain their named
+   premises and phase-level bounds. Strikes have no effect on them.
+
+### Independent support
+
+Select strikes **before** checking support. A menu item is struck when
+the latest decision at its current premise pin says `carry` and remains
+unrevoked. A withdrawal, revocation or loss of a matching decision
+restores the item. While it is struck, TLC and Alloy omit its `enabled`
+and `misbehaviour` questions. Keep the resulting questions and premise
+lists fixed throughout the calculation.
+
+A carry may name a claim in `Basis` if the claim's parts are disjoint
+from the premise's parts. Match the premise by its pin under the
+[decision rules](decisions.md#in-force). On each read, look up the
+supporting claim by the exact entry name recorded in `Basis`,
+`<part or span>/claims/<claim>`. If [re-filing](design.md#removal)
+leaves no claim at that name, the carry loses support even if the claim
+keeps its pin. The developer may make a new carry naming the re-filed
+claim if it qualifies.
+
+1. Count each current, unrevoked carry with no basis, including the
+   carry supplied by a pick.
+2. Compute which claims are established on at least one model using
+   the carries already counted and the other standing conditions.
+3. Count every remaining current, unrevoked carry whose basis is one
+   of those claims. Repeat from step 2 until no carry is added.
+
+A cycle without independent support counts for nothing. Accepting a
+claim's risk supplies no support. A carry whose basis lacks support
+[reads `lapsed`](decisions.md#in-force). If it is a strike, the exclusion
+remains and every claim that depends on it fails `carried` on that model.
+For example, a claim on one part cannot justify a strike on another
+through a shared model that relies on the strike. Establishing the
+basis claim on a model independent of that strike can restore the carry
+without a new decision.
+
+### Labels
+
+On each covering model report `established` or `not established`.
+For the latter, give every failed condition and the [items](account.md#items)
+that supply it, or the [reason](account.md#basis-line) where none does.
+A claim with no covering model names its `cover:` item.
+
+Use the first applicable label for the claim as a whole.
+
+| Label | Condition |
+| --- | --- |
+| `established` | At least one model establishes the claim. |
+| `accepted` | No model establishes the claim and an [acceptance of its risk](decisions.md#accept) is in force. |
+| `not established` | Neither condition holds. |
 
 <a id="journey-rules"></a>
 
 ## The journey and span rules
 
-A model's claims count only once the model meets these rules (M131–135).
+Under the [rules for design runs](SPEC.md#the-ceremony), a model must meet
+all its journey rules before any claim can be established on it.
+Each required question must have current evidence matching the expected
+outcome. Include confirmed journeys that Forma adds.
 
-A TLC or Alloy model meets them when it is not owed a Model answer
-([models.md §parts-change](models.md#parts-change)), which is the rule `rows`,
-and every question below has current evidence that matched its expected outcome.
-A model owed a Model answer is `model:<model>` and meets none of the rules until
-a Model answer is accepted.
+### TLC and Alloy
 
-| Rule | For | The question that matches |
+The `rows` rule requires a usable model. Its `model.md` and engine files
+must count and no [Model answer](models.md#parts-change) may be due.
+If a Model answer is due, report `model:<model>`. In that case the
+model meets none of the rules until Forma accepts a Model answer. A file
+that counts for nothing gives `change:<path>`.
+
+| Rule | Applies to | Required questions |
 | --- | --- | --- |
-| `journeys` | each confirmed journey whose parts all lie within the model's parts, the journeys code adds included | its path; for a must-not journey its refusal too; for a journey with a start its start too (M115, M131–133) |
-| `progress` | each part the model covers | the path of one of those journeys that should happen and whose parts include the part (M133) |
-| `enabled` | each row of the action table for an action, but an action that only an alternative a pick in force did not pick takes as a step ([evidence.md §questions](evidence.md#questions)), and each for a misbehaviour not struck | its enabled question (M96–98, M133–134) |
-| `misbehaviours` | each misbehaviour not struck of each world row in the model's parts | its misbehaviour question (M134–135) |
-| `phases` | the state projection, when it has a row | its phases question (M99–100, M115) |
-| `facts` | an Alloy model | its facts question (M115) |
+| `journeys` | Each confirmed journey whose parts all lie within the model's parts | Its `path`, also `refusal` for a must-not journey and `start` for a journey with a start. Both additions can apply. |
+| `progress` | Each part the model covers | The `path` of at least one such should-happen journey whose parts include this part. |
+| `enabled` | Every Actions row except an action taken only by alternatives rejected by a pick in force, and every unstruck Misbehaviours row | The row's [`enabled` question](evidence.md#questions). An action taken nowhere still needs this question. |
+| `misbehaviours` | Every unstruck menu item of every world row with a seam in a covered part | The item's `misbehaviour` question. |
+| `phases` | A state projection with at least one row | The model's `phases` question. |
+| `facts` | Each Alloy model | The model's `facts` question. |
 
-A lifecycle model meets the rules `journeys` and `progress` over the confirmed
-journeys whose parts are its one part, by their lifecycle path questions
-(M117–121, M131–133), and the rule `explored`: no current base evidence on it
-holds a flag of the lifecycle engine's own
-([evidence.md §flags](evidence.md#flags)), since an unreachable phase, an untaken
-action or an open pair is cleared by no corroboration, as an action never enabled
-is not.
+### Lifecycle models
 
-A span ([forms.md §surface](forms.md#surface)) owes a claim or journey of both
-its parts examined on a model covering both, or the developer's carry of it
-(M178–180): a claim whose parts include both is examined there when its base
-evidence on such a model is current and answered; a journey whose parts include
-both, when its path evidence there is, and for a must-not journey its refusal
-evidence too. Until then it is the item `span:` ([§items](account.md#items)).
+Apply `journeys` and `progress` to the confirmed journeys whose only
+part is the model's part. Use each journey's
+[`lifecycle-path` question](evidence.md#lifecycle-journeys). An open
+cell that prevents a question leaves the journey rule unmet.
 
-The account names each rule a model fails once, with the model, for each
-journey, part, row, misbehaviour or flag it fails on: the rule, what was found
-(for `rows` the reasons [models.md §parts-change](models.md#parts-change) gives,
-for `explored` each flag, otherwise the outcome of the question's current
-evidence, or `none` when it has none), and the items that supply it
-([§items](account.md#items),
-[presentation.md §reading](presentation.md#reading)).
+The model must also meet `explored`. No current base evidence on the
+model may carry a [lifecycle flag](evidence.md#flags) for an unreachable
+phase, an untaken action or an open pair. A flag on one claim blocks
+standing for every claim on the model. Forma can ask claim questions
+once `journeys` and `progress` hold, even if `explored` fails.
+
+### Reporting failures
+
+Report each failure once against its model and the affected journey,
+part, row, misbehaviour, question or flag. Give the rule, what Forma
+found and the [items that supply it](account.md#items) in the
+[reading](presentation.md#reading). For `rows` give the
+[reasons](models.md#parts-change) or the files that count for nothing.
+For `explored` give each flag. Otherwise give the outcome of the current
+evidence. Give `none` if evidence is absent and `none, its evidence not current`
+if it is stale.
+
+### Spans
+
+A [span of two parts](forms.md#surface) needs a carry that counts
+unless the design runs examine a claim or journey involving both parts
+on one model covering both. Use the following evidence on that model.
+
+- A claim needs current, answered evidence for its base question.
+- A journey needs current, answered evidence for its path and, for a
+  must-not journey, its refusal as well.
+
+A contrary answer counts towards this requirement. An `unanswered`
+outcome does not. An unmet obligation gives a [`span:` item](account.md#items).
+It adds no condition to the standing of an individual claim.
 
 <a id="items"></a>
 
 ## Items
 
-The items are the missing work: one list, which agents read and through which
-they submit every answer, and whose developer items wait at their checkpoint
-([§waits](account.md#waits)) (M264–267). Each item has a name, who supplies it,
-what it is about, and, while it cannot be supplied yet, what it waits for.
+An **item** names one piece of missing work, its subject, who can supply
+it and any items it waits for. [Agents](SPEC.md#agents) choose work from
+this list and submit every answer against an item. Developer items wait
+at their [checkpoints](account.md#waits). A run in this list is a design
+run under [`forma run`](evidence.md#forma-run).
 
-**Names.** A part or span is named by its key, several parts by their keys in
-key order joined by `+`. An entry, unit or thing is named as
-[design.md §units-and-pins](design.md#units-and-pins) names it; a question and a
-surprise by their names ([evidence.md §names](evidence.md#names)); a decision by
-its name ([decisions.md §decision-file](decisions.md#decision-file)); a file by
-its path. A slot is named by its path from `models/`, that folder left out,
-without its extension, as `slot:<model>/parts/<part>/claims/<claim>/encoding`; a
-witness or a fault that a claim does not yet have on a model, and whose key its
-answer gives, by the path of the claim's folder there followed by `/witness` or
-`/fault` (M33–34, M107–108, M264–265).
+Before [intake](decisions.md#intake) the only items are `intake` and any
+`change:` items. No answer or design run is allowed until the intake sets
+the allowance.
+
+### Names
+
+- Use a part's or span's key. For several parts join their keys in key
+  order with `+`.
+- Use the names defined for [entries, units and things](design.md#units-and-pins),
+  [questions and surprises](evidence.md#names) and
+  [decisions](decisions.md#decision-file). Use a file's project-relative
+  path.
+- Use a slot's path relative to `models/`, without its extension, as in
+  `slot:<model>/parts/<part>/claims/<claim>/encoding`. For a witness or
+  fault the claim does not yet have on that model, append `/witness` or
+  `/fault` to its claim folder's path. The answer supplies the key.
+
+### When an item is missing
+
+The table fixes the order of item kinds, the cases for `why` and the
+order of suppliers. Within a row, order items by name in UTF-8 byte
+order. [`forma missing`](account.md#commands) groups items by supplier
+and puts prerequisites first.
 
 | Item | Missing when (`why`) | Supplied by |
 | --- | --- | --- |
-| `intake` | no intake is in force ([decisions.md §intake](decisions.md#intake)) (M191–192) | developer: intake |
-| `passage:<address>` | a passage design.md finds uncovered (`uncovered`); or an address an entry cites that names no citable passage, as after a heading is renamed (`unresolved`) ([design.md §coverage](design.md#coverage), [design.md §at-read](design.md#at-read)) (M79–81) | agent: restate |
-| `restate:<part or span>` | a page of the part or span that fails a check of [design.md §restate-checks](design.md#restate-checks)'s checks 2 or 3 as things stand, other than an unresolved citation (`unresolved`); or, for a part, a lifecycle engine flag on its lifecycle model (`flagged`, [§journey-rules](account.md#journey-rules)), but a posed cell's flag, which the item `pick:` of its choice owes | agent: restate |
-| `restate:parts` | `design/README.md` fails such a check, as when its part list does not match the part folders after a merge (`unresolved`) ([design.md §at-read](design.md#at-read)) | agent: restate |
-| `findings:<part or span>` | the lifecycle tool reports a finding that blocks confirmation of a unit of the part or span not yet confirmed ([lifecycle-tool.md §findings](lifecycle-tool.md#findings)) (M69–71, M193–194) | agent: restate |
-| `confirm:<unit>` | a unit whose current pin has no confirmation and no decline in force (`unconfirmed`), or whose confirmation lapsed (`lapsed`) ([decisions.md §confirm](decisions.md#confirm)) (M193–198, M224) | developer: confirm |
-| `repair:<decision>` | a decline or a ruling in force whose repair is not met ([decisions.md §expects](decisions.md#expects)); `repair:<decision>/<model>` for each model a ruling sends a Repair answer to, even when there is only one (M198, M204–214) | agent: repair |
-| `pick:<part>/choices/<choice>` | a choice with no pick in force (`unpicked`), or whose pick a ruling revoked (`revoked`) ([decisions.md §pick](decisions.md#pick)) (M199–201) | developer: pick |
-| `cover:<parts>` | a part no model covers, or the parts of a claim or confirmed journey that no one model covers; while no TLC or Alloy model exists, one item naming every part ([models.md §owed](models.md#owed)) (M104–105) | agent: model |
-| `model:<model>` | a model owed a Model answer, for the reasons [models.md §parts-change](models.md#parts-change) gives (M96–103, M247–249) | agent: model |
-| `journey:<part>` | a part a model covers with no confirmed should-happen journey whose parts include it ([§journey-rules](account.md#journey-rules)) (M133) | agent: restate |
-| `slot:<path>` | a slot that models.md says exists, not filled (`unfilled`) or owed again (`owed-again`) ([models.md §slot-currency](models.md#slot-currency)) (M107–115, M176–177) | agent: slot |
-| `express:<part or span>/claims/<claim>` | a claim whose encoding on every model covering its parts says why the engine cannot express it, with no acceptance of its risk in force (M112, M218) | agent: model, or developer: accept |
-| `run:<question>` | a question asked now whose evidence is absent (`none`) or not current (`not-current`), with no surprise open on it; whose current unanswered evidence ran at limits smaller than its engine's now (`larger-limits`); or whose evidence answered and does not match with neither a surprise file nor a ruling naming its surprise (`lost-surprise`) ([evidence.md §forma-run](evidence.md#forma-run)) (M51, M143–147, M166–173) | run |
-| `run:<surprise>/reduction` | an open surprise with a reduction still to run ([evidence.md §reductions](evidence.md#reductions)) (M148) | run |
-| `run:<surprise>/weaker-<key>` | a weaker form of an accepted explanation not yet run ([evidence.md §weaker](evidence.md#weaker)) (M233) | run |
-| `unanswered:<question>` | a question whose current evidence is unanswered, at the limits its engine has now (M140–141) | developer: allow, or agent: model |
-| `explain:<surprise>` | an open surprise with no accepted explanation (M148–151, M233) | agent: explain |
-| `rule:<decision>` | a waiting decision: the open surprises one decision holds, by the name [decisions.md §rulings](decisions.md#rulings) gives it (M152, M201–204) | developer: rule |
-| `brief:<ruling>/<model>` | a real finding's repair of a model, by a ruling in force, that is met ([decisions.md §expects](decisions.md#expects)), with no `brief` decision in force on it (`unstated`), or whose `brief` decision lapsed (`lapsed`) ([decisions.md §rulings](decisions.md#rulings)); before the repair is met there is no mechanism to name and no such item, and once it is, it waits for nothing (M208–211) | developer: brief |
-| `carry:<premise>` | a premise a claim rests on ([§standing](account.md#standing)), other than a choice premise, which a pick carries and whose revocation is `pick:` (`revoked`), named as decisions.md names what a carry is on, with no carry in force (`uncarried`), or whose carry lapsed or was revoked (`lapsed`) (M215–218) | developer: carry |
-| `span:<part>+<part>` | a span with no claim or journey of both its parts examined on a model covering both ([§journey-rules](account.md#journey-rules)) and no carry of it in force: no claim or journey of both parts (`no-entry`), no model covering both (`no-model`), or none of theirs examined (`unexamined`) (M178–180) | agent: restate or model, or developer: carry |
-| `allow` | this machine's allowance cannot pay for what is missing: no answers left while an item an answer supplies is missing (`answers`), no runs left while a run is missing (`runs`), or no time or memory for the engine of a missing run (`engine`) ([door.md §spent](door.md#spent)); this machine's, shown beside the account with the allowance spent here ([§what-it-is](account.md#what-it-is)), never in the box or the diff, and no item waits for it (M219, M239–240) | developer: allow |
-| `change:<path>` | a file that counts for nothing, for the reasons [door.md §change](door.md#change) gives (M238, M240) | agent: an answer of the kind that holds the file; or anyone, restoring the file from the project's history, or removing one no answer can hold |
+| `intake` | No [intake](decisions.md#intake) is in force. | `developer: intake` |
+| `passage:<address>` | A passage lacks [coverage](design.md#coverage) (`uncovered`) or a cited address [resolves to no citable passage](design.md#at-read), for example after a heading changes (`unresolved`). | `agent: restate` |
+| `restate:<part or span>` | A page fails [Restate check 2 or 3](design.md#restate-checks) on reading for a reason other than an unresolved citation (`unresolved`). A part also needs this item for a [lifecycle engine flag](account.md#journey-rules) (`flagged`), except that a posed cell's flag requires its choice's `pick:`. | `agent: restate` |
+| `restate:parts` | `design/README.md` fails one of the same [checks on reading](design.md#at-read), for example if a merge leaves the part list inconsistent with the part folders (`unresolved`). | `agent: restate` |
+| `findings:<part or span>` | A [lifecycle tool finding](lifecycle-tool.md#findings) blocks confirmation of a unit of this part or span that is still unconfirmed. | `agent: restate` |
+| `confirm:<unit>` | The unit has neither a [confirmation nor a decline](decisions.md#confirm) in force at its current pin. Use `unconfirmed` unless the [unit reads `lapsed`](decisions.md#in-force). | `developer: confirm` |
+| `repair:<decision>` | A decline or ruling in force has an [unmet repair](decisions.md#expects). Use `repair:<decision>/<model>` for each model to which a ruling sends a Repair answer, even for one model. | `agent: repair` |
+| `pick:<part>/choices/<choice>` | The choice has no [pick](decisions.md#pick) in force (`unpicked`) or a ruling revoked the pick's carry (`revoked`). | `developer: pick` |
+| `cover:<parts>` | No model covers a part or no single model covers all parts of a claim or confirmed journey. While there is no TLC or Alloy model, give [one item naming all parts](models.md#owed) if there are any. | `agent: model` |
+| `model:<model>` | The model [needs a Model answer](models.md#parts-change). | `agent: model` |
+| `journey:<part>` | A model covers this part but no confirmed [should-happen journey](account.md#journey-rules) includes it. | `agent: restate` |
+| `slot:<path>` | A required [slot](models.md#slot-currency) is empty (`unfilled`) or needs another answer (`owed-again`). | `agent: slot` |
+| `express:<part or span>/claims/<claim>` | At least one model covers the claim, every covering model's encoding says why the engine cannot express it and no acceptance of its risk is in force. | `agent: model` or `developer: accept` |
+| `run:<question>` | For a [question asked now](evidence.md#forma-run) with no open surprise, report a run only if one of these cases applies. Use the first match. No evidence counts (`none`). The evidence is stale (`not-current`). Current evidence is unanswered and the engine now has [larger limits](evidence.md#limits) (`larger-limits`). A current answer differs from the expectation and neither a surprise file nor a ruling accounts for that surprise (`lost-surprise`). | `run` |
+| `run:<surprise>/reduction` | An open surprise has another [reduction](evidence.md#reductions) to run. | `run` |
+| `run:<surprise>/weaker-<key>` | A [weaker form](evidence.md#weaker) in an open surprise's accepted explanation has yet to run. | `run` |
+| `unanswered:<question>` | A question asked now has no open surprise and its current evidence is `unanswered` without larger engine limits available. | `developer: allow` or `agent: model` |
+| `explain:<surprise>` | An open surprise has no accepted explanation. | `agent: explain` |
+| `rule:<decision>` | A [waiting decision](decisions.md#rulings) groups one or more open surprises. Use that decision's name. | `developer: rule` |
+| `brief:<ruling>/<model>` | A ruling in force sent a real finding to this model, the [repair is met](decisions.md#expects) and no [`brief` decision](decisions.md#rulings) is in force. Use `unstated` if there is no decision and `lapsed` if the latest one lapsed. Before repair there is no mechanism to name and no item. Once due, the item waits for nothing. | `developer: brief` |
+| `carry:<premise>` | A claim [rests on the premise](account.md#standing) and no carry counts. Use `uncarried` unless the carry lapsed or was revoked (`lapsed`). Use the [carry subject's name](decisions.md#carry). A choice premise requires `pick:` instead, with `revoked` if a ruling revoked the pick's carry. | `developer: carry` |
+| `span:<part>+<part>` | No carry counts and no [design evidence satisfies the span](account.md#journey-rules). Use the first applicable reason. No claim or journey involves both parts (`no-entry`). No model covers both (`no-model`). None of their claims or journeys has the required answers (`unexamined`). | `agent: restate`, `agent: model` or `developer: carry` |
+| `allow` | This machine's [allowance](door.md#spent) cannot pay for missing work. No answers remain and an agent can supply an item (`answers`). No runs remain and a missing run would spend one (`runs`). A missing run's engine lacks time or required memory (`engine`). | `developer: allow` |
+| `change:<path>` | A [file counts for nothing](door.md#change). | An agent may submit an answer of the kind that holds the file. Anyone may restore the file from project history or remove a file no answer can hold. |
 
-- **Before the intake** the only items are `intake` and any `change:`: no answer or
-  run is allowed until the intake gives the allowance (M191–192, M239–240).
-- **Waiting.** An item that cannot be supplied yet names each item it waits for,
-  in the order of the rules below, and under one rule in the table's order:
-  - `confirm:` of any unit but `parts` waits for `confirm:parts` while the part
-    list has no confirmation in force, since the parts are confirmed first
-    (M193–195);
-  - `confirm:` of a unit a finding blocks waits for its `findings:` (M193–198);
-  - `confirm:` of an offered journey whose phase a written journey awaiting
-    confirmation reaches waits for that journey's `confirm:`, so the developer is
-    not asked to confirm a journey nothing needs (M196–198);
-  - `journey:<part>`, while a should-happen journey whose parts include the part
-    is written and not confirmed, waits for its `confirm:`, or for its `repair:`
-    once it is declined (M133, M193–198);
-  - `slot:` of a claim with a surprise open on one of its questions on that model,
-    `model:` of a model with a surprise open on it, and a `repair:` whose files
-    such a surprise freezes, wait for the `rule:` of each decision that holds such
-    a surprise: an answer holding or removing a file the freeze holds, or holding
-    a new one, is refused whatever its bytes until every one is ruled
-    ([models.md §freeze](models.md#freeze); M145–147);
-  - `rule:` waits for the `explain:` of each surprise in it, and for the
-    `run:<surprise>/reduction` of each that still has a reduction to run
-    ([decisions.md §rulings](decisions.md#rulings); M148–151,
-    M201–204).
-- **Refused here.** Beside each item `forma missing` shows the reasons this
-  machine keeps for answers to it that were refused
-  ([door.md §scratch](door.md#scratch)) (M238–239).
+An initial strike is optional. A strike whose carry has lapsed for lack
+of support gives `carry:` only if a claim depends on the exclusion.
+A premise named on a claim page can require a carry even before a model
+covers the claim.
+
+The [local `allow` item](account.md#what-it-is) appears with this machine's
+allowance. It never enters the box or diff. A run due solely to a change
+of versions [spends no run](evidence.md#versions). Beside each item
+`forma missing` shows any [reasons kept on this machine](door.md#scratch)
+for refusing answers to it.
+
+### Waiting
+
+List each prerequisite once, in the order of the rules below. Within
+one rule use table order, then item name, except that a `rule:` item
+lists explanations before reductions. Include only items that are due.
+No item waits for `allow`.
+
+1. While the part list lacks confirmation, every `confirm:` other than
+   the one for `parts` waits for `confirm:parts`, or for the part list's
+   `repair:` if the developer declined it.
+2. A `confirm:` blocked by a finding waits for its `findings:`.
+3. If a written journey awaiting confirmation reaches the phase of an
+   offered journey, the offered journey's `confirm:` waits for the
+   written journey's `confirm:`.
+4. For each unconfirmed written should-happen journey that includes the
+   part, `journey:<part>` waits for its `confirm:` or, after a decline,
+   its `repair:`.
+5. A claim's `slot:` waits for every `rule:` that holds an open surprise
+   on one of that claim's questions on the same model. A `model:` waits
+   for every `rule:` holding an open surprise on the model. A `repair:`
+   waits for every `rule:` holding a surprise that freezes its files.
+   Until all such surprises are ruled, Forma [refuses](models.md#freeze)
+   an answer that supplies or removes a frozen file, even with identical
+   bytes, or adds a file within the freeze.
+6. A `rule:` waits for the `explain:` of each surprise still needing an
+   explanation and the `run:<surprise>/reduction` of each with a
+   reduction still due. An outstanding weaker form does not delay a
+   [ruling](decisions.md#rulings).
 
 <a id="waits"></a>
 
 ## What waits for the developer
 
-The developer's items wait at their checkpoint, and nothing else interrupts the
-developer (M266–267):
+Every item the [developer](SPEC.md#the-developer) may supply waits at
+its checkpoint, even if an agent may also supply it. Each developer
+item calls for one decision. Only these items interrupt the developer.
 
 | Checkpoint | Items |
 | --- | --- |
-| `intake`, once (M191–192) | `intake` |
-| `confirm` (M193–198) | `confirm:` |
-| `decide` (M199–214) | `pick:`, `rule:` |
-| `carry or allow` (M208–211, M215–219) | `carry:`, `brief:`, `span:`, `express:`, `unanswered:`, `allow` |
+| `intake`, once | `intake` |
+| `confirm` | `confirm:` |
+| `decide` | `pick:`, `rule:` |
+| `carry or allow` | `carry:`, `brief:`, `span:`, `express:`, `unanswered:`, `allow` |
 
-- What waits for the developer is every item the developer may supply, at its
-  checkpoint (M266–267).
-- A redirect is never an item: the developer makes one at any time, through their
-  own words (M220–222; [decisions.md §redirect](decisions.md#redirect)).
-- **The settings** in force ([decisions.md §intake](decisions.md#intake)) change
-  only how `forma missing` and the reading put the developer's items to them,
-  never standing or the list of items, which every item stays in (M35–36,
-  M264–267). One developer item is one decision to make:
-  - **Cadence** groups them: `span`, the default, by the part or span each is
-    read under ([presentation.md §reading](presentation.md#reading)), so one
-    sitting covers one part or span, those read under the project first;
-    `question`, each by itself, in [§commands](account.md#commands)'s order;
-    `session`, by the session whose answer opened it: the `session` of the
-    latest receipt line, by `at`, among the files its subject rests on, or under
-    none.
-  - **Inbox cap** n shows the first n of them in full, in the cadence's order, and
-    the rest by name and count only; `0` shows none in full, so all wait.
+The developer may [redirect](decisions.md#redirect) at any time in
+their own words. A redirect never appears as an item.
+
+The [settings in force](decisions.md#intake) affect only how
+`forma missing` and the reading group and display developer items.
+They leave standing and the full list of items unchanged.
+
+| `Cadence` | Grouping within each checkpoint |
+| --- | --- |
+| `span` (default) | Group by the part, span or model under which the item [appears](presentation.md#reading). Put project items first, then the other groups in name order. |
+| `question` | List items individually in [command order](account.md#commands). |
+| `session` | Use the `session` of the latest receipt line with a session, by `at`, among the files the subject rests on. Order groups by session and put items with no such session last under `none`. |
+
+An `Inbox cap` of `n` shows the first `n` items in full at each checkpoint
+in cadence order. Show the remaining items by name and count only.
+The default is `7`. At `0` every item still waits and none appears in full.
 
 <a id="basis-line"></a>
 
 ## The basis line
 
-Every line on which a claim is established on a model carries its basis, in the
-developer's terms (M269–272):
+For every claim, give the bounds and premises on each covering model
+regardless of standing. Name each premise and mark it as carried or
+not carried. In a part or span's [reading](presentation.md#reading),
+give the statement, class, falsifier, provider and carry once under
+**Assumed**. Include the pick for a choice premise and the basis claim
+for a carry that names one. For a single claim, give these details once
+per premise in the claim's own reading.
 
-| It carries | As |
+### Established claims
+
+Give a **basis line** in the developer's terms for each model on which
+the claim is established. On each read, derive the line from the evidence
+as it stands and identify each evidence file by its question.
+
+| Component | Content |
 | --- | --- |
-| bounds | each row of the model's bounds that its base question ran at, by its meaning, a `choose` row's trade among them ([engines.md §bounds](engines.md#bounds)); on a lifecycle model, phase level (M101, M117–121) |
-| faults | each fault whose current evidence was caught, by the mechanism it removes (M114, M270) |
-| witnesses | each witness by its meaning, and by the journey that reached it: the trace its evidence keeps, rendered as [presentation.md §rendering](presentation.md#rendering) renders a trace (M113, M173–175, M270–271) |
-| premises in force | each premise of [§standing](account.md#standing) it rests on there, by its name, as [decisions.md §carry](decisions.md#carry) names what a carry is on, or a choice premise's `choice:<part>/<choice>`; its statement, falsifier and carry, a choice premise's pick and a carry's basis claim are shown once, under Assumed ([presentation.md §reading](presentation.md#reading)) (M271) |
-| mechanisms | each mechanism a met real-finding repair added to the model, with its ruling and whether the brief states it, as the box gives them ([§box](account.md#box)) (M208–211, M276–281) |
-| beneath, from the evidence | for the base question and each question above, by name: the engine and its version, the runtime and its version, Forma's version, the kind of search, the constants, depth or steps, and scope it ran at, the limits, the measures (states and duration among them), symmetry, which is always none since no question uses symmetry reduction ([engines.md §tlc](engines.md#tlc)), and the flags with the faults and witnesses that cleared them, as evidence.md records or derives them; for a liveness claim, the fairness its encoding states (M136–142, M271–272) |
+| Bounds | Each applicable [bounds row](engines.md#bounds) at which the base question ran, with its meaning and the trade recorded for each `choose` row. Omit a TLC `constraint` for a liveness claim. For a lifecycle model give `phase level`. |
+| Faults | Each fault that current evidence shows the claim's property caught, named by the mechanism it removes. |
+| Witnesses | Each witness by its meaning and the journey that reached it. [Render the trace](presentation.md#rendering) kept in its evidence. |
+| Premises in force | Each [premise the claim rests on](account.md#standing) here, by its [carry subject name](decisions.md#carry) or `choice:<part>/<choice>`. |
+| Mechanisms | Every mechanism that a completed repair of a real finding added to the model, with the ruling and whether the brief states the mechanism, as in [the box](account.md#box). |
 
-- The line names each evidence file it rests on by its question, and is computed
-  from that evidence as it stands at every read, so it is checked against it each
-  time.
-- Every claim the account shows, established or not, has beside it, on each
-  model covering its parts, the model's bounds and the premises it rests on
-  there, each by its name and marked carried or not, so no claim is read without
-  what qualifies it. A premise's statement, class, falsifier and carry are shown
-  once, under Assumed ([presentation.md §reading](presentation.md#reading)), and
-  not again under each claim resting on it.
-- A claim not established on a model names there each condition that fails, with
-  the items that supply it ([§standing](account.md#standing)). A condition that
-  fails with no item to supply it gives its reason, so the reader does not look
-  for missing work: on a model where its encoding gives a reason, `examined`,
-  `controlled` and `witnessed` each give `its encoding says why the engine
-  cannot express it:
-  <the reason>`, since no fault or witness is owed there; and `examined`, where
-  its base evidence there found a violation whose surprise a ruling in force
-  names, gives `its base surprise is ruled: <the ruling's name>` (M112, M257–259,
-  M264–265).
-- An accepted claim's line says it is accepted and not examined, with the words of
-  the acceptance, who made it and when, and the premises its page names, each
-  marked carried or not (M218–219).
+Beneath the line give the following details from the evidence for the
+base question and each fault and witness named above.
+
+- Give the question name, the engine and its version, the runtime and
+  its version, any library version in the basis, and Forma's version.
+- Give the kind of search, the constants, depth or steps and scope as
+  applicable, the limits and the measures, including states and duration
+  where recorded. Symmetry is always `none`. No question uses
+  [symmetry reduction](engines.md#tlc).
+- Give each flag with the faults and witnesses that cleared it.
+
+For a liveness claim give the fairness its encoding states. A recorded
+TLC result can stand when Forma cannot extract the terms. In that case
+give `["unavailable"]` in JSON. For Alloy liveness give `["none stated"]`.
+
+### Failed conditions and accepted risk
+
+For each [failed condition](account.md#standing) give its supplying items.
+For `conforming` give the number of failed rules and list the rules and
+their items under **Models**. Where no item supplies a condition, give
+the applicable reason.
+
+| Case | Condition | Reason |
+| --- | --- | --- |
+| A current encoding explains why the engine cannot express the claim. No fault or witness is due there. | `examined`, `controlled` and `witnessed` | `its encoding says why the engine cannot express it: <the reason>` |
+| Current base evidence found a violation and a ruling in force names its surprise. | `examined` | `its base surprise is ruled: <the ruling's name>` |
+
+Mark an accepted claim as `accepted and not examined`. Give the words
+of the acceptance, who made it and when, and each premise named on the
+claim page, marked carried or not carried.
 
 <a id="box"></a>
 
 ## The box
 
-The box is what leaves Forma, the list it hands over (M276–281). It holds:
+`forma box` reports the claims the project can present with their
+qualifications and the premises the developer carries. Include only the
+following, in [the specified output form](presentation.md#box-output).
 
-- each claim established, with each model it is established on and the bounds
-  and premises in force there ([§basis-line](account.md#basis-line)), and under
-  it, for each such model, every mechanism that a met repair of a real finding
-  in force on that model added ([decisions.md §rulings](decisions.md#rulings)),
-  in order of its ruling's name, each with that name and one of:
-  `the brief states it (<addresses>)`, while a `stated` decision is in force on
-  it, its addresses separated by `, `; `not in the brief, accepted (<why>)`,
-  while an `accepted` one is, with its words; or `not in the brief`, while none
-  is. So no claim leaves Forma as if it held of the design the brief describes
-  when it holds only with a mechanism the brief does not state (M276–281);
-- each claim accepted and not established whose premises, those its page names,
-  are all carried, marked accepted and not examined, with its acceptance and its
-  premises as [§basis-line](account.md#basis-line) says (M218–219);
-- every premise carried, the bounds, strikes, store premises and spans carried
-  included, with its statement and falsifier, who carried it and when; each choice
-  premise with its pick.
+- **Established claims.** Give each claim with every model on which it
+  is established and the [bounds and premises](account.md#basis-line)
+  that apply there. Include the mechanisms below for each such model.
+- **Accepted claims.** Include a claim labelled `accepted` only while
+  every premise its page names is carried. Mark it as
+  `accepted and not examined` and include its acceptance and premises
+  as on the [basis line](account.md#basis-line).
+- **Carried premises.** Include every premise whose carry counts,
+  including bounds, strikes, store premises and spans. Give the
+  statement and falsifier, who carried the premise and when. For a
+  choice premise give the pick.
 
-Nothing else enters it: nothing resting on a premise neither discharged nor
-carried enters it, so an accepted claim with a premise not carried stays out
-until it is carried, and a claim resting on a premise not carried is not
-established ([§standing](account.md#standing)). No run discharges a premise
-(M290), so every premise the box lists is carried and none discharged: those are
-the undischarged premises the box makes visible. The box opens with the level-1
-heading `What the software may be said to guarantee`, and nothing else Forma
-prints uses the word guarantee; a developer's names and sentences are shown as
-they wrote them. It ends with [§cannot-know](account.md#cannot-know)'s
-sentences.
+Order claims by entry name, their models by key and the list of carried
+premises by premise name.
+[No run discharges a premise](SPEC.md#what-forma-does-not-do).
+An uncarried premise prevents [establishment](account.md#standing) on
+each model that depends on it. If the claim page names that premise,
+even acceptance cannot admit the claim to the box.
 
-`forma box` prints it as
-[presentation.md §box-output](presentation.md#box-output) gives (M276–281).
+### Mechanisms and the brief
+
+Under each established claim on a model, list every mechanism added to
+that model by a completed repair of a [real finding](decisions.md#rulings)
+whose ruling remains in force. Order by ruling name, then by mechanism
+in UTF-8 byte order. For each mechanism give the ruling's name and the
+wording for the `brief` decision on that repair.
+
+| Decision in force | Wording |
+| --- | --- |
+| `stated` | `the brief states it (<addresses>)` with the addresses separated by `, ` |
+| `accepted` | `not in the brief, accepted (<why>)` with the developer's words |
+| None | `not in the brief` |
+
+The Markdown opens with the level-1 heading
+`What the software may be said to guarantee`. Forma reserves the word
+`guarantee` in its own output for this heading. Preserve the developer's
+names and sentences as written. End with the
+[nine limits](account.md#cannot-know).
 
 <a id="diff"></a>
 
 ## The diff
 
-`forma diff [<commit or folder>]` compares the account of the project now with that
-of an earlier copy, since nothing else keeps an earlier moment (M181–185).
+`forma diff [<commit or folder>]` [compares](SPEC.md#tracking) the
+design account now with the account of an earlier copy. The comparison
+covers only the two copies. It cannot establish when differences arose
+or in what order.
 
-- **The earlier copy.** When the argument names an existing folder, that folder,
-  read as a project folder. Otherwise a commit, as git resolves the argument in the
-  repository that holds the project folder; the copy is the files under the project
-  folder's path in that commit's tree, as git stores them (M244). A commit whose
-  tree has no such folder gives the account of an empty project. Forma reads git
-  for this command alone (M243–244).
-- **By default**, the commit that added the developer's latest decision: of the
-  decisions in the project now, the last ordered by time and then by name
-  ([decisions.md §decision-file](decisions.md#decision-file)), and the most
-  recent commit, in the history of the commit checked out, that added its file
-  (M183–184).
-- **The two accounts.** This Forma computes each from its own files, as
-  [§what-it-is](account.md#what-it-is) to [§items](account.md#items) say, but
-  for three differences. Every evidence file's currency is judged with the
-  versions of the engine, its runtime and Forma that its own basis names, and
-  without composing its generated files again, by
-  [evidence.md §currency](evidence.md#currency)'s items 1 and 2 alone
-  (M181–183), so a change of version or of how Forma composes stales nothing in
-  the diff, which `forma account` shows. Nothing is read of `work/` for either,
-  so no item that rests on this machine's allowance or refusals is in the diff
-  (M286). And the earlier copy's checks are those of its own files.
-- **The lists** (M184–185):
+### Choosing the earlier copy
 
-  - **went stale**: each decision in force then and not now, with its state now,
-    or absent; each slot current then and not now, and each slot or model file
-    current then whose bytes now differ, rewritten since, or that is gone, so a
-    property rewritten with the same outcome still shows; each evidence file
-    current then and not now, or absent now; each claim established on a model
-    then and not there now
-  - **changed outcome**: each question whose evidence in both copies has a
-    different outcome, with both outcomes
-  - **opened**: each item and each surprise the account has now and did not have
-    then
-  - **closed**: each item and each surprise it had then and does not have now
-  - **waits for the developer**: every item the developer may supply now, at its
-    checkpoint ([§waits](account.md#waits))
+- **Existing folder.** Read the folder as a project. Resolve the path
+  from the caller's working directory. A folder takes precedence over
+  a commit of the same name and requires no repository.
+- **Any other argument.** Resolve it as a commit in the Git repository
+  containing the project folder.
+- **No argument.** Take the latest decision now in the project. Order
+  decisions by time and then by [decision name](decisions.md#decision-file).
+  In the history of the checked-out commit, use the most recent commit
+  that added that decision's file.
 
-- **Batches.** The first four lists are grouped by change, so the dependents of one
-  change arrive together, whatever list they fall in (M184–185); what waits is as
-  things stand now, and is not grouped. Each change, and what it is:
+For a commit use the files as Git stores them at the project folder's
+path in that commit's tree. If the path is absent, use an empty project.
+Only the diff reads an earlier tree. [Explorer](account.md#explorer-graph)
+also reads revision identifiers when computing the graph generation.
 
-  - **passage**: a passage whose hash differs between the copies, or that one
-    copy lacks
-  - **entry**: an entry whose pin differs, or that one copy lacks
-  - **file**: a model's file or a slot whose bytes differ, or that one copy
-    lacks
-  - **decision**: a decision one copy has and the other lacks
-  - **surprise**: a surprise one copy has and the other lacks
+Refuse a commit comparison if the project is outside a Git repository
+or Git cannot resolve the commit. Refuse the default comparison if
+there is no decision or no commit in the checked-out history added the
+latest decision's file. An existing folder remains a valid alternative.
 
-  Each group holds every line that rests on its change: a decision on what its pin
-  holds and on a decision that overrides it, a slot on its own bytes and on what its
-  receipt pins, an evidence file on its basis; a claim on the changes its failing
-  conditions rest on, and on a surprise opened on its model; an item or a surprise
-  opened or closed on the change that opened or closed it, as what its `why` rests
-  on. A line resting on several changes is in each of their groups; one resting on
-  none, in a last group under no change.
-- **What it cannot say.** Only what differs between the two copies, never when
-  or in what order it happened between them; the diff says so, and ends with
-  [§cannot-know](account.md#cannot-know)'s sentences (M283).
-- **Output**, as [presentation.md §diff-output](presentation.md#diff-output)
-  gives (M181–185).
-- **Refusals.** A commit git cannot resolve; a project folder in no git repository,
-  when a commit is named or taken by default; by default, no decision in the
-  project, or a latest decision whose file no commit added, for which a folder is
-  named instead (M181–184, M242–243).
+### Computing both accounts
+
+The running version of Forma applies the [same checks](account.md#what-it-is)
+and [item rules](account.md#items) to each copy, using that copy's own
+files. Apply these exceptions on both sides.
+
+- For each question asked in that copy, use the engine, runtime,
+  library and Forma versions in its evidence. Apply only
+  [currency checks 1 and 2](evidence.md#currency). Each project file in
+  the basis must still count and have the recorded SHA-256. Each entry
+  must still exist at its recorded pin. Do not compose generated files
+  again. A version or composition change alone can invalidate evidence
+  in `forma account` while leaving the diff unchanged.
+- Read nothing from `work/`. Exclude local refusals, spending and the
+  `allow` item. Treat current unanswered evidence as `unanswered`
+  without comparing local engine limits.
+
+### Lists
+
+Give these five lists in order, using the
+[diff output format](presentation.md#diff-output).
+
+1. **Went stale** reports each of the following changes.
+   - A decision in force in the earlier copy has ceased to apply.
+     Give its state now or `absent`.
+   - A previously current slot is no longer current. Also report each
+     previously current slot or model file whose bytes differ
+     (`rewritten`) or which is `gone`. A rewritten property appears
+     even when the outcome stays the same.
+   - Previously current evidence is now `not current`, `not asked`
+     or `absent`.
+   - A claim has lost standing on a model where it was established,
+     even if established elsewhere.
+2. **Changed outcome** compares questions asked in both copies with
+   evidence in both. Give both outcomes where they differ, even if
+   the evidence is stale. Include the property for a violation, the
+   step for a refusal and the reason for an unanswered result.
+3. **Opened** gives each item and surprise present only now.
+4. **Closed** gives each item and surprise present only then.
+5. **Waits for the developer** gives every current item the developer
+   may supply, at its [checkpoint](account.md#waits). This list stands
+   on its own, without grouping by change.
+
+### Grouping by change
+
+Within each of the first four lists, group lines by the changes they
+depend on. Use the following kinds of change in order, then order by
+reference within each kind.
+
+| Change | Compare by | Include when |
+| --- | --- | --- |
+| `passage` | Address | The passage hash differs or one copy lacks the passage. |
+| `entry` | Entry name, including journeys Forma adds | The pin differs or one copy lacks the entry. |
+| `file` | Path of a model file or slot | The bytes differ or one copy lacks the file. |
+| `decision` | Decision name | Only one copy has the decision. |
+| `surprise` | Surprise name | Only one copy has the surprise. |
+
+Use the dependencies in **either** copy. Put a line under every matching
+change, once per group. Omit empty groups. Put any lines with no
+matching change together in a final group headed `Under no change`
+with `change` set to `null` in JSON.
+
+| Line | Dependencies used for grouping |
+| --- | --- |
+| Decision | What its pin covers, including the unit's entries and their citations, and decisions that override it. A `brief` decision also depends on its ruling and the passages it names. |
+| Slot or model file | The file's own bytes and, for a slot, the entries pinned by its receipt. |
+| Evidence or changed outcome | The files and entries in the basis. If a question is no longer asked, also consider the items for the model's failed journey rules. |
+| Claim on a model | The claim's entry, the bases of its questions on that model, the items supplying failed conditions and surprises opened on the model. |
+| Item opened or closed | The subject and references behind its `why`, including decisions on that subject that opened or closed the item. |
+| Surprise opened or closed | The surprise itself and the files and entries in its basis. |
+
+For example, a changed passage can change the pin of an entry that
+cites it. A decision on the entry's unit can appear under both changes.
+Evidence that pins the entry appears under the entry change. That pin
+alone does not put the evidence line under the passage.
+
+The Markdown states the limit of the comparison and ends with the
+[nine limits](account.md#cannot-know).
 
 <a id="cannot-know"></a>
 
 ## What the account cannot know
 
-The reading, the box and the diff end with these sentences, always (M283–286):
+The reading, the box and the diff always end with these nine sentences
+in this order.
 
 1. "An engine checks the encoding, not its fidelity to the design; fidelity rests
-   only on the journeys a model passes." (M283–285)
+   only on the journeys a model passes."
 2. "A result holds within its stated bounds only, and a lifecycle engine result at
-   phase level only." (M120–121, M139–142)
+   phase level only."
 3. "A `CHOOSE` in a model that its bounds do not record as a trade is not seen."
-   (M101)
 4. "Staleness follows citations, so a dependence nobody cited is not tracked."
-   (M285–286)
-5. "An interaction nobody wrote down is not found." (M286)
-6. "Who wrote a brief passage is not recorded." (M286)
+5. "An interaction nobody wrote down is not found."
+6. "Who wrote a brief passage is not recorded."
 7. "Who made a decision is as declared, and is not checked; so is the session an
-   agent declares with an answer." (M189, M237, M286)
+   agent declares with an answer."
 8. "What one machine spent or refused is not known to another, and a session known
-   only by answers refused is known only where it submitted." (M189, M286)
+   only by answers refused is known only where it submitted."
 9. "What an agent spends inside its own work is not seen: only the answers it
-   submits count against the allowance." (M239–240)
+   submits count against the allowance."
 
 <a id="commands"></a>
 
 ## Commands
 
-Each command reads the project folder Forma is pointed at
-([project.md §commands](project.md#commands)), writes nothing in it
-([door.md §lock](door.md#lock)), and with `--json` prints the same content as
-one JSON object (M54, M181–185, M264–267, M272–281).
+Each command reads the [selected project](project.md#commands) and
+[writes nothing in it](door.md#lock). With `--json` it returns one JSON
+object. Each uses the [account inputs](account.md#what-it-is) subject
+to the qualifications below.
 
-- **`forma missing`**
-  - Reads: [§what-it-is](account.md#what-it-is)'s files, and this machine's
-    refusals and allowance
-  - Prints: this machine's allowance, then every item
-    ([§items](account.md#items)), each in the group of its first supplier: first
-    those an agent's answer supplies, then those a run supplies, then the
-    developer's, by checkpoint in [§waits](account.md#waits)'s order (`intake`,
-    `confirm`, `decide`, then `carry or allow`, `brief:` among its items) and as
-    [§waits](account.md#waits)'s settings group and show them; each group in
-    order of item name, but that an item other items of its group wait for
-    ([§items](account.md#items)) comes before them, so what the rest wait for is
-    read first, as `confirm:parts` before every other `confirm:`
-- **`forma account [<part, span or thing>]`**
-  - Reads: [§what-it-is](account.md#what-it-is)'s files, and this machine's
-    refusals and allowance
-  - Prints: the reading ([presentation.md §reading](presentation.md#reading)): a
-    part or span named by its key, a thing as `<part or span>/<kind>/<key>`
-- **`forma box`**
-  - Reads: [§what-it-is](account.md#what-it-is)'s files
-  - Prints: the box ([§box](account.md#box))
-- **`forma diff [<commit or folder>]`**
-  - Reads: [§what-it-is](account.md#what-it-is)'s files now, and those of the
-    earlier copy
-  - Prints: the diff ([§diff](account.md#diff))
-- **`forma explore --json`**
-  - Reads: [§what-it-is](account.md#what-it-is)'s files, and this machine's
-    refusals and allowance
-  - Prints: the graph ([§explorer-graph](account.md#explorer-graph))
+| Command | Reading |
+| --- | --- |
+| `forma missing` | This machine's allowance and the [items](account.md#items), including local refusal reasons. |
+| `forma account [<part, span or thing>]` | The [reading](presentation.md#reading) for the project or the selected scope, with local allowance and refusals. Name a part or span by its key and a thing by `<part or span>/<kind>/<key>`. |
+| `forma box` | The [box](account.md#box), independent of local spending and refusals. |
+| `forma diff [<commit or folder>]` | The [diff](account.md#diff) between the earlier copy and the project now. |
+| `forma explore --json` | The [graph](account.md#explorer-graph) with the shared examination reading, both design readings and local information. JSON is required. |
 
-An item, wherever the account gives one in JSON:
+### Order of missing work
 
-- **`item`**: its name
-- **`supply`**: who may supply it, in [§items](account.md#items)'s order: each
-  `{"by": "agent", "answer": <kind>}`, `{"by": "run"}`,
-  `{"by": "developer", "decision": <kind>, "checkpoint": <checkpoint>}`, the
-  kind one of [decisions.md §kinds](decisions.md#kinds)'s, `brief` among them,
-  and the checkpoint [§waits](account.md#waits)'s, or `{"by": "anyone"}`
-- **`on`**: what it is about: the entry, unit, slot path, question, surprise,
-  decision, decision and model for `repair:<decision>/<model>` and
-  `brief:<ruling>/<model>`, or path its name holds
-- **`why`**: its case from [§items](account.md#items)'s table, where the table
-  gives cases; where several hold at once, each, in the table's order, separated
-  by `, `
-- **`found`**: for `model:`, `restate:`, `findings:` and `change:`, what was
-  found, as the contract that owns what it is on words it; for
-  `explain:` of a surprise sent back first, the reason
-  ([evidence.md §sent-back](evidence.md#sent-back))
-- **`waits`**: the items it waits for, in the order
-  [§items](account.md#items) gives a waiting item's, or absent
-- **`refused`**: this machine's reasons for refused answers to it
-  ([door.md §scratch](door.md#scratch)), or absent
+`forma missing` gives each item once, in the group of its first supplier.
+Start with the allowance and any local `allow` item. Then give agents'
+answers, design runs, developer items and finally `change:` items whose
+only supplier is `anyone`. Apply the
+[checkpoint order and display settings](account.md#waits) to developer
+items, including `brief:` at `carry or allow`.
 
-`forma missing` prints as
-[presentation.md §missing-output](presentation.md#missing-output) gives.
+Within a group take items in name order. Before placing each item,
+place its prerequisites from the same group in name order, applying
+the same rule to each. Skip items already placed. For example,
+`confirm:parts` precedes every confirmation in its group that waits for
+it. The [JSON output](presentation.md#missing-output) gives `here` and
+the full `items` list in display order, including the items beyond the
+inbox cap.
 
-**Refusals.** `forma account` with an argument that names no part, span or thing:
-none whose folder is under `design/`, and no journey code adds under that key
-([design.md §code-journeys](design.md#code-journeys)) (M272–274); `forma diff`
-as [§diff](account.md#diff) says; and what every command refuses
-([project.md §commands](project.md#commands)). A refused command prints each
-reason, or with `--json` `{"refused": [<reason>, ...]}`, and writes nothing.
+### Items in JSON
+
+Use the following fields wherever the account gives an item in JSON.
+
+| Field | Value |
+| --- | --- |
+| `item` | The item's name. |
+| `supply` | The list of permitted suppliers in [table order](account.md#items), using the forms below. |
+| `on` | Use `intake` and `allow` for those two items and the surprise name alone for reduction and weaker-form runs. Otherwise use the text after the item's first colon, keeping the decision and model together for `repair:<decision>/<model>` and `brief:<ruling>/<model>`. |
+| `why` | The case where the [item table](account.md#items) gives one. If several apply together, give each once in table order, separated by `, `. Otherwise omit the field. |
+| `found` | For `model:`, `restate:`, `findings:` and `change:`, the finding in the words of the owning contract. For `explain:` of a [surprise sent back first](evidence.md#sent-back), the reason. For `allow` with `engine`, the engines short of time or memory. Omit when absent. |
+| `waits` | The prerequisite item names in [waiting order](account.md#items). Omit when empty. |
+| `refused` | [This machine's reasons](door.md#scratch) for refusing answers to the item. Omit when absent. |
+
+Each supplier has one of four forms.
+
+- `{"by": "agent", "answer": <kind>}`
+- `{"by": "run"}`
+- `{"by": "developer", "decision": <kind>, "checkpoint": <checkpoint>}`
+- `{"by": "anyone"}`
+
+For the developer use a [decision kind](decisions.md#kinds), including
+`brief`, and the corresponding [checkpoint](account.md#waits). For a
+`change:` item, give the agent first where an answer can hold the file.
+Use `restate` for a page, `model` for `model.md` or an engine file,
+`slot` for a slot and `explain` for an explanation or weaker form.
+Always include `anyone` last for a `change:` item.
+
+### Refusals
+
+Apply the [common refusal rules](project.md#commands) and the
+[diff refusals](account.md#diff). Refuse `forma account` if the argument
+names no part, span or thing. A folder under `design/` can still identify
+a removed thing through its retained decisions. A
+[journey Forma adds](design.md#code-journeys) can be selected as
+`<part or span>/journeys/<key>` without a folder. Refuse `forma explore`
+without `--json` or if the graph cannot be computed.
+
+On refusal, write nothing, exit with status 1 and give each reason.
+With `--json` return `{"refused": [<reason>, ...]}`.
 
 <a id="explorer-graph"></a>
 
 ## The explorer graph
 
-`forma explore --json` prints the graph: the account, and the record it is
-computed from, as one JSON object for the explorer to read
-([project.md §explore](project.md#explore)).
+`forma explore --json` prints one JSON object for [Explorer](project.md#explore)
+and exits. The graph exposes the account and the record from which Forma
+computed it. Under the [shared computation rule](SPEC.md#responsibility),
+standing, journey rules, currency reasons, causes and repair routes come
+from that computation. Neither the graph nor its reader adds a reference,
+finding or judgement.
 
-- **What it holds.** Every standing, journey rule, currency reason, cause and
-  repair route in it is the account's, computed as this contract and the
-  contracts it reads say. The graph adds no reference, finding or judgement of
-  its own, and whoever reads it adds none (M37–38, M54).
-- **Two modes.** `here` judges evidence by this machine's versions, as the
-  account does. `recorded` judges it as [§diff](account.md#diff) does, on the
-  project as it is read: by the files and pins each evidence file names and by
-  its own versions, composing no generated file again and reading nothing of
-  `work/`. Both are computed at the read. `forma box` never uses `recorded`, and
-  no decision is made on it. What this machine keeps, its allowance and its
-  refusals, stands beside both modes as this machine's (M54, M166–185,
-  M238–240, M286).
-- **The object** holds `format`, which is 1; `generation`, which names the
-  complete set of inputs and the versions it was computed with; `computedAt`;
-  `project`, the folder's name; `versions`; `inputs`, each file's relative
-  `path` and `sha256`; `local`, what the reading gives under its `here` key
-  ([presentation.md §reading](presentation.md#reading)); `modes`, with `here`
-  and `recorded`; and `cannotKnow`, [§cannot-know](account.md#cannot-know)'s
-  sentences. Each mode holds `reading` and `box`, as `forma account --json` and
-  `forma box --json` give them, and `nodes`, `edges`, `causes` and `diagrams`
-  (M54, M269–286).
-- **A node** has `id`, `kind`, `key`, `name`, `scope` and `data`. Its kind is
-  `passage`, `unit`, `entry`, `part`, `span`, `boundary`, `model`, `slot`,
-  `file`, `question`, `evidence`, `surprise`, `decision`, `item`, `premise` or
-  `mechanism`. Its key is the name its owning contract gives the thing: a
-  passage's address, a file's relative path, a mechanism's ruling and model. Its
-  `id` is its kind, a colon and its percent-encoded key. `scope` is the part or
-  span it belongs to, or null. `data` holds only the fields of its kind (M47–54,
-  M65–74):
-  - a passage: its text as written, its canonical text and hash, the entries and
-    part-list rows that cite it, and each omission of it, with the omitted
-    portion, the reason and the confirmation;
-  - an entry: its fields, citations, origin, pin and confirmation, and for a
-    journey code adds, where it comes from; a unit: its pin and its
-    confirmations;
-  - a model: its engine, parts, Actions and Misbehaviours tables, bounds, state
-    projection and the journey rules it meets or fails; a slot: its form, its
-    receipt's pins, whether it is current and why not; a file: its text where it
-    is text, its hash and its receipt line;
-  - a question: its kind, its expected outcome where it has one, its inputs and
-    its slots; evidence: its basis, bounds, limits, what it found, measures,
-    flags, whether it is current and why not, and the trace it keeps. Evidence
-    whose question is not asked now says so and gives no current outcome;
-  - a decision: its kind, rows, words, what was shown, its state, and for a
-    ruling where its repair goes; an item: its suppliers, `on`, `why`, `found`
-    and `waits`; a premise, those code adds included: its falsifier and its
-    carries; a mechanism: its ruling, model, receipt lines and brief decision.
-- **An edge** has `id`, `source`, `target`, `relation` and `data`, which names
-  the field or pin the edge comes from. Its relation is `cites`, `names-action`,
-  `steps-through`, `rests-on`, `slot-of`, `written-for`, `reads`, `examines`,
-  `surprise-of`, `held-by`, `repairs`, `names-mechanism`, `written-by`,
-  `decides`, `pins`, `overrides`, `waits-for` or `carried-on`. Both its ends are
-  nodes of its mode; a reference that resolves to nothing stays in its source's
-  `data` with the reason. No edge is inferred: each is a field or a pin of the
-  record (M33–34, M156–185).
-- **`diagrams`** holds each lifecycle picture
-  ([lifecycle-tool.md §as-read](lifecycle-tool.md#as-read)) the mode has, each
-  with `id`, `lifecycle`, `variant`, `basis`, `picture`, `journeys` and
-  `traces`. `variant` names its `kind`: `as-read`, the lifecycle as it reads,
-  with its `name`; `fault`, the lifecycle with one fault slot's cells laid over
-  it on its lifecycle model, with the `model`, the `slot` and the `overlay`; or
-  `kept`, the picture a ruling's showing keeps, with the `ruling` and the
-  journey or question it was drawn for. `basis` holds the lifecycle's and its
-  actions' pins, the picks, the source files' hashes and the versions the
-  picture was made from. Each journey and trace keeps its own source, basis,
-  outcome, currency and marks. A ruling whose showing keeps no structured
-  picture has one record with `picture` null, the `reason`, and its `showing`
-  as it was shown; no picture is drawn for it from the lifecycle as it reads
-  (M69–71, M114, M166–175, M193–202).
-- **`causes`** holds one line for each claim that is not established on a
-  model, by the condition that fails, and for each journey rule a model fails.
-  Each line names the items that would supply it, followed through their
-  `waits` to the items that wait for nothing; such an item gives its `why`, and
-  a run owed because its evidence is not current gives each currency reason. A
-  line with several causes stands under each, counted once. A condition no item
-  supplies keeps the account's reason, and a dependency that is missing or
-  circular is shown as that. Each cause has `id`, `says`, `items` and `lines`
-  (M166–185, M264–267).
+### Object and modes
+
+| Field | Value |
+| --- | --- |
+| `format` | `1` |
+| `generation` | The digest identifying the project name, inputs and versions used for the computation |
+| `computedAt` | The UTC time of the completed computation |
+| `project` | The project folder's name |
+| `formal` | The [project reading](checks.md#reading) returned by `forma read --json`, shared by both modes |
+| `versions` | The versions and digests used to identify the generation |
+| `inputs` | The inventory under `design/` and `models/`, each entry with a project-relative `path` and `sha256` |
+| `local` | The `here` field of this machine's [reading](presentation.md#reading), including its allowance and any `allow` item |
+| `modes` | The two design readings, `here` and `recorded` |
+| `cannotKnow` | The [nine limits](account.md#cannot-know) in order |
+
+The single `formal` object contains `examinations`, `subjects` and `intent`.
+It includes the revisions, native questions and results of each named
+examination, the shared subjects and any Intent connections. The two
+design modes use the same checked project at the time of reading.
+
+- `here` judges design evidence against the versions on this machine.
+  It includes this machine's refusal reasons on the corresponding items.
+- `recorded` applies the [diff's currency rules](account.md#diff) to the
+  same project as it stands. It uses the files, pins and versions in each
+  basis, composes no generated files again and reads nothing from `work/`.
+  No decision may rely on this mode. `forma box` always uses `here`.
+
+Each mode contains exactly `reading`, `box`, `nodes`, `edges`, `causes`
+and `diagrams`. Use the forms of `forma account --json` and
+`forma box --json` for `reading` and `box`, with standing computed in
+that mode. Local spending and refusals remain information about this
+machine beside the two readings.
+
+### Generation
+
+Use the project folder's name, `inputs` and `versions` to identify a
+generation. The inventory includes file contents by SHA-256 and records
+directories, links and other entries so that changes of path or kind
+can change the generation. A directory path ends in `/`. For a symbolic
+link include the link target in the digest and, for a document or source
+read through a brief link, account for its contents.
+
+The `versions` object gives `forma` with its version and source digest,
+`engines` with the engine versions, `node` with the Node.js version and
+`graph` with the graph format version. It also includes these digests.
+
+| Field | Inputs to the digest |
+| --- | --- |
+| `formal` | The shared examination reading, including bindings, design citations and optional Intent links |
+| `work` | Local spending and refusal reasons as read by the account |
+| `environment` | The toolchain inventory |
+| `manifests` | Forma's package manifest and the installed versions of its declared dependencies |
+| `git` | The trimmed results of `git rev-parse HEAD` and `git rev-parse --all` from the project folder, using `null` for each failed lookup |
+
+The [Git digest](door.md#copies) can change the generation without
+changing standing. The graph requires no Git repository. Examination
+records contribute through `versions.formal` and have no separate rows
+in `inputs`.
+
+Check the generation before and after computing both modes. Retry if
+it changes, if the examination reading or local spending and refusals
+disagree with their initial digests, or if a project file read for the
+account disagrees with the inventory. After three inconsistent attempts,
+refuse the request without returning a partial graph.
+
+### Nodes
+
+Each node has `id`, `kind`, `key`, `name`, `scope` and `data`. Use the
+key defined for the subject by its contract, such as a passage address,
+a file's relative path or `<ruling>/<model>` for a mechanism. The `id`
+is the kind, a colon and the key percent-encoded with `encodeURIComponent`.
+Use the same ID for the same kind and key in either mode. The `scope`
+is the associated part or span, or `null`. The `data` object contains
+only fields of that kind.
+
+| Kind | Content of `data` |
+| --- | --- |
+| `passage` | Text as written, canonical text and hash, references from entries and part-list rows that cite it, and each omission with the portion omitted, reason and confirmation. Use canonical text if the written text cannot be read. |
+| `unit` | The unit's entries, pin and confirmations. |
+| `entry`, `boundary` | Fields, citations, origin, references, pin and confirmation. Include standing for a claim and the walk for a journey. Identify the source of a journey Forma adds. |
+| `part`, `span` | Key, purpose, citations and applicable actions, boundary, surface and omissions. |
+| `model` | Engine, parts, files, Actions and Misbehaviours tables, bounds, state projection and the journey rules met or failed. |
+| `slot` | Form, receipt pins, currency and reasons for loss of currency. |
+| `file` | Relative path, hash, text for a text file, receipt line, whether the file counts and reasons for failure. |
+| `question` | Kind, inputs, slots, expected outcome where applicable and whether Forma asks it now. |
+| `evidence` | Basis, bounds, limits, result, measures, flags, currency and reasons, any retained trace and its rendering. Evidence for a question no longer asked keeps its result with `asked` and `current` both false. It supplies no current outcome. |
+| `surprise` | The question, model, recorded surprise, whether it is open, any ruling, explanation, reductions and weaker forms. |
+| `decision` | Kind, rows, words, showing, state, repairs and the repair route for a ruling or decline. |
+| `item` | The [item fields](account.md#commands), including suppliers, `on` and applicable `why`, `found` and `waits`, with its place in the reading and any developer group. |
+| `premise` | The premise, including those Forma adds, its falsifier, carry or pick and whether it counts after the basis check. |
+| `mechanism` | The ruling, model, mechanisms, files whose receipt lines record them and the `brief` decision in force, if any. |
+
+### Edges
+
+An edge has `id`, `source`, `target`, `relation` and `data`. Both ends
+must be nodes in the same mode. Each edge follows a field or pin of
+the record or the account computed from it. The `data` identifies that
+field or pin. Keep an unresolved reference in its source's data with
+the reason. Do not infer an edge.
+
+The `relation` must be one of the following values.
+
+- `cites`, `names-action`, `steps-through`, `rests-on`
+- `slot-of`, `written-for`, `reads`, `examines`
+- `surprise-of`, `held-by`, `repairs`, `names-mechanism`
+- `written-by`, `decides`, `pins`, `overrides`, `waits-for`, `carried-on`
+
+Identify an edge by the SHA-256 of the JSON array
+`[source, relation, target, data]` using compact JSON. Include each
+edge once per mode.
+
+### Diagrams
+
+Each record in `diagrams` has `id`, `lifecycle`, `variant`, `basis`,
+`picture`, `journeys` and `traces`. The [picture basis](lifecycle-tool.md#as-read)
+holds the pins of the lifecycle and its actions, the picks applied,
+source file hashes and the versions used to make the picture.
+
+| `variant.kind` | Picture and associated fields |
+| --- | --- |
+| `as-read` | The lifecycle as read, with `name` on the diagram. |
+| `fault` | Apply only the cells of one fault slot on its lifecycle model. The variant names `model` and `slot`. The diagram gives the `overlay` and its basis includes the slot path and hash. |
+| `kept` | Use the picture and basis retained in the ruling's showing. The variant names the `ruling` and preserves the picture's `source`, identifying the journey or question. Include the original `showing` and the journeys kept by the ruling. |
+
+Keep the source, basis, result and marks of each journey and trace
+separate. A journey gives its walk and confirmation. A trace gives
+its outcome, currency and reasons. Its evidence retains its own basis
+even when displayed on a picture of the current lifecycle.
+
+If a ruling's showing keeps no structured picture, give one `kept`
+record with `lifecycle`, `basis` and `picture` set to `null`, the
+`reason` and the original `showing`. Never reconstruct a missing
+historical picture from the current lifecycle.
+
+### Causes
+
+Each cause in `causes` has `id`, `says`, `items` and `lines`. Give one
+line per failed condition of a claim on a model and per failed journey
+rule. If a claim's own `cover:` item is in the list of missing work,
+include a `coverage` line with `model` set to `null`.
+
+1. Follow each supplying item's `waits` to items that wait for nothing.
+   Show a missing dependency or a cycle explicitly.
+2. For a ready item give its `why` and any `found` information. Use its
+   name when it has no reason. For a run due because its evidence is
+   stale, include each currency reason.
+3. Where no item supplies the condition, keep the account's reason.
+4. Give each line all its cause IDs. Include the line once under each
+   cause, even if several paths lead there. Sort causes by decreasing
+   number of distinct lines, breaking ties by ID.

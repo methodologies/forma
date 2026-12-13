@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { deriveReading } from '../../src/domain/derive/index.ts';
-import type { Graph } from '../../src/domain/graph.ts';
+import type { Graph, Mode } from '../../src/domain/graph.ts';
 import { Reading, ThingKind, type LifecycleDrawing, type Note, type Ref, type Standing, type Thing, type ThingOf } from '../../src/domain/reading.ts';
 import { EXAMPLES, exampleGraph, type Example } from '../examples.ts';
 
@@ -157,7 +157,9 @@ test("presentation.md §explorer, \"The top\": the general notes say the standin
   assert.ok(lines.some((l) => /^\d+ assumptions? taken on, unchecked\.$/.test(l)));
   assert.ok(lines.some((l) => /^Decisions: .* · declared\.$/.test(l)));
   const paperclip = reading('paperclip-erp', 'recorded').sheet.general.map((runs) => runs.map((x) => x.text).join(''));
-  assert.equal(paperclip[0], '8 of 12 claims established, within bounds.');
+  const established = claimEntries(graphs.get('paperclip-erp')!, 'recorded').filter(c => c.data.standing.label === 'established');
+  assert.equal(paperclip[0], `${established.length} of 12 claims established${established.length ? ', within bounds' : ''}.`);
+  assert.ok(!paperclip.some(line => line.includes('an unruled surprise')));
 });
 
 test('presentation.md §explorer, "Revisions": revisions are numbered in reading order and listed in the title block', () => {
@@ -180,10 +182,16 @@ test('presentation.md §explorer, "Revisions": revisions are numbered in reading
 });
 
 test('presentation.md §explorer, "Standing": where the two standings differ, a cell says so', () => {
-  const graph = graphs.get('export-ticket')!;
-  const hereCause = [...graph.modes.here.causes].sort((a, b) => (b.lines?.length ?? 0) - (a.lines?.length ?? 0))[0];
-  assert.deepEqual(reading('export-ticket', 'recorded').sheet.title.differs, { label: 'here differs', says: hereCause?.says });
-  assert.deepEqual(reading('export-ticket', 'here').sheet.title.differs, { label: 'as recorded', says: 'differs' });
+  // The example can be current on this machine. Exercise both cases without relying on version drift.
+  const graph = structuredClone(graphs.get('export-ticket')!);
+  graph.modes.here = structuredClone(graph.modes.recorded);
+  for (const standing of STANDINGS) assert.equal(deriveReading(graph, standing).sheet.title.differs, null);
+  graph.modes.here.causes = [
+    { says: 'One changed line', lines: [1] },
+    { says: 'Toolchain unavailable', lines: [2, 3] },
+  ];
+  assert.deepEqual(deriveReading(graph, 'recorded').sheet.title.differs, { label: 'here differs', says: 'Toolchain unavailable' });
+  assert.deepEqual(deriveReading(graph, 'here').sheet.title.differs, { label: 'as recorded', says: 'differs' });
 });
 
 // ---------- never more than Forma knows ----------
@@ -213,9 +221,77 @@ test('presentation.md §explorer, "Marks": no claim not established shows as est
   assert.ok(oneReceipt?.kind === 'claim');
   const tlc = oneReceipt.models.find((m) => m.model.id === 'model:export-ticket-tlc');
   assert.ok(tlc && tlc.checks.now.length === 0 && tlc.checks.earlier.length > 0, 'its checks on an earlier model are kept apart');
-  const established = things(reading('paperclip-erp', 'recorded'), 'claim').filter((c) => c.standing === 'established');
-  assert.equal(established.length, 8);
-  for (const c of established) assert.equal(c.standingLine, 'Established on stock-to-cash, within bounds.');
+});
+
+test('account.md §standing: Paperclip keeps the receipt rulings without an open surprise', () => {
+  const graph = graphs.get('paperclip-erp')!;
+  const recorded = reading('paperclip-erp', 'recorded');
+  const fault = 'stock-to-cash/parts/accounts/claims/receipts-once/fault-clamp-excessive-amount.';
+  const rulings = things(recorded, 'ruling').filter(r => r.surprises.some(s => s.question.startsWith(fault)));
+  assert.deepEqual(rulings.map(r => r.verdict).sort(), ['model wrong', 'property wrong']);
+  assert.ok(!graph.modes.recorded.nodes.some(n => n.kind === 'surprise' && n.data.open));
+  const claims = claimEntries(graph, 'recorded');
+  assert.equal(claims.length, 12);
+  for (const c of claims) {
+    const model = c.data.standing.models.find(m => m.model === 'stock-to-cash');
+    assert.ok(model?.conditions.find(x => x.condition === 'no open surprise')?.holds, c.key);
+  }
+});
+
+test('presentation.md §explorer: one open surprise can hold every claim on the model', () => {
+  // Reproduce the earlier waiting condition in a copy of the reading input.
+  const graph = structuredClone(graphs.get('paperclip-erp')!);
+  for (const c of claimEntries(graph, 'recorded')) {
+    const model = c.data.standing.models.find(m => m.model === 'stock-to-cash')!;
+    const condition = model.conditions.find(x => x.condition === 'no open surprise')!;
+    condition.holds = false;
+    condition.items = ['rule:stock-to-cash/receipt-fault'];
+    model.established = false;
+    c.data.standing.label = 'not established';
+  }
+  const blocked = deriveReading(graph, 'recorded');
+  const claims = things(blocked, 'claim');
+  assert.equal(claims.length, 12);
+  assert.ok(claims.every(c => c.standing === 'not' && c.standingLine.includes('an unruled surprise')));
+  const onlySurprise = claims.filter(c => c.standingLine === 'Not established · waits on an unruled surprise.');
+  assert.ok(onlySurprise.length > 1);
+  assert.ok(blocked.sheet.general.some(line => line[0]?.text === `${onlySurprise.length} wait on an unruled surprise.`));
+});
+
+test('presentation.md §explorer, "Marks": an established claim names its model and the limit of its standing', () => {
+  const conditions = ['confirmed', 'examined', 'controlled', 'witnessed', 'conforming', 'carried', 'no open surprise'].map(
+    (condition) => ({ condition, holds: true }),
+  );
+  const model = { model: 'counter', engine: 'tlc', established: true, conditions, premises: [] };
+  const mode: Mode = {
+    reading: {}, box: {}, edges: [], causes: [], diagrams: [],
+    nodes: [
+      {
+        id: 'entry:counts%2Fclaims%2Fnonnegative', kind: 'entry', key: 'counts/claims/nonnegative', scope: 'counts', name: 'Nonnegative',
+        data: {
+          kind: 'claims', key: 'nonnegative', holder: { key: 'counts', span: false }, cites: [],
+          sentence: 'The count never falls below zero.', claimKind: 'safety', stake: 'A count represents available stock.',
+          standing: { label: 'established', acceptance: null, models: [model] },
+        },
+      },
+      {
+        id: 'model:counter', kind: 'model', key: 'counter', scope: null, name: 'Counter',
+        data: { engine: 'tlc', lifecycle: false, model: { parts: ['counts'] } },
+      },
+    ],
+  };
+  const graph: Graph = {
+    format: 1, project: 'counter', generation: 'synthetic', computedAt: '2020-01-01T00:00:00Z',
+    formal: { examinations: [], subjects: [], intent: { status: 'absent', problem: null, checks: [] } },
+    versions: { forma: { version: 'test' }, formal: 'test' }, inputs: [], modes: { here: mode, recorded: mode }, cannotKnow: [],
+  };
+  const r = deriveReading(graph, 'recorded');
+  assert.equal(r.sheet.general[0]?.[0]?.text, '1 of 1 claim established, within bounds.');
+  assert.equal(r.sheet.lists.claims[0]?.rows[0]?.ref.mark, 'established');
+  const [claim] = things(r, 'claim');
+  assert.ok(claim && claim.standing === 'established');
+  assert.equal(claim.standingLine, 'Established on counter, within bounds.');
+  assert.equal(claim.models[0]?.established, true);
 });
 
 test('presentation.md §explorer, claim: where the engine cannot express a claim, the reason and nothing more', () => {

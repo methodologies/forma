@@ -5,7 +5,7 @@
 
 import { compare, isSha256, isTime, sha256, sortedBy } from './json.mjs';
 import { parseJourneyBlocks, readBlocks, readFields, readTable, Reasons } from './pages.mjs';
-import { decisionsFolder, holderFolder, thingFolder, writeWhole } from './tree.mjs';
+import { decisionsFolder, holderFolder, isInputPath, thingFolder, writeWhole } from './tree.mjs';
 
 /** The kinds of decision (decisions.md §kinds): spec/SPEC.md's nine, and `brief`, which a real finding sent to a model owes. */
 const KINDS = ['intake', 'allow', 'confirm', 'decline', 'pick', 'rule', 'carry', 'accept', 'redirect', 'brief'];
@@ -105,6 +105,7 @@ export function decisionText(d) {
     out.push('## Surprises');
     out.push(tableText(['Surprise', 'Question', 'Basis', 'Parts', 'Expected', 'Found'], d.surprises.surprises.map((s) => [s.surprise, s.question, s.basis, s.parts, s.expected, s.found])));
     out.push(tableText(['Surprise', 'Entry', 'Pin'], d.surprises.entries.map((e) => [e.surprise, e.entry, e.pin])));
+    if (d.surprises.files) out.push(tableText(['Surprise', 'Path', 'SHA-256'], d.surprises.files.map((f) => [f.surprise, f.path, f.sha256])));
   }
   out.push('## Shown', fenced(d.shown));
   if (d.journey) out.push('## Journey', `### ${d.journey.name}`, journeyTablesText(d.journey.journey));
@@ -145,6 +146,8 @@ export function parseDecision(path, fileName, text) {
   const check = 'decisions.md §decision-file';
   const decision = { path, name: fileName.replace(/\.md$/, ''), file: fileName, folder: path.slice(0, path.length - fileName.length - 1) };
   if (!text.endsWith('\n')) reasons.fail(null, null, 'a decision ends in a line feed', check);
+  // Markdown replaces a null character before the input paths can be checked.
+  if (text.includes('\0')) reasons.fail(null, null, 'a decision cannot contain a null character', check);
   const blocks = readBlocks(text);
   const heading = blocks[0];
   if (heading?.type !== 'heading' || heading.level !== 1 || heading.line !== 1) {
@@ -284,16 +287,31 @@ function checkKindRows(d, reasons) {
   }
 }
 
-/** A ruling's `## Surprises` (decisions.md §rulings): its two tables. */
+/** The outcomes, entry pins and project files of a ruling (decisions.md §rulings). */
 function parseSurprises(blocks, reasons) {
   const check = 'decisions.md §rulings';
   const out = { surprises: [], entries: [] };
-  if (blocks.length !== 2 || blocks.some((b) => b.type !== 'table')) {
-    reasons.fail(null, 'Surprises', '## Surprises holds two tables', check);
+  if (![2, 3].includes(blocks.length) || blocks.some((b) => b.type !== 'table')) {
+    reasons.fail(null, 'Surprises', '## Surprises holds outcome and entry tables, followed by the project inputs when recorded', check);
     return out;
   }
   out.surprises = (readTable(blocks[0], ['Surprise', 'Question', 'Basis', 'Parts', 'Expected', 'Found'], reasons, { check }) ?? []).map((row) => ({ surprise: row.Surprise, question: row.Question, basis: row.Basis, parts: row.Parts, expected: row.Expected, found: row.Found }));
   out.entries = (readTable(blocks[1], ['Surprise', 'Entry', 'Pin'], reasons, { check }) ?? []).map((row) => ({ surprise: row.Surprise, entry: row.Entry, pin: row.Pin }));
+  if (blocks[2]) {
+    const names = new Set(out.surprises.map((s) => s.surprise));
+    const rows = readTable(blocks[2], ['Surprise', 'Path', 'SHA-256'], reasons, { check }) ?? [];
+    out.files = [];
+    for (const row of rows) {
+      const { Surprise: surprise, Path: path, 'SHA-256': sha256 } = row;
+      const fail = (message) => reasons.fail(null, 'Surprises', `input at line ${row.line}: ${message}`, check);
+      if (!names.has(surprise)) fail('name a surprise in the outcome table');
+      if (!isInputPath(path)) fail('give the path from the project folder');
+      if (!isSha256(sha256)) fail('give the SHA-256 of the file the question read');
+      const previous = out.files.at(-1);
+      if (previous && (compare(previous.surprise, surprise) || compare(previous.path, path)) >= 0) fail('list each project file once per surprise, in surprise and path order');
+      out.files.push({ surprise, path, sha256 });
+    }
+  }
   return out;
 }
 

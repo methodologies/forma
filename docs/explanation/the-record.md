@@ -1,53 +1,89 @@
 # The record
 
-Everything the account says is computed from tracked files, every time, and
-never stored ([account.md §what-it-is](../../spec/account.md#what-it-is)).
-What only this machine keeps in `work/`, the allowance spent, the sessions seen
-and the refusals, decides what this machine takes or refuses, never what the
-account says.
+An examination travels with its evidence. A colleague can read the exact
+inputs, compare revisions and inspect the steps a tool returned without
+having the tool installed. A project can keep many independent examinations.
+The reading across them is computed from their declarations each time.
 
 ## What is tracked
 
-| Folder | Holds | Written by |
+| Path | Contents | Writer |
 | --- | --- | --- |
-| `design/brief/` | your documents and sources | you |
-| `design/` (outside the brief) | the restatement: the part list, each part's tables and its things (lifecycles, journeys, claims, premises, choices), and every `decisions/` folder | agents' answers; your decisions |
-| `models/<model>/` | each model's files, every slot, one evidence file per question beside what it examines, and each open surprise | agents' answers; `forma run` |
-| every folder of accepted files | a `receipt`, one line per file, naming who wrote it and what it repaired | Forma |
+| `.forma/examinations/<name>.json` | Revisions, formal inputs, results and optional Intent links | Forma |
+| `design/brief/` | Design documents and attributed sources | The developer |
+| Rest of `design/` | Restatement, tables, entries and decisions | Forma records accepted answers and developer decisions |
+| `models/<model>/` | A design model, its slots, evidence and open surprises | Forma records accepted answers and design runs |
+| `receipt` beside accepted design files | Hashes, authors and repairs by filename. A merge can preserve several lines for one name. | Forma |
+| `intent/` | Optional Intent records and their Checks | The project authors and Intent |
 
-The models mirror `design/`: a claim's slots and evidence sit under the same path
-in each model's folder as the claim's page sits in `design/`. So what examines a
-thing is always beside it.
+## Revisions and runs
 
-## What is scratch
+`forma save` records the authoring folder. The original folder can change
+or disappear. `forma examine` uses the saved inputs and adds a run.
+`forma unpack` writes the manifest and sources from a chosen revision
+into a new folder. It leaves runs and links in the record.
 
-`work/` (this machine's refusals, allowance spent and sessions seen) and
-`runs/` (each run's composed inputs and engine output) are ignored by git.
-Deleting either changes nothing the account says. Forma's own tests check it
-([properties](../../apps/cli/tests/properties.test.mjs)). What this machine
-keeps there is shown beside the account, marked as this machine's, and never
-enters the box or the diff.
+Use `--replace N` with `save` to revise the same examination. The earlier
+revision remains readable. Use another name for an independent line of
+investigation. Give shared subjects the same ID where you want readers
+to compare their interpretations.
 
-## Why one file per thing, and per question
+After an edit, the [basis of the operation](../reference/native-questions.md#currency-and-history)
+determines whether a result stays current. A reused result identifies
+the revision that supplied it. Review a changed design citation or
+[Intent link](../how-to/review-a-check.md) against the wording it supports.
+Rerunning the model cannot settle that judgement.
 
-A thing's folder holds its page, its receipt and its decisions. A question's
-evidence is one file beside what it examines, named by the question and, on TLC
-and Alloy, the digest of its bounds; a lifecycle model's evidence has no
-digest. That makes the record readable by browsing: everything about a claim is
-in its folder in `design/`, and everything about its examination is in the
-matching folder under each model. It also makes merges plain: two clones that
-found the same answer on the same basis at different times can keep different
-times and run measures. A merge takes one side's evidence file whole; the same
-inputs alone do not ensure that both clones found the same answer.
+A writer replaces a whole [record](../../spec/checks.md#storage)
+under a lock. The digest detects accidental changes. A writer with
+access to the file can also replace the digest. Restore damaged records
+from a trusted copy.
 
-Evidence keeps the measures of the run that first found what it says, and is
-rewritten only when its inputs or what it found change, when it is unanswered
-again at larger limits, or when its thing is re-filed. A rerun that changes
-none of those facts changes no tracked byte, and an instant pass found once
-stays flagged.
+## Local working files
+
+Keep `work/` and `runs/` out of version control.
+`work/` holds local spending, sessions and refusals for the design argument.
+`runs/` holds composed inputs and engine output. For an Explain packet
+Forma reuses a local run whose name and basis match, even if an output
+file is missing. Without a match, Forma attempts [replay](../../spec/door.md#explain-inputs-and-replay)
+at the recorded limits. Inspect the packet and command result for
+differences and missing runs.
+
+Local work affects what this machine can do next. The [standing](evidence-and-standing.md#standing)
+of a design claim follows from the tracked record and the versions in use.
+The box and the design diff exclude local spending and refusals.
+
+## Why the design keeps one file per thing and per question
+
+The folders under `models/` mirror the structure of `design/`. From a
+claim's page and decisions, follow its path into each covering model
+to find its encoding, witnesses, faults and results.
+
+Each question has its own [evidence file](../../spec/evidence.md#the-evidence-file).
+On TLC and Alloy the filename includes a digest of the bounds.
+Different bounds can keep their results side by side. Lifecycle models
+operate at phase level, so their filenames omit the bounds digest.
+The contents of each evidence file have their own digest.
+
+Two clones that found the same answer on the same basis at different times
+can keep different times and run measures. A merge takes one side's evidence
+file whole. Check both answers first. Even identical inputs can give
+different answers.
+
+On the same basis a run that repeats the outcome, property and step
+[keeps the valid evidence file unchanged](../../spec/evidence.md#written).
+Its measures, flags and timestamp stay with the earlier result. An
+exception applies when the outcome remains `unanswered` at larger
+limits. Forma records the new attempt and the largest limits tried.
+
+The project can still change. Reproducing a mismatch can restore a lost
+surprise. A run also removes closed surprises. Inspect `opened` and
+`removed` in `forma run --json` alongside the question's own evidence.
 
 ## Commits and the diff
 
-Forma never commits, merges or restores. You commit the project like any other.
+You commit, merge and restore the project like any other.
 `forma diff` compares the account of the project now with an earlier copy, a
 commit or a folder ([account.md §diff](../../spec/account.md#diff)).
+For independent examinations, compare the tracked records, open the
+revisions in the Explorer and run `forma read` to see what needs review.

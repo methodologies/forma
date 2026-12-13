@@ -1,120 +1,145 @@
 # Carry premises and accept risk
 
-A claim is established only when every premise it rests on is carried: what no
-run examines is your decision
-([account.md §standing](../../spec/account.md#standing)). The premises a claim
-rests on, on a model, are:
+A premise states a condition the design relies on. Carry it when you have
+grounds to believe it and can say what would show it false. If you choose
+to live with a claim that lacks support, [accept its risk](#accept-a-claims-risk)
+separately. Neither decision turns an incomplete search into evidence.
 
-- each premise its page names under `Rests on`: a premise page, a store premise
-  `store:<part>/<row>`, or a choice's premise, which its pick carries;
-- its bounds on that model, `bound:<model>/<part or span>/<claim>`;
-- every strike in force on a world row of the model's parts.
+For each claim and covering model, review the
+[conditions for standing](../../spec/account.md#standing).
 
-`forma missing` lists each one not carried as `carry:<premise>`, but a choice's
-premise, which its pick carries: that one shows as `pick:`.
+- Read the claim’s `Rests on` list. It can name a premise page, a store
+  premise or a choice. A local store reference is `store:<row>` and a
+  cross-part reference is `store:<part>/<row>`. Use the qualified name
+  in a carry command.
+- If the claim has a property on this model, review its bounds. A lifecycle
+  model covers behaviour at phase level.
+- On TLC and Alloy, check every excluded misbehaviour on every part the
+  model covers. Each exclusion is a premise called a *strike*.
+
+Use `forma missing` to find `carry:<premise>` items. A choice uses `pick:`
+instead. A ruling can revoke the carry while preserving the choice of
+journeys and cells. A new pick then restores the carry.
 
 ## Carry a premise
 
-1. Show it:
+Inspect the statement, its sources and the consequences of relying on it.
+Use the exact ID in your project. The commands here use an orders design.
+Run `forma account` to see which claims depend on the premise.
 
-   ```bash
-   forma show carry orders/premises/atomic-payment
-   ```
+```bash
+forma show carry orders/premises/atomic-payment
+```
 
-   You see it in your terms, with the passages it cites. `forma account` lists,
-   under each premise, the claims that rest on it.
+If you can support the statement, replace `TOKEN` with the token from
+the showing. Give a falsifier specific enough for another person to
+recognise.
 
-2. Carry it with its falsifier, the observation that would show it false:
+```bash
+forma decide carry orders/premises/atomic-payment --choice carry --shown TOKEN \
+  --words "The store records a payment without marking its order as paid." --by "Your Name"
+```
 
-   ```bash
-   forma decide carry orders/premises/atomic-payment --choice carry --shown <token> \
-     --words "A payment recorded without its order marked paid, in the store's history." --by "Your Name"
-   ```
+Use the same procedure for premises Forma derives from the record.
 
-The premises code adds are carried the same way:
-
-| Premise | Is |
+| ID | What you take responsibility for |
 | --- | --- |
-| `store:<part>/<row>` | what a store's isolation permits |
-| `bound:<model>/<part or span>/<claim>` | that the claim holds beyond its bounds on that model |
+| `store:<part>/<row>` | The isolation guarantees of the store |
+| `bound:<model>/<part or span>/<claim>` | Extending the claim beyond the checked bounds or beyond phase level |
 
-`bound:<model>` alone names the bounds of every claim on that model waiting for
-a carry, in one showing. A carry may name as its basis, with `--basis`, a claim
-none of whose `Parts` is a part the premise belongs to: its own part, its row's
-part, for bounds the claim's parts, for a span both parts. It counts only while
-that claim is established without it. A choice's premise is carried by its
-pick, never by a carry. Withdraw a carry with `--choice withdraw`.
+Use `bound:<model>` to review all outstanding bounds on one model together.
+Use one command only when the choice, basis and falsifier apply to
+every member. The group has one showing and token. Forma records a
+decision for each distinct premise, or none if any member fails.
+An empty group is refused.
+
+A carry can cite an existing claim with `--basis`. To record the carry,
+the claim must share no part with the premise. Count the row’s part
+for a store or strike, the claim’s parts for bounds and both parts for
+a span.
+
+The carry counts only while the claim is independently established.
+Two claims on one model can depend on the same strike even though
+their own parts are disjoint.
+Look for support on another model before relying on either claim.
+
+To withdraw a carry, obtain a fresh showing for that specific premise
+and use `--choice withdraw`. For bounds, use the full ID of the bound
+on the claim.
 
 ## Strike a misbehaviour
 
-Every boundary row on the world's side of kind actor, service, queue or clock,
-something outside your design that it deals with, may do each misbehaviour on
-the menu, such as `crash` or `go-silent`
-([forms.md §menu](../../spec/forms.md#menu)), and the models examine the claims
-against all of them. When a row cannot do one in your setting, strike it: no
-question then rests on that misbehaviour, and every claim on a model of that
-part rests on the strike, which the box shows with its falsifier. No item asks
-for a strike; you make it when you know it holds.
+The [menu](../../spec/forms.md#menu) applies to each external actor,
+service, queue and clock. Leave the listed behaviours possible unless
+you can justify an exclusion. An initial strike is voluntary.
 
-1. Show it:
+Suppose a payments service cannot stop partway through a request without
+finishing or replying. Check the guarantee against the precise point of
+failure. A timeout at the caller would leave the service’s own behaviour
+unknown. If the guarantee holds, review and carry the exclusion.
 
-   ```bash
-   forma show carry strike:orders/payments/go-silent
-   ```
+```bash
+forma show carry strike:orders/payments/go-silent
+forma decide carry strike:orders/payments/go-silent --choice carry \
+  --shown TOKEN --by "Your Name"
+```
 
-2. Carry it:
+Forma supplies a falsifier. Review it and use `--words` to make it more
+specific if needed. The model can retain its row, but the misbehaviour
+and enabled questions for it disappear. The strike affects all claims on
+each TLC or Alloy model covering that part.
 
-   ```bash
-   forma decide carry strike:orders/payments/go-silent --choice carry \
-     --shown <token> --by "Your Name"
-   ```
+**If the basis loses standing**, the strike still excludes the behaviour.
+Claims that depend on the exclusion fail the `carried` condition. Look for
+a lapsed `carry:` item in `forma missing`. Independent support for the
+basis can restore the carry without a new decision. To include the
+behaviour again, withdraw the strike.
 
-Forma writes the falsifier, as `an observed go silent mid-step at <the row's
-names>`, the misbehaviour named as the menu names it; give `--words` to say it
-in your terms. Striking, or withdrawing a strike, changes how every question on
-each TLC or Alloy model covering the row's part is composed: all its evidence
-goes not current, and each question is owed a run that spends. A strike made
-after a model was accepted leaves that model's row as it is. Withdrawing a
-strike restores the misbehaviour; a TLC model accepted while the strike was in
-force is then owed a Model answer.
+After withdrawal a TLC model accepted with that strike needs another
+Model answer. Check an Alloy model for missing rows. In either case,
+inspect `forma missing` before running again. Evidence with matching
+inputs can become current again. Changed inputs can cost another run.
+Claim questions wait for conformance.
 
 ## Carry a span
 
-Two parts form a span when one emits an event the other consumes, or both
-read, write or call the same boundary row. When no claim or journey of both
-parts is examined on a model covering both, `forma missing` lists it as
-`span:<part>+<part>`, for an agent to supply that claim or journey, or that
-model, or for you to carry that the parts hold together unexamined
-([forms.md §surface](../../spec/forms.md#surface)).
+Two parts can share an event or a boundary row. If no claim or journey
+examines their interaction on a model that covers both, look for
+`span:<part>+<part>` in `forma missing`. Check the item’s reason. The
+design may need a joint entry, a covering model or evidence for an
+existing entry. You can also carry the premise that the parts work
+together without a joint examination. An existing carry removes that
+item while it remains in force. See [shared surfaces](../../spec/forms.md#surface).
 
-1. Show it:
+1. Review the showing.
 
    ```bash
    forma show carry span:orders+payments
    ```
 
-2. Carry it with its falsifier:
+2. Give the observation that would disprove the premise.
 
    ```bash
-   forma decide carry span:orders+payments --choice carry --shown <token> \
+   forma decide carry span:orders+payments --choice carry --shown TOKEN \
      --words "An order shown paid whose payment the payments service has no record of." --by "Your Name"
    ```
 
 ## Accept a claim's risk
 
-When a claim cannot be examined, or is not worth the cost, accept its risk.
+Use acceptance when you have reviewed an unestablished claim and decided
+to take responsibility for its remaining risk.
 
-1. Show it:
+1. Review the showing.
 
    ```bash
-   forma show accept orders/claims/<claim>
+   forma show accept orders/claims/one-charge
    ```
 
-2. Accept it, saying why the risk is accepted without examination:
+2. Explain the consequences and why you accept the risk.
 
    ```bash
-   forma decide accept orders/claims/<claim> --choice accept --shown <token> \
-     --words "A double charge is refunded by hand within a day; examining it is not worth the cost." \
+   forma decide accept orders/claims/one-charge --choice accept --shown TOKEN \
+     --words "A double charge is refunded by hand within a day. Examining it is not worth the cost." \
      --by "Your Name"
    ```
 

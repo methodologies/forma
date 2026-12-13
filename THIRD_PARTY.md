@@ -11,7 +11,8 @@ TLC and Alloy from their publishers, at the versions and hashes
 `apps/cli/src/toolchain.json` pins, into `forma/toolchain` in your cache folder,
 or where `FORMA_TOOLCHAIN` says. Their terms remain their own.
 
-**The command.** `forma` runs on markdown-it and XState (MIT) and yaml (ISC),
+**The command.** `forma` uses @methodologies/intent (CC0-1.0 or 0BSD),
+markdown-it and XState (MIT) and yaml (ISC),
 installed from npm and not copied into this repository.
 
 **The explorer.** Its page is built from npm packages and bundles their code:
@@ -23,7 +24,7 @@ export` writes holds that bundled code, so whoever shares a snapshot shares it
 under those packages' terms.
 
 **The package.** The npm package `@methodologies/forma` carries its runtime
-dependencies inside it: markdown-it and what it depends on, XState, yaml and
+dependencies inside it: Intent, markdown-it and what it depends on, XState, yaml and
 Zod, each with the metadata and notice files npm packs for it.
 `dependency-inventory.json` in the package lists each one with its version and
 declared licence. The package's explorer page is the built page described above.

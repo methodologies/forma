@@ -68,16 +68,19 @@ function holderName(project, holder) {
   return record?.readme?.page?.name || holder.key;
 }
 
+/** A carry whose basis is not established without it lapses (decisions.md §in-force, account.md §standing). */
+export function decisionState(a, d) {
+  const s = a.design.force.states.get(d.name);
+  if (s?.state === 'in force' && d.kind === 'carry' && a.standing.lapsedCarries.has(d.name)) return { ...s, state: 'lapsed' };
+  return s;
+}
+
 /** Every decision with its state (decisions.md §in-force), as the reading's decision entry gives it (presentation.md §reading). */
 function decisionEntry(a, d) {
-  const s = a.design.force.states.get(d.name) ?? { state: 'nothing' };
-  // "A carry whose basis claim is not established has lapsed too" (decisions.md §in-force), as account.md §standing's fixpoint counts it.
-  const carry = d.kind === 'carry' ? a.standing.carries.get(d.on) : null;
-  const uncounted = s.state === 'in force' && carry?.by?.name === d.name && carry.carried && !carry.counted;
-  const state = s.state === 'nothing' ? 'decides nothing' : uncounted ? 'lapsed' : s.state;
+  const s = decisionState(a, d) ?? { state: 'nothing' };
   const out = { decision: d.name, path: d.path, kind: d.kind, on: d.on, pin: d.pin, rows: d.rows, session: d.session, by: d.by, at: d.at };
   if (d.words !== undefined) out.words = d.words;
-  out.state = state;
+  out.state = s.state === 'nothing' ? 'decides nothing' : s.state;
   if (s.supersededBy) out.supersededBy = s.supersededBy;
   if (s.revokedBy) out.revokedBy = s.revokedBy;
   if (s.carryRevokedBy) out.revokedBy = s.carryRevokedBy;
@@ -198,7 +201,7 @@ function premiseEntry(a, p, claims) {
     const pick = a.design.picks.get(p.choice);
     const d = pick ? a.project.decisions.find((x) => x.name === pick.decision) : null;
     if (pick) out.pick = { decision: pick.decision, choice: pick.pick, by: d?.by ?? null, at: d?.at ?? null };
-  } else if (carry?.carried && carry.by?.kind === 'carry') {
+  } else if (carry?.counted && carry.by?.kind === 'carry') {
     out.carry = { decision: carry.by.name, by: carry.by.by, at: carry.by.at, ...(carry.basis ? { basis: carry.basis } : {}) };
   }
   return out;
@@ -376,8 +379,12 @@ export function readingOf(a, arg = null) {
   const m = THING.exec(arg);
   if (!m) {
     const holder = holders.find((h) => h.key === arg) ?? { key: arg, span: !r.parts.has(arg) && r.spans.has(arg) };
-    const parts = holder.span ? (r.spanPairs.find((s) => s.name === arg)?.parts ?? []) : [arg];
-    return { scope: arg, here: a.hereJson, models: modelsReading(a, (x) => parts.length && (x.engine === 'lifecycle' ? parts.length === 1 && x.part === parts[0] : covers(x.model, parts))), parts: [holderReading(a, holder)], cannotKnow: CANNOT_KNOW };
+    // A span folder groups claims and journeys. Its key has no relation to a pair of shared surfaces.
+    const groups = holder.span
+      ? [...r.things.values()].filter((t) => t.holder.span && t.holder.key === arg).map((t) => r.thingParts.get(t.entry))
+      : [[arg]];
+    const models = modelsReading(a, (state) => groups.some((parts) => covers(state.model, parts)));
+    return { scope: arg, here: a.hereJson, models, parts: [holderReading(a, holder)], cannotKnow: CANNOT_KNOW };
   }
   return { scope: arg, here: a.hereJson, thing: thingReading(a, arg), cannotKnow: CANNOT_KNOW };
 }
@@ -505,8 +512,9 @@ function failText(f) {
  * A claim's lines (account.md §basis-line, presentation.md §reading): its standing on each model, with what fails, its bounds, each premise it rests
  * on there by its name, carried or not, its statement and carry being under Assumed, and its basis.
  */
-function claimLines(c) {
-  const lines = [`- ${c.name} (${c.ref}): ${c.standing}. ${tidy(c.sentence)}`];
+function claimLines(a, c) {
+  const added = a.project.isAdded(c.ref) ? ', an addition' : '';
+  const lines = [`- ${c.name} (${c.ref})${added}: ${c.standing}. ${tidy(c.sentence)}`];
   const carried = (p) => (p.carried ?? Boolean(p.carry || p.pick)) ? 'carried' : 'not carried';
   if (c.cover) lines.push(`  - no model covers its parts: ${c.cover}`);
   if (c.acceptance) {
@@ -525,8 +533,12 @@ function claimLines(c) {
 
 /** A premise in full, as Assumed and one thing's reading show it, once (presentation.md §reading). */
 function premiseText(a, x) {
-  const counted = Boolean(a.standing.carries.get(x.premise)?.counted);
-  const carry = x.pick ? `picked ${x.pick.choice} (${x.pick.decision}, ${x.pick.by}, ${x.pick.at})` : x.carry ? `carried by ${x.carry.decision}, ${x.carry.by}, ${x.carry.at}${x.carry.basis ? `, basis ${x.carry.basis}` : ''}${counted ? '' : ', not counted: its basis claim is not established without it'}` : 'not carried';
+  const prior = a.standing.carries.get(x.premise);
+  let carry = 'not carried';
+  if (x.pick) carry = `picked ${x.pick.choice} (${x.pick.decision}, ${x.pick.by}, ${x.pick.at})`;
+  else if (x.carry) carry = `carried by ${x.carry.decision}, ${x.carry.by}, ${x.carry.at}${x.carry.basis ? `, basis ${x.carry.basis}` : ''}`;
+  else if (prior?.by && a.standing.lapsedCarries.has(prior.by.name))
+    carry += ` (the carry ${prior.by.name} by ${prior.by.by}, ${prior.by.at} lapsed because its basis ${prior.basis} is not established without it)`;
   return `- ${x.premise}: ${x.statement ?? '-'} (class: ${x.class ?? '-'}; falsifier: ${x.falsifier ?? '-'}; provider: ${x.provider ?? '-'}); rested on by ${x.claims.join(', ') || 'no claim'}; ${carry}`;
 }
 
@@ -555,9 +567,22 @@ function itemLine(i) {
   return lines;
 }
 
-function surpriseLines(s) {
+function surpriseLines(a, s) {
+  const { traces, weaker, weakest, explanation } = s.journey;
   const lines = [`- surprise ${s.surprise} on ${s.question}${s.waits.length ? `; waits for ${s.waits.join(', ')}` : ''}`];
-  for (const t of s.journey.traces) lines.push(`  - ${t.of === s.surprise ? 'its trace' : `reduction ${t.of}`}: ${t.says} (${t.search}; ${t.bounds})`, ...t.lines.map((x) => `    - ${x}`));
+  for (const t of traces) lines.push(`  - ${t.of === s.surprise ? 'its trace' : `reduction ${t.of}`}: ${t.says} (${t.search}; ${t.bounds})`, ...t.lines.map((x) => `    - ${x}`));
+  for (const form of weaker) lines.push(`  - weaker form ${form.key}: ${form.says}`);
+  if (weaker.length) lines.push(weakest ? `  - the weakest that fails: ${weakest}` : '  - no run has found a violation of a weaker form');
+  if (explanation) {
+    const file = a.project.files.get(explanation.path);
+    lines.push(`  - accepted explanation (${explanation.path}). The agent recommends \`${explanation.verdict}\` at the ${explanation.level} level.`);
+    if (file) {
+      // Indent the original Markdown so its headings and lists stay inside this entry.
+      const text = file.bytes.toString('utf8').replace(/\r\n?/g, '\n').replace(/\n$/, '');
+      lines.push('');
+      for (const line of text.split('\n')) lines.push(line ? `        ${line}` : '');
+    }
+  }
   return lines;
 }
 
@@ -576,13 +601,14 @@ function journeyLines(j) {
 function holderText(a, p) {
   const lines = ['', `## ${p.name}${p.name !== p.ref ? ` (${p.ref})` : ''}`];
   const section = (title, body) => { if (body.length) lines.push('', `### ${title}`, '', ...body); };
+  const claim = (c) => claimLines(a, c);
   const openItems = p.open.filter((x) => x.type === 'item');
   const grouped = forTheDeveloper(openItems, a, a.settings);
   const devNames = new Set(grouped.flatMap((g) => g.groups.flatMap((x) => [...x.full, ...x.rest].map((i) => i.item))));
   const body = [
-    ...p.open.filter((x) => x.type === 'claim').flatMap(claimLines),
+    ...p.open.filter((x) => x.type === 'claim').flatMap(claim),
     ...p.open.filter((x) => x.type === 'journey').flatMap(journeyLines),
-    ...p.open.filter((x) => x.type === 'surprise').flatMap(surpriseLines),
+    ...p.open.filter((x) => x.type === 'surprise').flatMap((s) => surpriseLines(a, s)),
     ...openItems.filter((i) => !devNames.has(i.item)).flatMap(itemLine),
   ];
   for (const g of grouped) {
@@ -591,8 +617,8 @@ function holderText(a, p) {
     if (all.length || rest.length) body.push(`- waiting for the developer at ${g.checkpoint}:`, ...all.flatMap(itemLine).map((x) => `  ${x}`), ...(rest.length ? [`  - and ${rest.length} more: ${rest.map((i) => i.item).join(', ')}`] : []));
   }
   section('Open', body);
-  section('Accepted', p.accepted.flatMap(claimLines));
-  section('Established', [...p.established.filter((x) => x.type === 'claim').flatMap(claimLines), ...p.established.filter((x) => x.type === 'journey').flatMap(journeyLines)]);
+  section('Accepted', p.accepted.flatMap(claim));
+  section('Established', [...p.established.filter((x) => x.type === 'claim').flatMap(claim), ...p.established.filter((x) => x.type === 'journey').flatMap(journeyLines)]);
   section('Assumed', p.assumed.map((x) => premiseText(a, x)));
   section('Decided', p.decided.map(decisionLine));
   section('Left out', p.leftOut.map((o) => `- ${o.passage}: ${o.reason} (${o.confirmed ? 'confirmed' : 'not confirmed'})`));
@@ -637,7 +663,7 @@ export function readingText(a, reading) {
     `- ${m.model}: ${m.engine}, parts ${m.parts.join(', ')}; ${m.conforms ? 'meets the journey rules' : `fails ${m.fails.length} rule${m.fails.length === 1 ? '' : 's'}`}`,
     ...m.fails.map((f) => `  - ${f.rule} on ${f.on}: found ${f.found}${f.items.length ? `; supplied by ${f.items.join(', ')}` : ''}`),
     ...m.items.flatMap(itemLine).map((x) => `  ${x}`),
-    ...m.surprises.flatMap(surpriseLines).map((x) => `  ${x}`),
+    ...m.surprises.flatMap((s) => surpriseLines(a, s)).map((x) => x ? `  ${x}` : ''),
   ])] : []);
   const cannot = ['', '## What it cannot know', '', ...list(reading.cannotKnow)];
   if (reading.scope === 'project') {
@@ -651,7 +677,7 @@ export function readingText(a, reading) {
     lines.push(`# ${reading.scope}`, ...here(reading.here));
     lines.push('', '## Page', '', ...(t.page ? [t.page.path ? `- ${t.page.path}:` : `- a journey code adds (${t.page.added}), in the journey form, with no page file:`, '', '  ```markdown', ...(t.page.text ?? '').replace(/\n$/, '').split('\n').map((x) => `  ${x}`), '  ```'] : ['- no page: a removed thing, whose folder keeps its decisions']));
     const k = t.entryKind;
-    const claimStanding = () => [...claimLines(t), ...(t.premises.length ? ['- the premises it rests on, each once:', ...t.premises.map((x) => `  ${premiseText(a, x)}`)] : [])];
+    const claimStanding = () => [...claimLines(a, t), ...(t.premises.length ? ['- the premises it rests on, each once:', ...t.premises.map((x) => `  ${premiseText(a, x)}`)] : [])];
     const standing = k === 'claim' ? claimStanding() : k === 'journey' ? journeyLines(t) : k === 'lifecycle' ? holderText(a, { ref: '', name: '', open: [], accepted: [], established: [], assumed: [], decided: [], leftOut: [], lifecycles: [t] }).slice(4) : k === 'choice' ? [`- ${t.name}: ${t.question}${t.pick ? `; picked ${t.pick.choice} (${t.pick.decision})` : '; not yet picked'}`] : [];
     if (standing.length) lines.push('', `## ${k === 'journey' ? 'Conformance' : 'Standing'}`, '', ...standing);
     const restedOn = k === 'premise' ? t.claims : k === 'choice' ? t.premise?.claims : null;

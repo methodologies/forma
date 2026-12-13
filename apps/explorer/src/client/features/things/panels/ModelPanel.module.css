@@ -1,3 +1,11 @@
-.bounds { border-collapse: collapse; font-size: 11.5px; margin: 0.3rem 0; background: var(--paper); }
+.bounds { border-collapse: collapse; font-size: 0.71875rem; margin: 0.3rem 0; background: var(--paper); }
 .bounds th, .bounds td { border: 1px solid var(--blue-3); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
 .bounds th { white-space: nowrap; font-weight: 500; font-size: 0.94em; }
+
+/* Keep each bound and its meaning together when they cannot share a row. */
+@container (width < 36rem) {
+  .bounds, .bounds tbody, .bounds tr, .bounds th, .bounds td { display: block; }
+  .bounds { background: transparent; }
+  .bounds th, .bounds td { padding-inline: 0; border-width: 0; }
+  .bounds th { white-space: normal; font-weight: 600; border-top-width: 1px; padding-bottom: 0; }
+}

@@ -35,7 +35,7 @@
       },
       {
         "path": "models/stock-to-cash/parts/accounts/claims/receipts-once/encoding.tla",
-        "sha256": "1ace53e3b7aaa72acf6d0e222793b48ab721370b10a5ed84457ee8364496273e"
+        "sha256": "81d331b5ba901dd0b538a24a8e8c883c01f5c00b4707bdb2e74478401e758b47"
       },
       {
         "path": "models/stock-to-cash/parts/accounts/claims/receipts-once/fault-clamp-excessive-amount.md",
@@ -47,7 +47,7 @@
       },
       {
         "generated": "FormaExam.tla",
-        "sha256": "c908ff647bd9ed64ed040ce597ee6995f64b69173766a01dee233583427b379f"
+        "sha256": "b3d61ca151ad1d8fe45d5052f72209e88fce938aae2805b29958b230a55d32ad"
       }
     ],
     "entries": [
@@ -56,8 +56,36 @@
         "pin": "ff1726325ace1bd5c7e657ab858de95006cddf18c646a8e588a157506812b364"
       },
       {
+        "entry": "accounts/actions/issue-invoice",
+        "pin": "25d79331102414bdb9a35dc67d4672cf2ba7c25e71de0f34fe37e1bfb80f5b16"
+      },
+      {
         "entry": "accounts/claims/receipts-once",
         "pin": "7f9dc93bc50bb052ec2f83badb30550592ae8220db0dfa24626d77a88c2806dc"
+      },
+      {
+        "entry": "orders/actions/collect-shipment",
+        "pin": "ffd0a8da6efbfeb315eab5cc6b43350b8fc1fc9ae1a2b00b4045c6ae96e6dfb4"
+      },
+      {
+        "entry": "orders/actions/confirm-order",
+        "pin": "c38b3ad9186861f3e09ce1acfe918680eb6b439eef7a2fe1f041b91a7aeff621"
+      },
+      {
+        "entry": "orders/actions/prepare-shipment",
+        "pin": "d59462d4deac8b42caeefc40a8afcc1c8febd07daacf3f0426510a309b190089"
+      },
+      {
+        "entry": "orders/actions/record-order",
+        "pin": "8065850002ac92f3bcf3ff4b1265726373a64e69a464ae91673fd5fa77a47561"
+      },
+      {
+        "entry": "stock/actions/receive-batch",
+        "pin": "75373cedf831cf406be1e23850082a1d63b50f6fefb39f67c052efa196c8fff4"
+      },
+      {
+        "entry": "stock/actions/release-batch",
+        "pin": "578cdb745b85ce1b14b7d2872c182c85796c769b17ea3f0a273e1b3f9310712a"
       }
     ],
     "engine": {
@@ -69,25 +97,25 @@
       "version": "21.0.13+9"
     },
     "forma": {
-      "version": "0.1.0",
-      "source": "0bf90517465b"
+      "version": "0.2.0",
+      "source": "e5c80bc63d78"
     }
   },
   "found": {
-    "outcome": "no violation"
+    "outcome": "violation",
+    "property": "Property"
   },
-  "matches": false,
+  "matches": true,
   "measures": {
-    "duration": 2353838,
-    "states": 2304345,
-    "depth": 24
+    "duration": 18308,
+    "states": 22401,
+    "depth": 9
   },
   "flags": [],
-  "established": "2026-11-14T01:08:12.874Z",
+  "established": "2026-12-12T22:28:27.828Z",
   "previous": {
-    "outcome": "unanswered",
-    "reason": "the engine failed: exit code 143",
-    "until": "2026-11-14T01:08:12.874Z"
+    "outcome": "no violation",
+    "until": "2026-12-12T22:28:27.828Z"
   },
-  "digest": "53f343990732889e6af5c270139e29d872fab7b83468470459367b1b82f1466c"
+  "digest": "b33ca414588a75fa312fd6437c5d56d9312fc6aa71c7d2d485d4250f09cc803d"
 }

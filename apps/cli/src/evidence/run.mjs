@@ -840,11 +840,24 @@ function runLine(r) {
 
 // --- Running again where a machine lacks a run (evidence.md §rerun) -------------------------------------------------
 
+/** Return the bytes we actually checked, so a packet can detect replacement during the copy (evidence.md §rerun). */
+export async function localRunBasis(root, name, { basis, finished }) {
+  const held = await readBytes(root, `runs/${name}/basis.json`);
+  if (!held) return null;
+  try {
+    const record = JSON.parse(held.toString('utf8'));
+    if (record.name !== name || (finished !== undefined && finished !== record.finished)) return null;
+    return basisDigest(record.basis) === basisDigest(basis) ? held : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Makes sure runs/ on this machine holds a run of an open surprise and of each of its reductions on the basis its
  * file names (evidence.md §rerun), for forma give's Explain packet: one that has none is run again, composed from the files
  * as they stand, within the limits its file names, writing only its folder in runs/, spending nothing, writing no
- * evidence and opening nothing. Gives `{ ran, differ, cannot }`: the names run, each generated file composed now whose
+ * evidence and opening nothing. Gives `{ ran, differ, cannot }`: the completed runs by name, each generated file composed now whose
  * SHA-256 is not the one the file's basis names, by path in runs/, and why one could not be composed. The caller holds
  * the writer's lock as a writer does (door.md §forma-give).
  */
@@ -853,20 +866,15 @@ export async function rerunForExplain(root, surpriseName0) {
   const design = await readDesign(project);
   const state = await readEvidence(project, design, { surprisesOnly: true });
   const surprise = project.surprises.get(surpriseName0);
-  if (!surprise?.counts) return { ran: [], differ: [], cannot: `${surpriseName0} is no surprise this project holds` };
-  const out = { ran: [], differ: [], cannot: null };
+  if (!surprise?.counts) return { ran: new Map(), differ: [], cannot: `${surpriseName0} is no surprise this project holds` };
+  const out = { ran: new Map(), differ: [], cannot: null };
   const items = [{ name: surprise.value.question, value: surprise.value, folder: surprise.value.question, reduction: null }];
   for (const path of project.stems.get(surpriseName0)?.reductions ?? []) {
     const file = project.files.get(path);
     if (file?.counts) items.push({ name: file.value.name, value: file.value, folder: file.value.name, reduction: file });
   }
   for (const item of items) {
-    const held = await readBytes(root, `runs/${item.folder}/basis.json`);
-    try {
-      if (held && basisDigest(JSON.parse(held.toString('utf8')).basis) === basisDigest(item.value.basis)) continue;
-    } catch {
-      // read as no run (evidence.md §runs)
-    }
+    if (await localRunBasis(root, item.folder, item.value)) continue;
     const q = state.rebuild(surprise.where, item.reduction ? item.value.bounds : null, item.reduction ? { surprise: surpriseName0, n: item.reduction.where.number } : null);
     if (!q) { out.cannot = 'its question cannot be composed from the files as they stand: its claim, journey, model or a slot it needs is gone or counts for nothing'; continue; }
     const composed = await compose(state.ctx, state.models, q);
@@ -875,8 +883,8 @@ export async function rerunForExplain(root, surpriseName0) {
     for (const [name, text] of Object.entries(composed.generated)) if (had.get(name) !== sha256(text)) out.differ.push(`runs/${item.folder}/inputs/${name}`);
     const tool = await engineToolchain(q.engine);
     if (!tool.ok) { out.cannot = `${q.engine} toolchain: ${tool.why}`; continue; }
-    await runQuestion(state.ctx, state.models, q, composed, { root, tools: tool.tools, limits: item.value.limits, folder: item.folder });
-    out.ran.push(item.name);
+    const { basis, finished } = await runQuestion(state.ctx, state.models, q, composed, { root, tools: tool.tools, limits: item.value.limits, folder: item.folder });
+    out.ran.set(item.name, { basis, finished });
   }
   out.differ = sortedBy(out.differ);
   return out;

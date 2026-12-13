@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forma, project, read, snapshot, writeFiles, sha256, hasToolchain } from './helpers/forma.mjs';
+import { answerFolder, forma, hasToolchain, project, read, readFixture, sha256, snapshot, tempFolder, writeFiles } from './helpers/forma.mjs';
 
 // These fixtures are handwritten inputs. Pins, receipts and decision names below
 // implement the cited contract rules, never values learned from Forma output.
@@ -233,8 +233,7 @@ function intake(files, opts) {
 }
 
 async function fixture(options = {}) {
-  const source = await project('account/lifecycle');
-  const files = await snapshot(source);
+  const files = await readFixture('account/lifecycle');
   const originalPins = fixturePins(files);
   if (options.noLifecycle) {
     for (const path of Object.keys(files)) if (path.startsWith('models/') || path === LP || path === JP || path.endsWith('/actions.md') || path.endsWith('/boundary.md')) delete files[path];
@@ -260,7 +259,7 @@ async function fixture(options = {}) {
   if (options.intake === false) for (const value of Object.values(decisions)) delete files[value.path];
   files['work/.gitignore'] = '*\n';
   const dir = await project(null, files);
-  return { dir, files, pins, decisions };
+  return { dir, files: await snapshot(dir), pins, decisions };
 }
 
 function success(dir, args) {
@@ -293,9 +292,9 @@ function claim(reading, ref = CLAIM) {
   assert.ok(found, `claim ${ref} missing from reading`);
   return found;
 }
-function modelClaim(reading, model = MODEL) {
-  const found = claim(reading).models.find((entry) => entry.model === model);
-  assert.ok(found, `claim standing missing for ${model}`);
+function modelClaim(reading, model = MODEL, ref = CLAIM) {
+  const found = claim(reading, ref).models.find((entry) => entry.model === model);
+  assert.ok(found, `claim standing missing for ${ref} on ${model}`);
   return found;
 }
 function failure(reading, condition) {
@@ -351,20 +350,32 @@ const MENU = ['drop', 'duplicate', 'delay', 'reorder', 'fail-forever', 'fail-the
 function nativePins(f) {
   // design.md §pins: action and world-row fields in form order.
   const cites = sha256(f.files['design/brief/ticket.md'].trim().split(/\n\s*\n/).map((s) => s.replace(/\p{White_Space}+/gu, ' ').trim()).join('\n\n'));
+  const actionContent = `Actor: Ticket worker (service, machine, -, -)\nSentence: Complete the ticket.\nCases: \nGuard: none\nCites: ${cites}`;
   return {
-    action: sha256(`Actor: Ticket worker (service, machine, -, -)\nSentence: Complete the ticket.\nCases: \nGuard: none\nCites: ${cites}`),
+    action: sha256(actionContent), actionContent,
     world: sha256(`Names: Delivery service\nKind: service\nSide: world\nSeam: request-response\nIsolation: -\nReads: -\nWrites: -\nCites: ${cites}`),
   };
 }
 async function native(engine = 'tlc', options = {}) {
   const f = await fixture(options);
-  Object.assign(f.files, await snapshot(await project(`account/${engine}`)));
+  Object.assign(f.files, await readFixture(`account/${engine}`));
   if (options.world) {
     f.files['design/parts/p/boundary.md'] += `| delivery | Delivery service | service | world | request-response | - | - | - | added | ${CITE} |\n`;
     const rows = MENU.map((name, i) => `| p/delivery | ${name} | World${i} | none |\n`).join('');
     f.files['models/core/model.md'] = f.files['models/core/model.md'].replace('\n\n## Phases', `\n${rows}\n## Phases`);
-    f.files['models/core/Ticket.tla'] = f.files['models/core/Ticket.tla'].replace('====', MENU.map((_, i) => `World${i} == UNCHANGED vars\n`).join('') + '====');
-    for (const name of MENU) f.files[`models/core/world/p/delivery/${name}.tla`] = 'Target == TRUE\n';
+    if (engine === 'tlc') {
+      f.files['models/core/Ticket.tla'] = f.files['models/core/Ticket.tla'].replace('====', MENU.map((_, i) => `World${i} == UNCHANGED vars\n`).join('') + '====');
+      for (const name of MENU) f.files[`models/core/world/p/delivery/${name}.tla`] = 'Target == TRUE\n';
+    } else {
+      const events = MENU.map((_, i) => `World${i}`);
+      f.files['models/core/Ticket.als'] = f.files['models/core/Ticket.als']
+        .replace("Ticket.phase' = done", "Ticket.phase' = done and no Delivery.last'")
+        .replace('Ticket.phase = idle', 'Ticket.phase = idle and no Delivery.last')
+        .replace('always Finish', `always (Finish or ${events.join(' or ')})`)
+        + 'one sig Delivery { var last: lone Int }\n'
+        + events.map((event, i) => `pred ${event} { Ticket.phase' = Ticket.phase and Delivery.last' = ${i} }\n`).join('');
+      for (const [i, name] of MENU.entries()) f.files[`models/core/world/p/delivery/${name}.als`] = `pred Target { Delivery.last = ${i} }\n`;
+    }
   }
   options.editNative?.(f.files);
   seal(f.files, f.pins);
@@ -473,8 +484,7 @@ async function pickChoice(f) {
 // a distinct claim sentence and premise Provider. Refiling with the same Purpose
 // preserves the canonical Parts value (design.md §pins); model-bound pins do
 // change, so they are computed again under the new model name.
-async function carryGraph({ cycle = false, rootBound = true } = {}) {
-  const ids = cycle ? ['p', 'q'] : ['p', 'q', 'r'];
+async function carryGraph({ cycle = false, rootBound = true, ids = cycle ? ['p', 'q'] : ['p', 'q', 'r'] } = {}) {
   const files = {}, fragments = {}, allPins = {};
   for (const id of ids) {
     const hasPremise = cycle || id !== 'p';
@@ -516,7 +526,7 @@ async function carryGraph({ cycle = false, rootBound = true } = {}) {
     }
   }
   files['work/.gitignore'] = '*\n';
-  return { dir: await project(null, files), files, ids };
+  return { dir: await project(null, files), files, ids, pins: allPins };
 }
 
 describe('account.md §what-it-is — clarified record forms', () => {
@@ -660,7 +670,7 @@ describe('account.md §what-it-is — clarified record forms', () => {
       const path = 'design/brief/sources/reference.md';
       const address = `${path}#completion`;
       const f = await fixture({ noLifecycle: true });
-      Object.assign(f.files, await snapshot(await project('account/source')));
+      Object.assign(f.files, await readFixture('account/source'));
       f.files[path] = f.files[path].replace(new RegExp(`^${key}:.*$`, 'm'), `${key}: "   "`);
       f.files[CP] = replaceField(f.files[CP], 'Cites', address);
       seal(f.files, f.pins);
@@ -694,6 +704,36 @@ describe('account.md §what-it-is — clarified record forms', () => {
   }
 });
 
+// account.md §explorer-graph: the premise, each claim resting on it and the carry decision
+// show the standing reached in that mode, including when the basis fails.
+function assertGraphCarries(dir, ids, expected) {
+  const { modes } = json(dir, ['explore']);
+  for (const [mode, carried] of Object.entries(expected)) {
+    const { nodes, reading, box } = modes[mode];
+    const data = (kind, key) => nodes.find((n) => n.kind === kind && n.key === key).data;
+    for (const id of ids) {
+      const name = `${id}/premises/trust`;
+      const premise = data('premise', name);
+      const part = reading.parts.find((p) => p.ref === id);
+      const { decision, state } = part.decided.find((d) => d.on === name);
+      const assumed = part.assumed.find((p) => p.premise === name);
+      const model = data('entry', `${id}/claims/sticks`).standing.models.find((m) => m.model === `lifecycles-${id}`);
+      const rest = model.premises.find((p) => p.name === name);
+      const where = `${mode} ${name}`;
+      assert.equal(premise.carry.by.name, decision, where);
+      assert.equal(Object.hasOwn(assumed, 'carry'), carried, where);
+      if (carried) assert.equal(assumed.carry.decision, decision, where);
+      assert.equal(state, carried ? 'in force' : 'lapsed', where);
+      assert.equal(data('decision', decision).state.state, state, where);
+      assert.equal(premise.carry.carried, carried, where);
+      assert.equal(premise.counted, carried, where);
+      assert.equal(rest.carried, carried, where);
+      assert.equal(rest.counted, carried, where);
+      assert.equal(box.premises.some((p) => p.premise === name), carried, where);
+    }
+  }
+}
+
 describe('account.md §standing — premise dependency computation', () => {
   test('account.md §standing basis carries: established roots support successive carries to a fixed point', async () => {
     // account.md §standing; decisions.md §in-force; account.md §box; presentation.md §reading fixes reading fields, account.md §commands fixes item fields.
@@ -705,7 +745,23 @@ describe('account.md §standing — premise dependency computation', () => {
     // account.md §basis-line to presentation.md §reading: basis entries name premises, whose full carry is under Assumed.
     assert.deepEqual(dependent, { premise: 'r/premises/trust' });
     const assumed = reading.parts.find(part => part.ref === 'r').assumed.find(p => p.premise === dependent.premise);
-    assert.ok(JSON.stringify(assumed).includes('q/claims/sticks'));
+    assert.equal(assumed.provider, 'r operator');
+    assert.equal(assumed.carry.basis, 'q/claims/sticks');
+    assert.deepEqual(account(dir, assumed.carry.basis).thing.carries, [
+      { premise: dependent.premise, decision: assumed.carry.decision, counted: true },
+    ]);
+    assertGraphCarries(dir, ids.slice(1), { here: true, recorded: true });
+  });
+
+  test('account.md §explorer-graph: a basis established only as recorded carries its dependants only there', async () => {
+    const { dir, ids } = await carryGraph();
+    json(dir, ['run']);
+    // account.md §diff: a different runtime leaves the evidence current only as recorded.
+    const path = `models/${QUESTION}/base.json`;
+    const value = JSON.parse(await read(dir, path));
+    value.basis.runtime.version = 'v0.0.0';
+    await writeFiles(dir, { [path]: evidenceFile(value) });
+    assertGraphCarries(dir, ids.slice(1), { here: false, recorded: true });
   });
 
   test('account.md §standing basis carries: unsupported cycles cannot establish their own basis claims', async () => {
@@ -719,6 +775,7 @@ describe('account.md §standing — premise dependency computation', () => {
       assert.equal(item(missing(dir), `carry:${id}/premises/trust`).why, 'lapsed');
     }
     assert.ok(!json(dir, ['box']).premises.some((p) => p.premise.endsWith('/premises/trust')));
+    assertGraphCarries(dir, ids, { here: false, recorded: false });
   });
 
   test('account.md §standing basis carries: losing the root’s independent bounds carry invalidates the whole chain', async () => {
@@ -726,6 +783,42 @@ describe('account.md §standing — premise dependency computation', () => {
     const { dir, ids } = await carryGraph({ rootBound: false });
     json(dir, ['run']);
     for (const id of ids) assert.equal(claim(account(dir), `${id}/claims/sticks`).standing, 'not established');
+    assertGraphCarries(dir, ids.slice(1), { here: false, recorded: false });
+  });
+
+  test('decisions.md §in-force: an unsupported carry lapses even when its premise has another name at the same pin', async () => {
+    const { files } = await carryGraph({ rootBound: false });
+    const original = 'q/premises/trust', renamed = 'q/premises/reliability';
+    const path = Object.keys(files).find((p) => p.startsWith(`design/parts/${original}/decisions/`));
+    const name = path.slice(path.lastIndexOf('/') + 1, -3);
+    const by = field(files[path], 'By'), at = field(files[path], 'At');
+    // design.md §pins: only the name changes. The decision stays where it was filed.
+    for (const file of ['README.md', 'receipt']) {
+      files[`design/parts/${renamed}/${file}`] = files[`design/parts/${original}/${file}`];
+      delete files[`design/parts/${original}/${file}`];
+    }
+    const page = 'design/parts/q/claims/sticks/README.md', receipt = 'design/parts/q/claims/sticks/receipt';
+    const oldHash = sha256(files[page]);
+    files[page] = replaceField(files[page], 'Rests on', 'reliability');
+    files[receipt] = files[receipt].replace(oldHash, sha256(files[page]));
+    const dir = await project(null, files);
+    json(dir, ['run']);
+    const { modes } = json(dir, ['explore']);
+    for (const { reading, nodes } of [modes.here, modes.recorded]) {
+      const part = reading.parts.find((p) => p.ref === 'q');
+      const d = part.decided.find((d) => d.decision === name);
+      assert.deepEqual([d.on, d.path, d.by, d.at, d.rows.Basis], [original, path, by, at, CLAIM]);
+      assert.equal(d.state, 'lapsed');
+      assert.equal(nodes.find((n) => n.kind === 'decision' && n.key === name).data.state.state, 'lapsed');
+      const carry = nodes.find((n) => n.kind === 'premise' && n.key === renamed).data.carry;
+      assert.deepEqual([carry.by.name, carry.basis, carry.carried], [name, CLAIM, false]);
+      const assumed = part.assumed.find((p) => p.premise === renamed);
+      assert.deepEqual(assumed.claims, ['q/claims/sticks']);
+      assert.ok(!Object.hasOwn(assumed, 'carry'));
+    }
+    const line = success(dir, ['account']).stdout.split('\n').find((s) => s.startsWith(`- ${renamed}:`));
+    for (const word of ['not carried', 'lapsed', name, by, at, CLAIM]) assert.ok(line.includes(word), line);
+    assert.ok(!line.includes('carried by'), line);
   });
 
   test('account.md §standing choice premise: an unpicked choice fails carried and owes pick rather than carry', async () => {
@@ -1043,6 +1136,27 @@ describe('account.md §journey-rules — journey and span rules', () => {
     assert.equal(item(missing(dir), 'span:p+q').why, 'no-model');
   });
 
+  for (const [jointClaim, why] of [[false, 'no-entry'], [true, 'no-model']]) {
+    test(`account.md §journey-rules span: a carry whose basis fails leaves the span owed for ${why}`, async () => {
+      // decisions.md §carry: a third part supplies a basis independent of both parts of the span.
+      const { dir } = await fixture({ noLifecycle: true, confirmParts: false, edit: (files) => {
+        addSpan(files, jointClaim);
+        files['design/README.md'] += `| r | Sends notices. | ${CITE} |\n`;
+        files['design/parts/r/README.md'] = '# Notices\n\n1. [Notice sticks](claims/notice/)\n';
+        files['design/parts/r/claims/notice/README.md'] = replaceField(replaceField(files[CP], 'Parts', 'r'), 'Sentence', 'A sent notice remains sent.');
+      } });
+      const name = 'span:p+q', basis = 'r/claims/notice';
+      assert.equal(item(missing(dir), name).why, why);
+      const shown = json(dir, ['show', 'carry', name]);
+      json(dir, ['decide', 'carry', name, '--shown', shown.token, '--choice', 'carry', '--basis', basis,
+        '--words', 'A completion has no corresponding receipt.', '--by', 'Ada', '--provider', 'fixture', '--model', 'developer', '--session', 'human-review']);
+      const reading = account(dir);
+      assert.equal(claim(reading, basis).standing, 'not established');
+      assert.equal(reading.project.decided.find((d) => d.on === name).state, 'lapsed');
+      assert.equal(item(missing(dir), name).why, why);
+    });
+  }
+
   test('account.md §journey-rules span: the developer can carry the unexamined interaction', async () => {
     // account.md §journey-rules; account.md §items; forms.md §surface; account.md §box; presentation.md §reading fixes reading fields, account.md §commands fixes item fields.
     const f = await fixture({ noLifecycle: true, confirmParts: false, edit: (files) => addSpan(files, true) });
@@ -1215,8 +1329,8 @@ describe('account.md §items — items', () => {
     const f = await fixture({ omit: [`${SLOT}/fault-reset.md`] });
     const surprise = await addSurprise(f);
     assert.ok(itemNames(item(missing(f.dir), `slot:${QUESTION}/fault`).waits).includes(`rule:${surprise.name}`));
-    const source = await project('account/lifecycle');
-    const answer = await project(null, { [`${SLOT}/fault-reset.md`]: await read(source, `${SLOT}/fault-reset.md`) });
+    const source = await readFixture('account/lifecycle');
+    const answer = await answerFolder({ [`${SLOT}/fault-reset.md`]: source[`${SLOT}/fault-reset.md`] });
     const before = await snapshot(f.dir, { skip: ['work', 'runs'] });
     const result = forma(f.dir, ['answer', `slot:${QUESTION}/fault`, answer, '--provider', 'fixture', '--model', 'writer', '--session', 'new-fault', '--json']);
     // door.md §forma-answer: answer refusals can write scratch, never tracked files.
@@ -1375,7 +1489,7 @@ describe('account.md §what-it-is to §items — clarified read and item boundar
     f.files[`${SLOT}/receipt`] = rows.map((row) => JSON.stringify(row) + '\n').join('');
     await writeFiles(f.dir, f.files);
     assert.ok(itemNames(item(missing(f.dir), `slot:${QUESTION}/witness-done`).waits).includes(`rule:${surprise.name}`));
-    const answer = await project(null, { [`${SLOT}/witness-done.md`]: f.files[`${SLOT}/witness-done.md`] });
+    const answer = await answerFolder({ [`${SLOT}/witness-done.md`]: f.files[`${SLOT}/witness-done.md`] });
     const before = await snapshot(f.dir, { skip: ['work', 'runs'] });
     const result = forma(f.dir, ['answer', `slot:${QUESTION}/witness-done`, answer, '--provider', 'fixture', '--model', 'writer', '--session', 'same-frozen', '--json']);
     assert.equal(result.status, 1, result.stderr);
@@ -1423,7 +1537,7 @@ describe('account.md §what-it-is to §items — clarified read and item boundar
     assert.ok(names(missing(f.dir)).includes(repair));
     assert.ok(!names(missing(f.dir)).includes(`repair:${rule.name}`));
     const beforeFault = await read(f.dir, `${SLOT}/fault-reset.md`);
-    const answer = await project(null, {
+    const answer = await answerFolder({
       [LP]: f.files[LP].replace('| done | done |', '| done | None. |'),
       'repair.md': fields([['Mechanism', 'Refuse repeated completion after the ticket is done.']]),
     });
@@ -1684,7 +1798,26 @@ describe('presentation.md §reading — the reading', () => {
     const result = account(dir, 'shared');
     assert.equal(result.scope, 'shared');
     assert.deepEqual(result.parts.map((p) => [p.ref, p.span]), [['shared', true]]);
+    assert.deepEqual(result.models, []);
   });
+
+  for (const [kind, page, expected] of [
+    ['claims', (files) => files[CP], [MODEL]],
+    ['journeys', (files) => files[JP].replace('| finish |', '| p/finish |'), [MODEL]],
+    ['claims', (files) => replaceField(files[CP], 'Parts', 'p, q'), []],
+  ]) {
+    test(`presentation.md §reading scope: span ${kind} ${expected.length ? 'covered in full' : 'covered only in part'}`, async () => {
+      const { dir } = await fixture({ confirmParts: false, edit(files) {
+        addSpan(files);
+        files['design/spans/shared/README.md'] = '# Shared completion\n\nCompletion connects the parts.\n';
+        files[`design/spans/shared/${kind}/history/README.md`] = page(files);
+      } });
+      const result = account(dir, 'shared');
+      assert.deepEqual(result.models.map((m) => m.model), expected);
+      const text = success(dir, ['account', 'shared']).stdout;
+      assert.equal(/^## Models$/m.test(text), expected.length > 0);
+    });
+  }
 
   for (const [scope, fieldName] of [[CLAIM, 'standing'], [JOURNEY, 'models'], [LIFE, 'picture']]) {
     test(`presentation.md §reading thing: ${scope} gives its page, evidence, items and decisions`, async () => {
@@ -1906,7 +2039,17 @@ describe('account.md §box — the box', () => {
     // account.md §standing labels accepted risk; account.md §box excludes an
     // accepted claim with an uncarried explicit premise and excludes that premise.
     const { dir } = await fixture({ noLifecycle: true, premise: true, accept: true });
-    assert.equal(claim(account(dir)).standing, 'accepted');
+    // presentation.md §reading: the short list belongs to the acceptance.
+    // A claim read on its own gives the full premises even without a carry.
+    const accepted = claim(account(dir));
+    assert.equal(accepted.standing, 'accepted');
+    assert.deepEqual(accepted.premises, [{ premise: 'p/premises/trust', carried: false }]);
+    const { premises } = account(dir, CLAIM).thing;
+    assert.equal(premises.length, 1);
+    assert.equal(premises[0].premise, 'p/premises/trust');
+    assert.equal(premises[0].provider, 'Ticket operator');
+    assert.deepEqual(premises[0].claims, [CLAIM]);
+    assert.ok(!('carry' in premises[0]));
     assert.deepEqual(json(dir, ['box']).claims, []);
     assert.deepEqual(json(dir, ['box']).premises, []);
   });
@@ -2023,6 +2166,42 @@ describe('account.md §journey-rules — native journey rules', () => {
   });
 });
 
+// account.md §diff, evidence.md §basis, §keys: the recorded reading checks the
+// files and pins of these historical results without rerunning the engines.
+function recordedCompletion(graph, part) {
+  const { files, pins } = graph;
+  const root = `lifecycles-${part}/parts/${part}`;
+  const action = `${part}/actions/finish`, life = `${part}/lifecycles/state`;
+  const phases = (state) => ({ [`${part}/state`]: { state } });
+  const witness = {
+    trace: { states: [{ phases: phases('idle') }, { rows: [{ action: `${part}/finish`, case: '-' }], phases: phases('done') }] },
+    rendered: [{ entry: action, pin: pins[action], content: nativePins(graph).actionContent }],
+  };
+  const records = {};
+  for (const [stem, kind, outcome, combinations, slots] of [
+    ['journeys/complete/lifecycle-path', 'lifecycle-path', 'admitted', null, []],
+    ['claims/sticks/base', 'base', 'no violation', 2, ['encoding']],
+    ['claims/sticks/fault-reset', 'fault', 'caught', 2, ['encoding', 'fault-reset']],
+    ['claims/sticks/witness-done', 'witness', 'reached', 1, ['witness-done']],
+  ]) {
+    const name = `${root}/${stem}`;
+    const subject = `${part}/${stem.slice(0, stem.lastIndexOf('/'))}`;
+    const paths = [`design/parts/${part}/actions.md`, `design/parts/${life}/README.md`, `design/parts/${subject}/README.md`,
+      ...slots.map((slot) => `models/${root}/claims/sticks/${slot}.md`)];
+    const basis = {
+      files: paths.sort().map((path) => ({ path, sha256: sha256(files[path]) })),
+      entries: [action, life, subject].sort().map((entry) => ({ entry, pin: pins[entry] })),
+      engine: { name: 'lifecycle', version: '0.0.0' }, runtime: { name: 'node', version: '0.0.0' },
+      library: { name: 'xstate', version: '0.0.0' }, forma: { version: '0.0.0', source: '000000000000' },
+    };
+    const found = kind === 'fault' ? { outcome: 'violation', property: 'forbidden form' } : { outcome };
+    records[`models/${name}.json`] = evidenceFile({ name, kind, expected: { outcome }, bounds: 'phase level', limits: { seconds: 30 }, basis, found,
+      matches: true, measures: { duration: 1, combinations }, flags: [], ...(kind === 'witness' ? witness : {}),
+      established: '2020-01-01T00:00:20.000Z', previous: null });
+  }
+  return records;
+}
+
 describe('account.md §standing — standing across native models', () => {
   for (const engine of ['tlc', 'alloy']) test(`account.md §standing ${engine}: one established model is sufficient and standing is retained separately on each`, { skip: !hasToolchain && 'toolchain absent' }, async () => {
     // account.md §standing; account.md §items; decisions.md §accept; presentation.md §reading fixes reading fields, account.md §commands fixes item fields.
@@ -2056,7 +2235,86 @@ describe('account.md §standing — standing across native models', () => {
     for (const condition of ['controlled', 'witnessed']) assert.ok(local.fails.some((f) => f.condition === condition));
   });
 
-  test('account.md §standing strikes: every strike in force over a model’s parts qualifies its claims', { skip: !hasToolchain && 'toolchain absent' }, async () => {
+  for (const engine of ['tlc', 'alloy']) test(`account.md §standing strikes: a shared ${engine} model relies on a strike that phase results can support independently`, async (t) => {
+    // decisions.md §carry: q's premise depends on p's claim. The strike on p
+    // cites q's claim. Only the shared model omits the world behaviour.
+    t.mock.property(process, 'env', { ...process.env, FORMA_TOOLCHAIN: await tempFolder('forma-toolchain-') });
+    const graph = await carryGraph({ ids: ['p', 'q'] });
+    const { dir } = await native(engine, { world: true, edit: (files) => {
+      files['design/README.md'] = graph.files['design/README.md'];
+      files[CP] = graph.files[CP];
+    }, editNative: (files) => {
+      const model = 'models/core/model.md';
+      files[model] = replaceField(files[model], 'Parts', 'p, q')
+        .replace('| p/finish | Finish | none |', '$&\n| q/finish | FinishQ | none |')
+        .replace(/^\| p\/state .+$/m, (row) => `${row}\n${row.replace('p/state', 'q/state')}`);
+      if (engine === 'tlc') files['models/core/Ticket.tla'] = files['models/core/Ticket.tla'].replace('====', 'FinishQ == Finish\n====');
+      else files['models/core/Ticket.als'] += 'pred FinishQ { Finish }\n';
+    } });
+    // Keep q's original decisions and receipts. Withhold just its base result.
+    const q = Object.fromEntries(Object.entries(graph.files).filter(([path]) => path.includes('/parts/q/')));
+    const base = 'models/lifecycles-q/parts/q/claims/sticks/base.json';
+    const { [base]: result, ...other } = recordedCompletion(graph, 'q');
+    await writeFiles(dir, { ...q, ...recordedCompletion(graph, 'p'), ...other });
+    const strike = 'strike:p/delivery/drop', basis = 'q/claims/sticks';
+    recordDecision(dir, 'accept', basis, ['--choice', 'accept', '--words', 'We accept duplicate processing during the pilot.']);
+    recordDecision(dir, 'carry', strike, ['--choice', 'carry', '--basis', basis]);
+    // account.md §explorer-graph: read standing, items and questions in one mode.
+    const recorded = () => {
+      const { reading, box, nodes } = json(dir, ['explore']).modes.recorded;
+      const items = nodes.filter((n) => n.kind === 'item').map((n) => n.data);
+      const questions = (name) => nodes.filter((n) => n.kind === 'question' && n.key.startsWith(`core/world/p/delivery/${name}.`))
+        .map((n) => n.data.kind).sort();
+      return { reading, box, items, questions };
+    };
+
+    const { reading, box, items, questions } = recorded();
+    const phase = modelClaim(reading);
+    assert.equal(phase.standing, 'established');
+    assert.ok(phase.basis.premises.some((p) => p.premise === `bound:${MODEL}/p/sticks`));
+    assert.ok(!phase.basis.premises.some((p) => p.premise === strike));
+    const carry = reading.parts.find((p) => p.ref === 'p').decided.find((d) => d.on === strike);
+    assert.equal(carry.state, 'lapsed');
+    assert.equal(claim(reading, basis).standing, 'accepted');
+    for (const ref of [CLAIM, basis]) {
+      const shared = modelClaim(reading, 'core', ref);
+      const failed = shared.fails.find((f) => f.condition === 'carried');
+      assert.ok(itemNames(failed?.items).includes(`carry:${strike}`), ref);
+    }
+    assert.ok(!box.premises.some((p) => p.premise === strike));
+
+    // forms.md §menu: an unsupported carry still excludes both drop questions.
+    assert.equal(item(items, `carry:${strike}`).why, 'lapsed');
+    assert.deepEqual(questions('drop'), []);
+    assert.deepEqual(questions('duplicate'), ['enabled', 'misbehaviour']);
+
+    // account.md §standing, §box: q now stands on its own lifecycle, so
+    // the same strike counts on both claims without another decision.
+    await writeFiles(dir, { [base]: result });
+    const supported = recorded();
+    const independent = modelClaim(supported.reading, 'lifecycles-q', basis);
+    assert.equal(independent.standing, 'established');
+    assert.ok(independent.basis.premises.some((p) => p.premise === 'q/premises/trust'));
+    assert.ok(!modelClaim(supported.reading).basis.premises.some((p) => p.premise === strike));
+    assert.equal(supported.box.premises.find((p) => p.premise === strike).decision, carry.decision);
+    assert.ok(!names(supported.items).includes(`carry:${strike}`));
+    assert.deepEqual(supported.questions('drop'), []);
+    for (const ref of [CLAIM, basis]) {
+      const shared = modelClaim(supported.reading, 'core', ref);
+      assert.ok(shared.premises.some((p) => p.premise === strike && p.carried), ref);
+      assert.ok(!shared.fails.some((f) => f.condition === 'carried'), ref);
+    }
+
+    // The model already had the row and witness before the strike.
+    recordDecision(dir, 'carry', strike, ['--choice', 'withdraw']);
+    const restored = recorded();
+    assert.ok(!names(restored.items).includes(`carry:${strike}`));
+    assert.ok(!restored.box.premises.some((p) => p.premise === strike));
+    assert.ok(!modelClaim(restored.reading, 'core', basis).premises.some((p) => p.premise === strike));
+    assert.deepEqual(restored.questions('drop'), ['enabled', 'misbehaviour']);
+  });
+
+  test('account.md §standing strikes: a TLC claim names the carried strike on its basis line', { skip: !hasToolchain && 'toolchain absent' }, async () => {
     // account.md §standing; evidence.md §questions; account.md §box; presentation.md §reading fixes reading fields, account.md §commands fixes item fields.
     const f = await native('tlc', { world: true });
     // decisions.md §carry fixes a strike pin independently of model bytes.
@@ -2078,8 +2336,8 @@ describe('account.md §standing — standing across native models', () => {
 describe('account.md §basis-line — native evidence basis', () => {
   test('account.md §basis-line TLC: bounds retain their meaning and small-search flags name their corroborating questions', { skip: !hasToolchain && 'toolchain absent' }, async () => {
     // account.md §standing, §basis-line gives establishment, bounds,
-    // cleared flags and symmetry; presentation.md §reading names clearedBy without fixing its
-    // nesting. evidence.md §flags flags this three-state model.
+    // cleared flags and symmetry. presentation.md §reading gives the basis fields
+    // and evidence.md §flags flags this three-state model.
     const { dir } = await native();
     json(dir, ['run']);
     const local = modelClaim(account(dir), 'core');
@@ -2088,11 +2346,12 @@ describe('account.md §basis-line — native evidence basis', () => {
     const base = local.basis.evidence.find((e) => e.question.includes('/base.'));
     // evidence.md §measures fixes exactly duration and TLC's own measures.
     for (const entry of local.basis.evidence) keys(entry.measures, ['duration', 'states', 'depth']);
-    const encoded = JSON.stringify(base);
-    assert.ok(encoded.includes('tiny-state-space'));
-    assert.ok(encoded.includes('clearedBy'));
-    assert.ok(encoded.includes('fault-reset.'));
-    assert.ok(encoded.includes('witness-done.'));
+    assert.equal(local.basis.fairness, null);
+    assert.equal(base.symmetry, 'none');
+    assert.deepEqual(base.bounds, JSON.parse(await read(dir, `models/${base.question}.json`)).bounds);
+    const tiny = base.flags.find(({ flag }) => flag === 'tiny-state-space');
+    assert.ok(tiny.clearedBy.some((q) => q.includes('/fault-reset.')));
+    assert.ok(tiny.clearedBy.some((q) => q.includes('/witness-done.')));
     const text = success(dir, ['account', CLAIM]).stdout;
     assert.match(text, /symmetry/i);
     assert.match(text, /\bnone\b/i);
@@ -2212,7 +2471,7 @@ describe('account.md §diff — diff', () => {
   test('account.md §diff commit: explicit commits resolve to their full name and read the project’s subtree', async () => {
     // account.md §diff; account.md §items.
     const f = await fixture({ noLifecycle: true });
-    const root = await project();
+    const root = await tempFolder('forma-repository-');
     const prefix = (files) => Object.fromEntries(Object.entries(files).map(([path, value]) => [`nested/account/${path}`, value]));
     const commits = await gitHistory(root, [{ 'outside.md': 'Not part of the project.\n' }, prefix(f.files)]);
     const d = json(`${root}/nested/account`, ['diff', commits[0].slice(0, 12)]);
@@ -2610,7 +2869,7 @@ describe('account.md §commands — commands', () => {
     const f = await fixture();
     const target = `change:${CP}`;
     await writeFiles(f.dir, { [CP]: `${f.files[CP]}\nUnaccepted modification.\n` });
-    const answer = await project(null, {
+    const answer = await answerFolder({
       [CP]: replaceField(f.files[CP], 'Sentence', 'Completion persists after the finishing action.'),
       [LP]: replaceField(f.files[LP], 'Entity', ''),
     });
@@ -2646,7 +2905,7 @@ describe('account.md §commands — commands', () => {
     const target = `change:${CP}`;
     await writeFiles(f.dir, { [CP]: `${f.files[CP]}\nUnaccepted modification.\n` });
     const replacement = replaceField(f.files[CP], 'Sentence', 'Completion persists after finishing.');
-    const answer = await project(null, { [CP]: replacement, ...(held ? { [other]: f.files[other] } : {}) });
+    const answer = await answerFolder({ [CP]: replacement, ...(held ? { [other]: f.files[other] } : {}) });
     const before = await snapshot(f.dir, { skip: ['work', 'runs'] });
     const result = forma(f.dir, ['answer', target, answer, '--provider', 'fixture', '--model', 'writer', '--session', 'isolated-restatement', '--json']);
     assert.equal(result.status, held ? 1 : 0, result.stdout + result.stderr);
@@ -2673,7 +2932,7 @@ describe('account.md §commands — commands', () => {
     } });
     const target = `change:${CP}`;
     await writeFiles(f.dir, { [CP]: `${f.files[CP]}\nUnaccepted modification.\n` });
-    const answer = await project(null, { [CP]: replaceField(f.files[CP], 'Rests on', 'none'), 'removed.md': 'design/parts/p/premises/trust\n' });
+    const answer = await answerFolder({ [CP]: replaceField(f.files[CP], 'Rests on', 'none'), 'removed.md': 'design/parts/p/premises/trust\n' });
     const before = await snapshot(f.dir, { skip: ['work', 'runs'] });
     const result = forma(f.dir, ['answer', target, answer, '--provider', 'fixture', '--model', 'writer', '--session', 'new-reference-failure', '--json']);
     assert.equal(result.status, 1, result.stdout + result.stderr);
@@ -2884,27 +3143,71 @@ describe('account.md §journey-rules — native journey question variants', () =
 });
 
 describe('account.md §basis-line — liveness qualifications', () => {
+  const liveness = (editNative) => native('tlc', { premise: true, carryPremise: true, editNative, edit: (files) => {
+    files[CP] = replaceField(files[CP], 'Kind', 'liveness');
+    files[CP] = replaceField(files[CP], 'Sentence', 'Every ticket eventually remains complete.');
+    files[PP] = replaceField(files[PP], 'Class', 'fairness');
+    files[`${SLOT}/encoding.md`] = fields([['Cannot express', 'Forbidden phase forms cannot express liveness.']]);
+  } });
+
   test('account.md §basis-line liveness: fairness and CHOOSE trades are shown, while a state constraint is not a liveness bound', { skip: !hasToolchain && 'toolchain absent' }, async () => {
     // account.md §standing, §basis-line requires an established
     // liveness claim's fairness and trades; engines.md §bounds
     // includes choose trades and excludes the constraint from its bounds.
-    const f = await native('tlc', { premise: true, carryPremise: true, edit: (files) => {
-      files[CP] = replaceField(files[CP], 'Kind', 'liveness');
-      files[CP] = replaceField(files[CP], 'Sentence', 'Every ticket eventually remains complete.');
-      files[PP] = replaceField(files[PP], 'Class', 'fairness');
-      files[`${SLOT}/encoding.md`] = fields([['Cannot express', 'Forbidden phase forms cannot express liveness.']]);
-    }, editNative: (files) => {
+    const f = await liveness((files) => {
       files['models/core/parts/p/claims/sticks/encoding.tla'] = 'Property == <>[](state = 1)\nFairness == WF_vars(Finish)\n';
       files['models/core/parts/p/claims/sticks/fault-reset.md'] = files['models/core/parts/p/claims/sticks/fault-reset.md'].replace("Fault == state' = 2", "Fault == state' \\in {1, 2}");
       files['models/core/Ticket.tla'] = files['models/core/Ticket.tla'].replace('====', 'PickTicket == CHOOSE e \\in Tickets: TRUE\n====');
       files['models/core/model.md'] = files['models/core/model.md'].replace('| constant Tickets | {ticket} | One ticket. |', '| constant Tickets | {ticket} | One ticket. |\n| choose PickTicket | - | Only the selected ticket is considered. |\n| constraint | state < 2 | Excludes the reset state. |');
-    } });
+    });
     json(f.dir, ['run']);
     const local = modelClaim(account(f.dir), 'core');
     assert.equal(local.standing, 'established');
     assert.ok(local.basis.bounds.some((b) => b.bound === 'choose PickTicket' && b.meaning === 'Only the selected ticket is considered.'));
     assert.ok(!local.basis.bounds.some((b) => b.bound === 'constraint'));
-    assert.ok(JSON.stringify(local.basis.fairness).includes('WF_vars'));
+    assert.deepEqual(local.basis.fairness, ['WF_vars(Finish)']);
+  });
+
+  test('account.md §basis-line liveness: each binding and any binding keep their bounds and guards', { skip: !hasToolchain && 'toolchain absent' }, async () => {
+    // engines.md §slot-forms: the outer \A asks fairness per ticket, the inner \E for the action as a whole.
+    const each = '\\A t \\in Tickets : WF_vars(Finish(t))';
+    const any = 'SF_vars(\\E t \\in Tickets :\n          (t = t) /\\ Finish(t))';
+    const encoding = 'models/core/parts/p/claims/sticks/encoding.tla';
+    const fault = 'models/core/parts/p/claims/sticks/fault-reset.md';
+    const schedule = 'models/core/parts/p/journeys/complete/schedule.md';
+    const { dir } = await liveness((files) => {
+      files['models/core/Ticket.tla'] = files['models/core/Ticket.tla'].replace('Finish ==', 'Finish(t) ==');
+      files['models/core/model.md'] = files['models/core/model.md'].replace('| Finish | none |', '| Finish | t \\in Tickets |');
+      files[schedule] = files[schedule].replace('| 1 | none |', '| 1 | t = CHOOSE e \\in Tickets : TRUE |');
+      files[fault] = files[fault].replace("Fault == state' = 2", "Fault(t) == state' \\in {1, 2}");
+      files[encoding] = [
+        '(* Fairness == WF_vars(Old) *)',
+        'Fairness ==',
+        '\t/\\ ' + each + '  \\* SF_vars(Other)',
+        '\t/\\ ' + any,
+        'Property == <>[](state = 1 /\\ "WF_vars(Text)" = "WF_vars(Text)")',
+        '',
+      ].join('\n');
+    });
+    json(dir, ['run']);
+    const local = modelClaim(account(dir), 'core');
+    assert.equal(local.standing, 'established', JSON.stringify(local.fails));
+    assert.deepEqual(local.basis.fairness, [each, any]);
+    assert.ok(success(dir, ['account']).stdout.includes('fairness: ' + each + ', ' + any));
+
+    // account.md §diff: without SANY the recorded result can stand, but its fairness cannot be read.
+    const offline = forma(dir, ['explore', '--json'], { env: { FORMA_TOOLCHAIN: await tempFolder('forma-toolchain-') } });
+    assert.equal(offline.status, 0, offline.stderr);
+    assert.deepEqual(modelClaim(offline.json.modes.recorded.reading, 'core').basis.fairness, ['unavailable']);
+
+    // An accepted edit to Fairness cannot qualify an earlier run (evidence.md §currency).
+    const receipt = 'models/core/parts/p/claims/sticks/receipt';
+    const original = await read(dir, encoding);
+    const changed = original.replace(each, each.replace('WF_vars', 'SF_vars'));
+    await writeFiles(dir, { [encoding]: changed, [receipt]: (await read(dir, receipt)).replace(sha256(original), sha256(changed)) });
+    for (const mode of Object.values(json(dir, ['explore']).modes)) {
+      assert.equal(modelClaim(mode.reading, 'core').basis, undefined);
+    }
   });
 });
 
@@ -3599,7 +3902,7 @@ describe('account.md §what-it-is, §items — recorded freezes and Explain pack
     await addSurprise(f);
     const dir = await cloneWithout(f.dir, [LP]);
     assert.ok(names(missing(dir)).includes(`change:${LP}`));
-    const answer = await project(null, { [LP]: f.files[LP] });
+    const answer = await answerFolder({ [LP]: f.files[LP] });
     const before = await snapshot(dir, { skip: ['work', 'runs'] });
     const result = forma(dir, ['answer', `change:${LP}`, answer, '--provider', 'fixture', '--model', 'writer', '--session', 'restore-held', '--json']);
     assert.equal(result.status, 1, result.stderr);
@@ -3614,7 +3917,7 @@ describe('account.md §what-it-is, §items — recorded freezes and Explain pack
     const s = await addSurprise(f, { question: `${MODEL}/parts/p/journeys/complete/lifecycle-path`, kind: 'lifecycle-path', expected: { outcome: 'admitted' }, found: { outcome: 'refused', step: 1 } });
     const path = `${SLOT}/witness-other.md`;
     const text = f.files[`${SLOT}/witness-done.md`].replace('An idle ticket can complete.', 'Another completion witness.');
-    const answer = await project(null, { [path]: text });
+    const answer = await answerFolder({ [path]: text });
     assert.equal(json(f.dir, ['answer', `slot:${QUESTION}/witness`, answer, '--provider', 'fixture', '--model', 'writer', '--session', 'journey-new-witness']).accepted, true);
     assert.equal(await read(f.dir, path), text);
     assert.ok(names(missing(f.dir)).includes(`rule:${s.name}`));
@@ -3656,7 +3959,7 @@ describe('account.md §what-it-is, §items — recorded freezes and Explain pack
     assert.ok(entry.found);
     // The reason's wording and nested representation are unspecified.
     assert.ok(!['""', 'null', '[]', '{}'].includes(JSON.stringify(entry.found)));
-    const packet = await project();
+    const packet = await tempFolder('forma-packet-');
     const given = json(f.dir, ['give', `explain:${s.name}`, packet]);
     assert.equal(given.item, `explain:${s.name}`);
     const metadata = JSON.parse(await read(packet, 'item.json'));
@@ -3670,7 +3973,7 @@ describe('account.md §what-it-is, §items — recorded freezes and Explain pack
     const f = await fixture();
     const name = `slot:${QUESTION}/${kind}`;
     assert.ok(!names(missing(f.dir)).includes(name));
-    const packet = await project();
+    const packet = await tempFolder('forma-packet-');
     const result = json(f.dir, ['give', name, packet]);
     assert.equal(result.item, name);
     assert.equal(result.folder, packet);
@@ -3695,7 +3998,7 @@ describe('account.md §what-it-is, §items — recorded freezes and Explain pack
     // literal Unicode and slash characters inside declared session strings.
     const f = await fixture();
     const path = `${SLOT}/witness-other.md`;
-    const answer = await project(null, { [path]: f.files[`${SLOT}/witness-done.md`] });
+    const answer = await answerFolder({ [path]: f.files[`${SLOT}/witness-done.md`] });
     assert.equal(json(f.dir, ['answer', `slot:${QUESTION}/witness`, answer, '--provider', 'fixturé/provider', '--model', 'writer', '--session', 'unicode']).accepted, true);
     const receipt = await read(f.dir, `${SLOT}/receipt`);
     assert.ok(receipt.endsWith('\n'));
@@ -3720,7 +4023,7 @@ describe('account.md §items — revised repairs and kept journeys', () => {
     const declineName = declinePath.split('/').at(-1).slice(0, -3);
     const repair = `repair:${declineName}`;
     assert.deepEqual(item(missing(f.dir), repair).supply, [agent('repair')]);
-    const answer = await project(null, {
+    const answer = await answerFolder({
       [LP]: f.files[LP].replace('| done | done |', '| done | None. |'),
       'repair.md': fields([['Mechanism', 'Completion is refused once the ticket is done.']]),
     });
@@ -3747,7 +4050,7 @@ describe('account.md §items — revised repairs and kept journeys', () => {
       const changed = target === 'claim page'
         ? replaceField(f.files[CP], 'Sentence', 'A done ticket remains done unless deliberately reset.')
         : f.files[path].replace('| state | done | finish | idle |', '| state | idle | finish | idle |');
-      const answer = await project(null, { [path]: changed, 'repair.md': fields([['Mechanism', 'Revise the property to match deliberate completion.']]) });
+      const answer = await answerFolder({ [path]: changed, 'repair.md': fields([['Mechanism', 'Revise the property to match deliberate completion.']]) });
       const accepted = json(f.dir, ['answer', repair, answer, '--provider', 'fixture', '--model', 'writer', '--session', `property-repair-${target.replaceAll(' ', '-')}`]);
       assert.equal(accepted.accepted, true);
       assert.equal(await read(f.dir, LP), f.files[LP]);
@@ -3774,7 +4077,7 @@ describe('account.md §items — revised repairs and kept journeys', () => {
     const repair = names(missing(f.dir)).find((name) => name === `repair:${rule.name}` || name.startsWith(`repair:${rule.name}/`));
     assert.ok(repair);
     item(missing(f.dir), repair);
-    const answer = await project(null, {
+    const answer = await answerFolder({
       [`${SLOT}/encoding.md`]: f.files[`${SLOT}/encoding.md`].replace('| state | done | finish | idle |', '| state | idle | finish | idle |'),
       [LP]: f.files[LP].replace('| done | done |', '| done | None. |'),
       'repair.md': fields([['Mechanism', 'Change both completion and its property.']]),
@@ -3798,7 +4101,7 @@ describe('account.md §items — revised repairs and kept journeys', () => {
     item(missing(f.dir), repair);
     const witness = `${SLOT}/witness-done.md`;
     // A journey question's basis reads its journey and lifecycles, not this claim witness.
-    const answer = await project(null, {
+    const answer = await answerFolder({
       [witness]: replaceField(f.files[witness], 'Meaning', 'Completion remains observable.'),
       'repair.md': fields([['Mechanism', 'Describe the witness more clearly.']]),
     });
@@ -3825,7 +4128,7 @@ describe('account.md §items — revised repairs and kept journeys', () => {
     const kept = `p/journeys/kept-${digest.slice(0, 12)}`;
     const explanation = fields([['Question', s.question], ['Basis', digest.slice(0, 12)], ['Verdict', 'model wrong'], ['Level', 'specification'], ['Weaker', 'none']])
       + '\n## Trace\n\nThe idle ticket completed.\n\n## Failure shape\n\nCompletion occurred where it was forbidden.\n\n## Mechanism\n\nThe lifecycle admits finish from idle to done.\n';
-    const answer = await project(null, { 'explain.md': explanation });
+    const answer = await answerFolder({ 'explain.md': explanation });
     assert.equal(json(f.dir, ['answer', `explain:${s.name}`, answer, '--provider', 'fixture', '--model', 'reviewer', '--session', 'lifecycle-trace-explainer']).accepted, true);
     recordDecision(f.dir, 'rule', s.name, ['--verdict', 'model wrong', '--level', 'specification', '--words', 'Prevent completion through this transition.', '--basis', '-']);
     assert.ok(!names(missing(f.dir)).includes(`confirm:${kept}`));
@@ -3845,6 +4148,19 @@ describe('account.md §items — revised repairs and kept journeys', () => {
 });
 
 describe('account.md §journey-rules to §items — ruling scope and native alternatives', () => {
+  const kept = (s) => `p/journeys/kept-${s.digest.slice(0, 12)}`;
+  const surpriseTables = (list) => '\n## Surprises\n\n'
+    + table(['Surprise', 'Question', 'Basis', 'Parts', 'Expected', 'Found'], list.map((s) => [s.name, s.question, s.digest, 'p', 'no violation', 'violation'])) + '\n'
+    + table(['Surprise', 'Entry', 'Pin'], list.flatMap((s) => s.value.basis.entries.map((entry) => [s.name, entry.entry, entry.pin])));
+  function keepPaths(f, surprises, steps) {
+    const page = f.files[JP].split('| 1 | Ticket worker |')[0]
+      + steps.map((action, i) => `| ${i + 1} | Ticket worker | ${action} | - | - | - |\n`).join('');
+    const journeyText = replaceField(replaceField(replaceField(replaceField(page, 'Polarity', 'must not'), 'Expected end', '-'), 'Refused step', String(steps.length)), 'Origin', 'added');
+    const keptPin = fixturePins({ ...f.files, [JP]: journeyText })[JOURNEY];
+    const keptSection = '\n## Kept\n\n' + surprises.map((s) => `### ${s.name}\n\n${fields([['Journey', kept(s)], ['Pin', keptPin]])}\n${journeyText.slice(journeyText.indexOf('| Field |'))}`).join('\n');
+    return decision(f.files, { kind: 'rule', on: surprises.map((s) => s.name).join(', '), rows: [['Verdict', 'model wrong'], ['Level', 'specification'], ['Target', '-'], ['Target pin', '-'], ['Basis', '-']], words: 'Block each completion trace.', index: 30, extra: surpriseTables(surprises), shown: 'rule the historical completion traces', afterShown: keptSection });
+  }
+
   test('account.md §journey-rules kept journey scope: overriding one surprise removes only its journey from the older grouped ruling', async () => {
     // decisions.md §kept-journeys, §in-force: a kept journey follows its ruling per surprise,
     // even when that ruling remains in force for another surprise it grouped.
@@ -3855,14 +4171,7 @@ describe('account.md §journey-rules to §items — ruling scope and native alte
     const otherDigest = sha256(jsonText(otherBasis));
     const second = { name: `${QUESTION}/base.surprise-${otherDigest.slice(0, 12)}`, question: first.question, digest: otherDigest, value: { ...first.value, basis: otherBasis } };
     const surprises = [first, second].sort((a, b) => a.name < b.name ? -1 : 1);
-    const journeyText = replaceField(replaceField(replaceField(replaceField(f.files[JP], 'Polarity', 'must not'), 'Expected end', '-'), 'Refused step', '1'), 'Origin', 'added');
-    const keptPin = fixturePins({ ...f.files, [JP]: journeyText })[JOURNEY];
-    const kept = (s) => `p/journeys/kept-${s.digest.slice(0, 12)}`;
-    const surpriseTables = (list) => '\n## Surprises\n\n'
-      + table(['Surprise', 'Question', 'Basis', 'Parts', 'Expected', 'Found'], list.map((s) => [s.name, s.question, s.digest, 'p', 'no violation', 'violation'])) + '\n'
-      + table(['Surprise', 'Entry', 'Pin'], list.flatMap((s) => s.value.basis.entries.map((entry) => [s.name, entry.entry, entry.pin])));
-    const keptSection = '\n## Kept\n\n' + surprises.map((s) => `### ${s.name}\n\n${fields([['Journey', kept(s)], ['Pin', keptPin]])}\n${journeyText.slice(journeyText.indexOf('| Field |'))}`).join('\n');
-    const grouped = decision(f.files, { kind: 'rule', on: surprises.map((s) => s.name).join(', '), rows: [['Verdict', 'model wrong'], ['Level', 'specification'], ['Target', '-'], ['Target pin', '-'], ['Basis', '-']], words: 'Block each completion trace.', index: 30, extra: surpriseTables(surprises), shown: 'rule the two historical completion traces', afterShown: keptSection });
+    const grouped = keepPaths(f, surprises, ['finish']);
     await writeFiles(f.dir, f.files);
     const refs = (reading) => reading.parts.flatMap((part) => [...part.open, ...part.established]).map((entry) => entry.ref);
     const before = refs(account(f.dir));
@@ -3877,27 +4186,46 @@ describe('account.md §journey-rules to §items — ruling scope and native alte
     assert.ok(!names(missing(f.dir)).includes(`confirm:${kept(second)}`));
   });
 
-  for (const shared of [false, true]) {
-    test(`account.md §journey-rules enabled alternatives: an unpicked action ${shared ? 'still owes enabled when another journey takes it' : 'owes no enabled question when only that alternative takes it'}`, { skip: !hasToolchain && 'toolchain absent' }, async () => {
-      // account.md §journey-rules and evidence.md §questions: only actions exclusive to an unpicked
-      // alternative are exempt; another written journey restores the question.
+  for (const [use, required, steps] of [
+    ['only the rejected alternative', false],
+    ['a written journey', true],
+    ['the prefix of a declined kept journey', true, ['reset', 'finish']],
+    ['only the refused step of a declined kept journey', false, ['reset']],
+  ]) {
+    test(`account.md §journey-rules enabled alternatives: reset is used by ${use}`, { skip: !hasToolchain && 'toolchain absent' }, async () => {
+      // evidence.md §questions includes all journeys. A must-not journey
+      // takes the steps before the refused step, even after a decline.
       const f = await native('tlc', { edit: (files) => {
         files['design/parts/p/actions.md'] += `| reset | worker | Reset the ticket. | none | none | stated | ${CITE} |\n`;
         files[LP] = replaceField(files[LP], 'Unaffected', 'reset');
         const alternative = (action, count) => fields([['Polarity', 'should happen'], ['Expected end', 'The ticket completes.'], ['Refused step', '-']]) + '\n'
           + table(['Step', 'Actor', 'Action', 'Arguments', 'Entity', 'Case'], Array.from({ length: count }, (_, i) => [i + 1, 'Ticket worker', action, '-', '-', '-']));
         files['design/parts/p/choices/route/README.md'] = page('Completion route', [['Question', 'Which completion path should be used?'], ['Recommendation', 'a: Complete directly.'], ['Cites', CITE]]) + `\n## a\n\n${alternative('finish', 2)}\n## b\n\n${alternative('reset', 3)}`;
-        if (shared) files['design/parts/p/journeys/reset/README.md'] = files[JP].replaceAll('finish', 'reset');
+        if (!steps && required) files['design/parts/p/journeys/reset/README.md'] = files[JP].replaceAll('finish', 'reset');
       }, editNative: (files) => {
         files['models/core/model.md'] = files['models/core/model.md'].replace('| p/finish | Finish | none |', '| p/finish | Finish | none |\n| p/reset | Reset | none |');
         files['models/core/Ticket.tla'] = files['models/core/Ticket.tla'].replace('====', 'Reset == FALSE\n====');
       } });
       recordDecision(f.dir, 'pick', 'p/choices/route', ['--choice', 'a']);
-      const runs = names(missing(f.dir)).filter((name) => name.startsWith('run:core/actions/p/reset.'));
-      if (shared) assert.equal(runs.length, 1);
-      else assert.equal(runs.length, 0);
+      const resetRuns = () => names(missing(f.dir)).filter((name) => name.startsWith('run:core/actions/p/reset.'));
+      if (steps) {
+        assert.deepEqual(resetRuns(), []);
+        const surprise = await addSurprise(f, { question: `${QUESTION}/base`, kind: 'base', expected: { outcome: 'no violation' }, found: { outcome: 'violation', property: 'forbidden form' } });
+        keepPaths(f, [surprise], steps);
+        await writeFiles(f.dir, f.files);
+        const ref = kept(surprise);
+        const listed = () => account(f.dir).parts.some(part => [...part.open, ...part.established].some(entry => entry.ref === ref));
+        assert.equal(listed(), true);
+        const decline = recordDecision(f.dir, 'decline', ref, ['--words', 'The design permits this sequence.']);
+        assert.equal(listed(), false);
+        const declined = decline.recorded[0].split('/').at(-1).slice(0, -3);
+        const due = names(missing(f.dir));
+        assert.ok(!due.includes('repair:' + declined));
+        assert.ok(!due.some(name => name.includes(ref)));
+      }
+      assert.equal(resetRuns().length, required ? 1 : 0);
       const enabled = account(f.dir).models.find((model) => model.model === 'core').fails.filter((entry) => entry.rule === 'enabled' && JSON.stringify(entry.on).includes('reset'));
-      assert.equal(enabled.length, shared ? 1 : 0);
+      assert.equal(enabled.length, required ? 1 : 0);
     });
   }
 });
@@ -3919,10 +4247,10 @@ describe('account.md §items — another-engine splits', () => {
       } });
       const target = `express:${CLAIM}`;
       assertItem(item(missing(f.dir), target), { on: CLAIM, supply: [agent('model'), developer('accept', 'carry or allow')] });
-      const source = await snapshot(await project(`account/${engine}`));
+      const source = await readFixture(`account/${engine}`);
       const answerFiles = {};
       for (const [path, bytes] of Object.entries(source)) if (/^models\/core\/[^/]+$/.test(path)) answerFiles[path.replace('models/core/', 'models/smaller/')] = bytes;
-      const answer = await project(null, answerFiles);
+      const answer = await answerFolder(answerFiles);
       const before = await snapshot(f.dir, { skip: ['work', 'runs'] });
       const result = forma(f.dir, ['answer', target, answer, '--provider', 'fixture', '--model', 'writer', '--session', `split-${engine}`, '--json']);
       if (engine === 'alloy') {
@@ -4003,7 +4331,7 @@ describe('account.md §what-it-is, §items — native explanation checks and bou
     // missing. Harness forma's environment override selects an empty toolchain
     // after setup, so the read is performed with no pinned native binaries.
     const { dir, surprise, stem } = await nativeExplanationRecord();
-    const emptyToolchain = await project();
+    const emptyToolchain = await tempFolder('forma-toolchain-');
     const result = forma(dir, ['missing', '--json'], { env: { FORMA_TOOLCHAIN: emptyToolchain } });
     // project.md §commands and account.md §commands: this successful read is JSON.
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);

@@ -3,3 +3,9 @@
 .what { font-weight: 600; }
 .trace { margin: 0.3rem 0; padding-left: 1.9rem; font-size: 12px; }
 .trace > li { margin: 0.2rem 0; }
+
+/* Let the explanation use the space under its mark on a narrow sheet. */
+@container (width < 12rem) {
+  .line { display: flow-root; }
+  .line > :first-child { float: left; }
+}

@@ -76,7 +76,7 @@
     ],
     "engine": {
       "name": "lifecycle",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "runtime": {
       "name": "node",
@@ -87,8 +87,8 @@
       "version": "5.33.3"
     },
     "forma": {
-      "version": "0.1.0",
-      "source": "0bf90517465b"
+      "version": "0.2.0",
+      "source": "e5c80bc63d78"
     }
   },
   "found": {
@@ -100,7 +100,7 @@
     "combinations": null
   },
   "flags": [],
-  "established": "2026-11-13T13:25:17.451Z",
+  "established": "2026-12-12T22:39:35.703Z",
   "previous": null,
-  "digest": "babd4f140e812cd75411542147cdd0b3309337905666a936834487f1033e7e13"
+  "digest": "49cf5b7205a0211f2d220f1adc214427c35626003d4712b3cbbc5339e411dd75"
 }

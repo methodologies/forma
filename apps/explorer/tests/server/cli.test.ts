@@ -28,7 +28,7 @@ async function run(args: string[], from: string) {
 test('project.md §explore: the command refuses a malformed line, printing each reason, and leaves the project unchanged', async (t) => {
   const folder = await scratch(t);
   const root = await project(join(folder, 'project'));
-  const before = await contents(root);
+  const before = await contents(folder);
   const cases = [
     [],
     ['explore'],
@@ -51,10 +51,10 @@ test('project.md §explore: the command refuses a malformed line, printing each 
     assert.equal(status, 1, `${args.join(' ')} is refused`);
     const lines = out.trimEnd().split('\n');
     assert.ok(lines.length > 0 && lines.every((line) => line.endsWith(CHECK) && line.length > CHECK.length + 1), out);
-    assert.deepEqual(await contents(root), before);
+    assert.deepEqual(await contents(folder), before);
   }
   assert.match((await run(['serve', '--project', 'missing'], folder)).out, /--project names .*missing, which is no folder/);
-  assert.deepEqual(await contents(folder).then((files) => Object.keys(files)), ['project/design/brief/ticket.md'], 'nothing is exported');
+  assert.deepEqual(await contents(folder), before, 'nothing is exported');
 });
 
 test('project.md §explore: --project and the export folder are relative to the folder the command is run from', async (t) => {

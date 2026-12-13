@@ -4,7 +4,42 @@ import styles from './Help.module.css';
 export function HelpText() {
   return (
     <>
-      <h2 className={styles.heading}>Reading</h2>
+      <h2 className={styles.heading}>Examinations</h2>
+      <ul>
+        <li>An examination follows one design concern. It can start with prose alone and grow to include several models and questions.</li>
+        <li>A run records one tool’s answer to one question at a particular revision. The examination keeps the history of revisions and runs.</li>
+        <li>Each finding applies within the scope, assumptions and limits of its question. The design brief has its own standing.</li>
+        <li>Not run means there is no saved answer for these inputs. Run due again means the Forma build changed. An inconclusive result leaves the question open.</li>
+        <li>Each revision keeps its wording and files. A run can come from an earlier revision when the executable inputs still match.</li>
+        <li>A recorded trace opens at its last state. Step back or play it from the start. Native result shows what the tool returned.</li>
+      </ul>
+      <h2 className={styles.heading}>Subjects</h2>
+      <ul>
+        <li>A subject names an entity, state, action, claim, premise or model. The index brings together current definitions with the same full ID.</li>
+        <li>Choose a kind or examination to narrow the index. Shared subjects have definitions in several examinations.</li>
+        <li>Claims list outcomes from their bound questions. Compare findings flags results worth reading together. Check the targets and assumptions before drawing a conclusion.</li>
+        <li>Each examination supplies its own meaning and evidence. Follow a binding to the exact text that represents the subject in a model.</li>
+        <li>The transition diagram shows the states and moves the author declared. Select a state or action to see every move that names it.</li>
+        <li>Depends on and Used by show direct declarations. Each binding names the questions that rely on that interpretation.</li>
+        <li>Compare keeps the two scopes and histories separate. Matching step numbers or variable names need not mean the same event or quantity.</li>
+      </ul>
+      <h2 className={styles.heading}>Intent Checks</h2>
+      <ul>
+        <li>A link preserves the claim, the reason for the link and the records it relies on. Review concerns the relevance of that connection.</li>
+        <li>Only Checks that declare <code>test</code> can have active tests. A Check that calls for judgement still needs a reviewer. Applying the Check to the software requires its own evidence.</li>
+      </ul>
+      <h2 className={styles.heading}>Tools</h2>
+      <dl>
+        <dt>TLC · check</dt>
+        <dd>Looks for a state that violates the named invariant.</dd>
+        <dt>Alloy · run or check</dt>
+        <dd>An instance is a witness for a run and a counterexample for a check. The command sets the scope.</dd>
+        <dt>Spock · check or prove</dt>
+        <dd>A check searches states. A proof must discharge every obligation. A failed proof step alone gives no reachable trace.</dd>
+        <dt>Quint · simulate</dt>
+        <dd>A sample can show a counterexample. A sample without one is inconclusive.</dd>
+      </dl>
+      <h2 className={styles.heading}>Brief</h2>
       <ul>
         <li>The developer's documents, as written, in reading order.</li>
         <li>Beside each section: what the examination made of it, where it is first met.</li>
@@ -69,7 +104,7 @@ export function HelpText() {
         <dt>left out</dt>
         <dd>A section, or part of one, not examined, with the reason.</dd>
       </dl>
-      <h2 className={styles.heading}>Checks</h2>
+      <h2 className={styles.heading}>Checks on a model</h2>
       <dl>
         <dt>check</dt>
         <dd>The claim holds in every state searched.</dd>

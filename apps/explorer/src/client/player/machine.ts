@@ -1,5 +1,5 @@
-// Stepping a scenario's lit walk on its drawing: the step the reader stands at, from 0 (the start) to the
-// last. It starts at the last, the whole walk lit as the reading gives it.
+// A scenario's lit walk (presentation.md §explorer) or a trace (checks.md §reading), from 0 to the last
+// step. It opens at the end. A reader who chooses a step pauses there.
 import { assign, setup } from 'xstate';
 
 const BEAT_MS = 900;
@@ -8,7 +8,7 @@ export const player = setup({
   types: {
     context: {} as { at: number; last: number },
     input: {} as { last: number },
-    events: {} as { type: 'next' } | { type: 'previous' } | { type: 'play' } | { type: 'pause' } | { type: 'reset' },
+    events: {} as { type: 'next' } | { type: 'previous' } | { type: 'play' } | { type: 'pause' } | { type: 'reset' } | { type: 'seek'; at: number },
   },
   actions: {
     next: assign({ at: ({ context }) => Math.min(context.at + 1, context.last) }),
@@ -27,6 +27,9 @@ export const player = setup({
   id: 'player',
   context: ({ input }) => ({ at: input.last, last: input.last }),
   initial: 'paused',
+  on: {
+    seek: { target: '.paused', actions: assign({ at: ({ event, context }) => Math.max(0, Math.min(context.last, event.at)) }) },
+  },
   states: {
     paused: {
       on: {

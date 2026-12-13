@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  answerFolder, forma, hasToolchain, project, read, sha256, snapshot, tree, writeFiles,
+  answerFolder, forma, hasToolchain, project, read, readFixture, sha256, snapshot, tree, writeFiles,
 } from './helpers/forma.mjs';
 
 const CLAIM = 'p/claims/sticks';
@@ -77,19 +77,17 @@ function readings(dir) {
   }));
 }
 
-async function tracked(dir) {
-  return {
-    design: await snapshot(`${dir}/design`),
-    models: await snapshot(`${dir}/models`),
-  };
+// project.md §tree: only work/ and runs/ are scratch.
+function tracked(dir) {
+  return snapshot(dir, { skip: ['work', 'runs'] });
 }
 
 async function establishedProject() {
   // account.test.mjs's native fixture supplies a passing TLC property, a
   // reached witness, a caught fault, and a one-step journey with its schedule.
   // Accept through the CLI so receipts, slot pins and decisions are real.
-  const pages = await snapshot(await project('account/lifecycle'));
-  const native = await snapshot(await project('account/tlc'));
+  const pages = await readFixture('account/lifecycle');
+  const native = await readFixture('account/tlc');
   const brief = 'design/brief/ticket.md';
   const dir = await project(null, { [brief]: pages[brief] });
   command(dir, ['decide', 'intake', '--situation', 'design new',
@@ -170,7 +168,7 @@ describe('Properties of the whole project', () => {
       assert.deepEqual(rerun.opened, []);
       assert.deepEqual(rerun.removed, []);
       assert.deepEqual(rerun.skipped, []);
-      assert.deepEqual(await tracked(dir), before, 'every design/ and models/ file keeps its bytes');
+      assert.deepEqual(await tracked(dir), before, 'every tracked file keeps its bytes');
     });
 
   test('door.md §read-checks to §change / account.md §what-it-is, §items: a hand edit is reported and blocks what rests on it',

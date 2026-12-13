@@ -1,534 +1,691 @@
-# Mechanisms: what designs use against each failure, and what each costs
+# Mechanisms and their costs
 
-A mechanism is something a team could build that prevents one thing, at a
-price. Use this catalogue to recognise the mechanisms a brief states, to
-repair a design after a real finding, and to plant a fault. A mechanism
-enters a model only where an action states it or a repair names it, never so
-that a claim holds ([model.md](model.md)).
+<a id="mechanisms-what-designs-use-against-each-failure-and-what-each-costs"></a>
 
-Each entry says what it is, in the words `repair.md` and a fault's Mechanism
-field use; the shapes of [shapes.md](shapes.md) it prevents; what it needs,
-as what would show each premise false; its price; how it fails by its own
-rule; and the fault that removes it, with the claim that catches it.
+Two desks can charge the same library fee before either learns that the
+other has acted. Suppose the library adds a unique constraint so it can
+store only one payment for the fee. The order of the writes matters.
+
+If the desk charges the card first, the library can end up with one
+record and the member with two charges. Now have the desk mark collection
+as “in progress” before charging. It can stop just before the charge or
+just after it, leaving the same entry in the library's records. The
+next desk needs a way to distinguish those outcomes or to repeat the
+request safely.
+
+A **mechanism** is what the design does to prevent a particular failure,
+detect it or recover from it. Place it at the step where it changes the
+outcome. Name the actor, the information available there and what can
+still go wrong. The [index by failure shape](#shapes-and-the-mechanisms-that-answer-them)
+suggests alternatives. Check where the design specifies the protection
+before modelling it. Look at the action, the lifecycle cell and any
+pick or ruling by the developer.
 
 ## Three rules for every entry
 
-**A mechanism that needs a step of its own cannot enter by a model repair
-alone.** A model's actions are the restatement's, one row each, on either
-engine. A sender, a reconciler, a completer, a clock that ends a hold, a
-compensation or a retry is never a new operator, a new Alloy fact, or a step
-hidden in an existing operator. If the brief describes it and the
-restatement left it out, that is `abstraction too coarse`; if the brief does
-not, it is a real finding whose target is the brief. Say which.
+1. **A mechanism that needs a step of its own cannot enter by a model
+   repair alone.** On TLC and Alloy the Actions table has one row per
+   action of each part covered, and no others (engines contract
+   §model-actions). Sending, retrying, reconciling and releasing a hold
+   each need an action if they can happen independently. Hiding one
+   inside another operator or an Alloy fact changes the design.
+   If the brief describes the step and the restatement missed it,
+   recommend `abstraction too coarse`. If the design allows the loss and
+   preventing it needs a new step, describe the `real finding` and
+   recommend changing the brief. Keep [the model](model.md#one-operator-for-each-action-row)
+   faithful until a decision directs a repair.
+2. **A fault cannot split a step.** If a lock works only because the
+   model has made a read and a later write indivisible, there is no
+   lock test to remove. Where the design separates the actions, keep the
+   earlier observation in the actor's state and show what the later
+   action tests, such as the owner of the lock or the current version.
+   If indivisibility alone guarantees the claim in this model, report
+   why the fault cannot test it. Review the
+   [grain of the actions](restate.md#set-the-grain-of-the-actions).
+3. **Remove one protection and keep the attempt it should withstand.**
+   To test deduplication, the model must allow a repeat to reach the
+   receiver. Striking duplicates at the boundary can eliminate that
+   attempt. The fault uses the base question's unchanged encoding.
+   Witness and fault evidence count only on the same model bytes and
+   bounds as the base evidence (account contract §standing).
 
-**A mechanism held only by a step being indivisible cannot be faulted.** A
-fault replaces one action and cannot split a step (the engines contract
-§slot-forms). Where a claim rests on a lock, a transaction or a conditional
-write, model it as a condition the operator checks: an earlier read kept in
-the actor's view, a lock held or free, a version compared. Dropping it is the
-fault. Where that costs too much, say the claim is true by how the model is
-built ([slot.md](slot.md)).
+The [fault slot](slot.md#fault) gives six useful ways to make the change.
+Drop a guard conjunct, duplicate an event, skip a step, reorder two
+actions, widen a set or remove a frame condition. Skipping a write leaves
+the value explicitly unchanged. Removing its frame allows a value that
+should have stayed fixed to change within its type. To reverse an order,
+remove the condition that makes one action wait for the other.
 
-**A fault is one of six kinds.** Drop a guard conjunct, duplicate an event,
-skip a step, reorder, widen a set, remove a frame condition. It changes one
-action, never a misbehaviour, so a duplicate is written in the action that
-sends or applies. Skip a step leaves a variable explicitly unchanged; remove
-a frame condition lets one change that should not, within its range. A fault
-outside the model's types trips TLC's type invariant first and does not
-count. A fault is caught only when the model can produce what the mechanism
-stops: for a dedupe, a repeat by any route the request passes.
+On TLC and Alloy, replace one action with `Fault` or `pred Fault` using
+its parameters. A misbehaviour cannot be the fault's `Action`. To plant
+a duplicate, change the action that sends or applies the event. TLC
+changes only the table row. A call in `Fairness` still refers to the
+original operator. Alloy replaces the predicate wherever it is called.
+At phase level, set `Action` to `-` and overlay the lifecycle cells that
+implement the protection (engines contract §slot-forms).
+
+A fault counts as `caught` when this claim's encoding fails. TLC checks
+the type invariant first. If that fails, even in the same state, the
+fault remains uncaught.
+
+Compare the trace with the ordinary model. If both allow a second charge,
+the violation alone tells you little about the protection you removed.
+If removing the test leaves a second guard in force, establish where the
+design specifies it. Removing both to get a violation loses the evidence
+about either one alone.
 
 ## The catalogue
 
 ### An idempotency key with a durable record
 
-- **What it is.** Each request carries a key its sender chose, and the
-  receiver stores key, result and effect in one transaction, so a repeat
-  returns the stored result and does nothing again.
-- **Prevents.** Retry that is not idempotent; one actor submitting twice.
-- **Needs.** A retry reuses its key, and two uses at once are arbitrated by
-  a unique constraint or a lock on the key: false if one key has two effects.
-- **Price.** A key marked in progress strands every retry after a stop
-  midway unless an expiry or a completer frees it. A repeat after the key is
-  removed acts again: Stripe may remove keys 24 hours old.
-- **Fails by.** The record committed after the call out, kept in memory, or
-  looked up and stored in two transactions. A key built from changing data.
-- **Fault.** Drop the test that the key is unclaimed. Caught by "charged at
-  most once for one order". With no arbitration the lookup and the commit
-  are two steps, and the race they leave is a finding.
+The sender gives each request a stable key. The receiver commits the
+key, effect and result together. A repeat with the same key and inputs
+gets the saved result. Two attempts arriving together must compete for
+that key, for example through a unique constraint. A lookup followed
+by an independent write lets both see the key as free.
+
+Check the lifetime and scope of the record. A key derived from a changing
+field can differ on retry. A record held in memory disappears on restart.
+Stripe's API v1 can remove keys once they are 24 hours old. A separate
+“in progress” record needs a way out after a stop. Expiring it while the
+first attempt can still act reopens the race.
+
+**Fault.** Drop the test for an existing result. Try a repeat while
+the first attempt is in progress and another after a lost reply.
+Count charges per fee. Include two desks using different keys as a
+control for what the key protects.
 
 ### A unique constraint
 
-- **What it is.** The store refuses a second record with the same value in a
-  field that must be unique, however close together the writes come.
-- **Prevents.** A race where free means no record with the key, such as one
-  seat on one showing; a retry that creates a record; a migration's merge.
-- **Needs.** Every creating path writes to that store and table, and the
-  store counts as equal what people do: false on case, or on empty values,
-  which PostgreSQL lets repeat by default.
-- **Price.** The second writer fails on every retry, and its journey must end
-  where the developer named. Every rule that is not a key stays open.
-- **Fails by.** The wrong fields, such as the seat without the showing.
-  Uniqueness within one shard. A cancelled record keeping its key.
-- **Fault.** Drop the test, which refuses exactly what the store refuses.
-  Caught by "a seat is sold at most once per showing".
+The store rejects a second row with the same key even when the inserts
+overlap. For seats, the key may need both seat and showing. A key on
+the seat alone also refuses tomorrow's sale. A cancelled booking that
+retains the full key can prevent resale at the original showing.
+
+Every path that creates a booking must meet the same constraint.
+Check shard boundaries, case distinctions and missing values. PostgreSQL
+treats nulls as distinct by default in a unique constraint. Follow the
+losing writer through a retry and check the outcome the customer sees.
+
+**Fault.** Remove the uniqueness test on one insert. Look for two sales
+of one seat at the same showing. Check that both sales can be represented.
+A set containing just the occupied seat would hide the second sale.
 
 ### A conditional write on a version
 
-- **What it is.** A writer reads a record with its version, and the store
-  applies the change only if the version is still the one read.
-- **Prevents.** Lost update; a race by compare-and-set; expiry racing a
-  completion; time of check to time of use on one record. Never write skew.
-- **Needs.** The store compares and writes in one step, and every writer
-  writes on condition: false if two writes are accepted on one version.
-- **Price.** The loser rereads, merges or gives up, and under contention can
-  lose every time: its finishing needs fairness or a limit on contention.
-- **Fails by.** A path that skips the version. The compare done by the
-  application after a separate read. A value used as its own version.
-- **Fault.** Drop the comparison, or skip advancing the version. Caught by "a
-  confirmed change is never lost". The read and the write are two steps.
+A writer keeps the version it read. In one step the store checks that
+the version still matches and, only then, writes the change and a fresh
+version. An application that checks before asking the store to write
+leaves a gap for another writer.
+Two accepted updates from the same version expose a missing check or
+a writer that failed to advance it. Using a value such as a balance as
+the version misses a withdrawal followed by an equal deposit.
+
+A losing writer must reread, merge or give up. Even a writer scheduled
+regularly can lose every comparison under contention. Two writers
+updating different records can both pass their comparisons and still
+break a rule over the pair through write skew.
+
+**Fault.** Drop the comparison or, in a separate fault, omit the version
+advance. Let both writers read before either commits. Check whether a
+confirmed change disappears, including a completion racing expiry.
 
 ### A lock for each key
 
-- **What it is.** An actor takes a key's lock before reading and changing
-  what belongs to it, and no other actor acts on the key until it lets go.
-- **Prevents.** Store anomaly, a race, and time of check to time of use, for
-  what the lock covers only.
-- **Needs.** Every actor that touches the key takes the lock: false if one
-  writes without it, as PostgreSQL's advisory locks allow.
-- **Price.** A crashed holder strands every waiter unless the lock ends with
-  its session or has a lease, and opposite orders deadlock. Check waiters'
-  liveness claims with the holder's crash unstruck.
-- **Fails by.** A record lock for a rule over a set. Release before the write
-  is stored. A session lock a rollback keeps. Lock and data in two stores.
-- **Fault.** Drop the test that the actor holds the lock. Model take, act and
-  release as steps: only that form shows a stranded lock and can be faulted.
+An actor takes the key's lock before reading and holds it until the
+write is secure. Identify every writer, including maintenance jobs.
+PostgreSQL advisory locks depend on their co-operation. A row lock
+also leaves a rule about a wider set exposed.
+
+Model acquisition, use and release where other work can intervene.
+A session lock can survive rollback. A stopped holder can strand every
+waiter unless the lock ends with the session or expires. Two holders
+taking keys in opposite orders can deadlock. If locks and data live
+in separate stores, check who can still write after losing a lock.
+
+**Fault.** Drop the ownership test on the protected action. Try an
+update while another actor holds the lock. Separately stop the holder
+and check the waiters' progress with the lock intact.
 
 ### A lease with expiry
 
-- **What it is.** A lock or a right that ends by itself after a set time
-  unless renewed, so a holder that stops does not hold it forever.
-- **Prevents.** The stranded lock of a crashed or silent holder; with a hold
-  that expires, the timer hole for holds.
-- **Needs.** Clocks with a bounded drift: false on a jump past the margin.
-  Never that the holder stops at expiry: it can pause after checking.
-- **Price.** A paused holder acts while a new one holds the lease, and work
-  longer than the lease is cut off. Others getting it rests on fairness.
-- **Fails by.** The holder checks expiry, then acts. A fast granter clock or
-  a slow holder clock. A lost lease renewed.
-- **Fault.** Skip the lapse. Caught by "a waiting worker eventually gets the
-  job". The holder acts on its own belief, so let it act after expiry.
+A lease lets the grantor give a right to someone else after a period
+without renewal. If the holder stops, another worker can take the job.
+If the holder is merely slow, it can lose its right to finish. Check
+that a late renewal cannot restore a superseded grant.
+
+Where a holder relies on its own clock, name the drift and pause margins
+it needs. A fast grantor or a slow holder can exhaust the margin. Even
+with perfect clocks the holder can pause between checking and acting.
+Let it resume after expiry with the result of its earlier check.
+
+**Fault.** Omit the effect that frees an expired lease. Test the claim
+that a waiting worker eventually gets the job under the stated fairness
+premises. With expiry restored, also check the resumed holder's write.
 
 ### A fencing token
 
-- **What it is.** Each grant of a lock or lease carries a number larger than
-  every earlier one, and the resource refuses a write numbered lower than
-  the highest it has accepted.
-- **Prevents.** A lease held past expiry; a writer back after failover.
-- **Needs.** The resource checks every write, and numbers grow across the
-  granter's restarts: false if two grants share a number.
-- **Price.** A resource that cannot check, such as a payment provider, stays
-  open, and the old holder's refused work must be finished or undone.
-- **Fails by.** The number in memory, reset on restart. An equal number from
-  another holder accepted. A path that skips the check.
-- **Fault.** Drop the comparison. Caught by the claim the resource protects.
-  The resource compares with what it last accepted, not the granter's
-  counter, so an old holder writes until the new holder's first write.
+The grantor issues successively larger tokens, including across restarts.
+The resource remembers the highest token it has accepted and rejects
+lower ones on every write. A repeated number for a new holder defeats
+the comparison. A resource that cannot check tokens needs another
+protection, and someone must deal with work it refuses.
 
-### One transaction at a named isolation
+Pause a worker holding token 7 until its successor has token 8. Vary
+only the order in which their writes reach the resource. Before the
+resource accepts 8, it can still accept 7. After it accepts 8, it must
+refuse 7. Comparing with the grantor's current counter instead would
+model a stronger design.
 
-- **What it is.** An action's reads and writes run in one transaction at an
-  isolation the store names: all or none, interleaved only as it permits.
-- **Prevents.** The anomalies its isolation excludes ([stores.md](stores.md));
-  half-applied changes in one store. Nothing across stores or copies.
-- **Needs.** The action is one transaction: false if one write shows alone.
-- **Price.** At an isolation that refuses conflicts a transaction fails and is
-  retried from the start, perhaps repeatedly. A rollback undoes no call out.
-- **Fails by.** A call out inside it. Check and write in two transactions. An
-  isolation assumed from a name vendors implement differently.
-- **Fault.** Skip one of its writes, caught by the claim the writes agree.
-  Below serializable it is a start and a completion, two actions.
+**Fault.** Drop the resource's comparison. Test that no older grant can
+overwrite a write already accepted under a newer one. A demand that the
+old holder's writes stop at expiry would already fail in the first history.
+
+<a id="one-transaction-at-a-named-isolation"></a>
+
+### A transaction at a named isolation level
+
+A transaction can commit several local writes together or roll them all
+back. Its isolation determines which interleavings other transactions
+can observe. Check the [permitted anomalies](stores.md#the-anomalies)
+against the forms contract §store-premises. A rollback cannot recall a
+request another service has already acted on.
+
+Where isolation permits interference between a read and the write it
+decides, use a start and a completion in the restatement. Keep the
+observation until completion and apply the writes together. Include
+conflict failures and the work a retry must repeat. A claim that needs
+the isolation names `store:<row>` in `Rests on` for a store in its part.
+An `unknown` isolation permits every listed anomaly. No isolation level
+prevents a second transaction from repeating a successful one.
+
+**Fault.** Skip one local write and check the agreement of the records
+that should change together. This tests the effect of missing a write.
+It cannot split a transaction to expose an intermediate state.
 
 ### A read that locks for update
 
-- **What it is.** An action reads the records it will change under a lock
-  that makes other locking reads and writes of them wait for its end.
-- **Prevents.** Lost update and time of check to time of use on the records
-  read. A check for absence only where the store locks the range searched.
-- **Needs.** Every writer locks, since a plain read does not wait. For
-  absence, what the lock covers: MySQL locks ranges at repeatable read and
-  only records found at read committed. False if a matching insert commits.
-- **Price.** Waiters, and a holder that calls out blocks all behind it.
-  Deadlocks abort one, whose retry must finish.
-- **Fails by.** A search that finds nothing, so nothing is locked. The write
-  in another transaction. An earlier unlocked read.
-- **Fault.** Drop the test that no other actor holds the records, with the
-  lock modelled as a condition. Caught by the claim the records protect.
+A locking read such as `SELECT … FOR UPDATE` protects the rows it locks
+until the transaction ends. A writer that decided on an earlier plain
+read can still act on stale information after waiting for the lock.
+Check that each decision uses the protected read and the write shares
+its transaction.
+
+Try a search that finds no booking. Locking existing records can leave
+the gap open. With InnoDB the index, search and isolation matter. A
+range protected at repeatable read can admit a matching insert at read
+committed. A call to another service while holding the lock delays every
+waiter. Deadlock can force a retry.
+
+**Fault.** Remove the condition that excludes a competing holder.
+Check the resulting balance or booking. If an insert into the gap was
+possible all along, removing the lock explains nothing about that race.
 
 ### A single writer
 
-- **What it is.** All changes to one key or store go through one process,
-  which takes requests one at a time and itself reads, checks and writes.
-- **Prevents.** Store anomaly; a race. A writer that applies values callers
-  computed from their own reads prevents neither.
-- **Needs.** One writer at a time, across failover: false if two write in one
-  term. The queue before it may drop unless drop is struck.
-- **Price.** Callers wait for a reply that can be lost after the writer
-  acted, and writes stop while it is down.
-- **Fails by.** A path past it: a script, a backfill. Failover with no fence.
-- **Fault.** Widen the actions that write the state. Caught by the claim the
-  state protects. A request carries what its sender computed, so a stale
-  request stays possible.
+One process reads, checks and applies each request for a key in turn.
+Sending it a value calculated from the caller's earlier read can still
+lose an update. Two desks each sending “set the stock to four” after
+reading five leave four in stock after two sales.
 
-### Storing before acknowledging: an inbox
+Check scripts, backfills and the interval during failover. Two writers
+able to commit in one term break the premise. While the writer is down
+every caller waits. Its input queue can lose a request, and a reply can
+go missing after a commit.
 
-- **What it is.** A receiver stores each message with its sender's
-  identifier before acknowledging, skips an identifier it holds, and records
-  each done in the transaction of its effect.
-- **Prevents.** Work lost at a crash; webhooks twice, but only with all three
-  parts: the identifier refused, one worker per message, done with effect.
-- **Needs.** The sender redelivers under one identifier: false if two
-  deliveries carry two. Stripe can send two events for one occurrence.
-- **Price.** A message that always fails is stranded without a dead letter.
-  Work trails acceptance, order is not restored, and an effect at another
-  party leaves a window between the call and the record.
-- **Fails by.** Acknowledging before the commit. Done and effect in two
-  transactions. A dedupe on a field that differs per delivery.
-- **Fault.** Skip the store before the acknowledgement, caught by "every paid
-  order is fulfilled" with the receiver's stop; or drop the not-yet-done
-  test, caught by "fulfilled at most once".
+**Fault.** Widen the set of writers admitted by one action within its
+parameter domain. Look for a lost update. If the model has only one
+possible writer by construction, report that limit.
 
-### Storing with the change and sending after: an outbox
+<a id="storing-before-acknowledging-an-inbox"></a>
 
-- **What it is.** An action stores the message it must send with its change,
-  in one transaction, and a separate sender delivers it and marks it sent.
-- **Prevents.** Split commit between our store and others; a change whose
-  message is never sent; a message for a change rolled back.
-- **Needs.** The sender keeps running, and the receiver takes the message in
-  the end: false if one outlives the developer's limit unsent.
-- **Price.** A refused message blocks those behind it when order is kept.
-  The receiver learns later, so only a following claim can hold, and with
-  fail forever only "delivered, or a person told".
-- **Fails by.** The message in its own transaction. Marked before it is sent.
-- **Fault.** Skip storing the message. Caught by "the warehouse hears of every
-  paid order". Sending and marking are always separate steps: a stop between
-  them gives the duplicate the receiver's inbox must absorb.
+### An inbox for incoming messages
+
+The receiver stores a message with the identifier the sender gave it
+before acknowledging it. It refuses a second entry for the same message.
+Only one worker can claim an unfinished entry at a time. That worker
+applies the effect and records completion in the same transaction.
+Test the workers as well as the deliveries. Two workers can both act
+on a single entry if each sees it unfinished and neither claims it.
+
+Identify what the sender's key denotes. Stripe can issue distinct events
+for the same occurrence. A key per event cannot recognise that pair.
+The inbox also leaves ordering open. Work follows acceptance, an unusable
+message can wait indefinitely, and a remote effect can succeed before
+the local completion record is written.
+
+**Fault.** Acknowledge without storing and then stop the receiver. Check
+whether a paid order is ever fulfilled. Separately drop the completion
+test and check whether the order can be fulfilled twice.
+
+<a id="storing-with-the-change-and-sending-after-an-outbox"></a>
+
+### A transactional outbox
+
+An action records a change and a message in one local transaction. A
+separate sender reads committed messages, delivers them and records the
+acknowledgement. A rollback leaves nothing to send. After a commit the
+obligation survives a stop, even though the warehouse may still know
+nothing about the order.
+
+Stop the sender after delivery and before it records success. A second
+delivery is possible. Recording success before sending would lose a
+message on the other side of the same stop. Test how the receiver copes
+with repeats. If order matters, one refused message can block all those
+behind it.
+
+**Fault.** Omit the message from the transaction. Check whether the
+warehouse eventually learns of every paid order. This needs a sender that
+continues to act and a warehouse that eventually accepts delivery. If
+the warehouse can fail for ever, identify any alternative outcome the
+developer has actually authorised.
 
 ### Applying only what is newer
 
-- **What it is.** Each change carries a number from its source that grows per
-  thing, and the receiver applies it only above the last it applied.
-- **Prevents.** Webhooks out of order; an old copy written over a newer one.
-- **Needs.** Numbers grow in the order of changes, across restarts: false if
-  a later change is numbered lower. Stripe's timestamps are not for order.
-- **Price.** It fits replacements only: an addition dropped as old is lost. A
-  change that never arrives goes unnoticed.
-- **Fails by.** The last number in memory, or one for the whole stream.
-- **Fault.** Drop the comparison, with reorder unstruck. Caught by "an order
-  never returns to an earlier payment state", never by "shows the latest
-  state at every instant", which an ordinary delay breaks.
+The source gives each change a higher number than the previous change
+to that object, even after a restart.
+The receiver applies a replacement only if its number exceeds the last
+one it applied to that object. Store the number with the replacement.
+A single number for the whole stream can discard a different object's
+first update. Two Stripe events can share a timestamp.
+
+Apply version 8 before version 7. For a complete account snapshot,
+discarding 7 can be right. For two separate credits, it loses money.
+An update that never arrives can also escape notice.
+
+**Fault.** Drop the comparison and allow reordering. Check that the
+payment record never reverts to an earlier version. Even the correct
+receiver can lag behind the source during ordinary delivery.
 
 ### A guard on the lifecycle
 
-- **What it is.** In each phase of a thing, an action that must not happen
-  there is refused.
-- **Prevents.** Lifecycle hole; expiry racing a completion; permission or
-  ownership lost through a transition.
-- **Needs.** Phase checked and changed in one step, on every path: false if
-  a script no action names moves the thing.
-- **Price.** A refusal can leave someone no way forward, such as a
-  cancellation refused after shipping; check every journey through the cell.
-- **Fails by.** A check on an outdated copy. A second path writing the phase.
-- **Fault.** An overlay turning the refusal into a move, or a dropped phase
-  test. Caught by the forbidden move. "Never in two phases at once" is true
-  by construction within one lifecycle and catches nothing.
+A lifecycle cell can refuse an action in a phase. A data guard can
+restrict it further. Every path, including a script, must check the
+relevant state and commit the move before a conflicting change can
+intervene. Check what happens to a customer who can no longer cancel
+after dispatch.
 
-### A hold that expires: a reservation in two steps
+**Fault.** On a lifecycle model replace a `None.` cell with the forbidden
+destination. On TLC or Alloy remove the phase test from the action.
+Check the specific move, such as dispatch after cancellation. A claim
+that an entity occupies only one phase of one lifecycle at a time holds
+by construction in the lifecycle engine.
 
-- **What it is.** A resource is held for a short time and counted as taken,
-  then confirmed by its holder or released when the hold ends.
-- **Prevents.** A race; an abandoned flow; a split commit, as a tentative step.
-- **Needs.** The hold ends: false if one is never released. Fairness gives an
-  end, not a time.
-- **Price.** At the end confirm and release are both possible, and the
-  developer says which wins. A payment after release has nothing held.
-- **Fails by.** Release only by a tick that can be lost. A release not
-  conditional on the phase.
-- **Fault.** Drop the release's unconfirmed test, caught by "a paid seat is
-  never released"; or skip the release, caught by the liveness claim.
+### A hold that expires (a reservation in two steps)
+
+A hold takes capacity out of circulation while the customer pays. The
+holder can confirm the reservation. Expiry releases an unconfirmed hold
+even if the customer leaves. A lost tick can strand it. Fairness may
+ensure eventual release, but gives no elapsed time.
+
+Try confirmation and release in both orders at the deadline. Establish
+which should prevail and who handles a payment that arrives after release.
+The hold makes part of the work provisional. The provider can still
+collect money for a seat the customer no longer holds.
+
+**Fault.** Drop the condition that the hold is still unconfirmed before
+release. Check whether a confirmed seat can be sold again. Separately
+omit the release and test progress for an abandoned hold.
 
 ### A compensation
 
-- **What it is.** When a later step of a flow fails, actions undo the earlier
-  steps' effects in the business's terms, latest first.
-- **Prevents.** After the fact only: half-applied saga; abandoned flow.
-- **Needs.** Each compensation can be done in the end: false if one is
-  refused, such as a refund outside its window.
-- **Price.** Others see the partial state, and an undo is a new effect: a
-  sent message stays sent. Claims the partial state breaks stay broken.
-- **Fails by.** Run twice, not repeatable. Run before the step's outcome is
-  known, so the step lands after its undo.
-- **Fault.** Skip one compensation. Caught by "every step done, or every step
-  done undone". Let an effect arrive after its compensation.
+When a later step fails, the design can undo earlier effects in business
+terms, usually in reverse order. A refund is another payment operation.
+It can fail outside the refund window, happen twice or arrive before
+the original charge settles. A sent message remains sent.
+
+**Fault.** Omit one compensating effect. Check the recovery claim that
+the order eventually completes or every effect requiring reversal is
+reversed. Let a delayed success arrive after the attempted reversal.
+A rule against even temporary disagreement needs a different mechanism.
 
 ### A reconciliation job that detects and repairs
 
-- **What it is.** A job compares, on a schedule, two records that must agree,
-  and repairs or reports each difference.
-- **Prevents.** After the fact only: split commit, half-applied saga, lost
-  work, abandoned flow, migration loss.
-- **Needs.** It keeps running and reads each side where it is authoritative:
-  false if it repairs from a stale copy.
-- **Price.** A window of a period at least. Fairness allows any finite delay,
-  so a deadline needs a stated end-to-end time.
-- **Fails by.** A cached copy. Repairing work in flight. A sample.
-- **Fault.** Skip one kind of difference. Caught by the claim that follows.
+A scheduled job compares authoritative records and repairs or reports
+differences. It needs to run, cover every relevant record and distinguish
+an unfinished operation from one that has gone wrong. A cached answer
+can make it undo a correct update. Sampling can miss the same account
+every time.
+
+A discrepancy that arises just after the job reads an account can last
+a full period before the next visit, plus scheduling, reading and repair
+time. A fairness premise alone allows any finite delay.
+
+**Fault.** Leave one class of discrepancy out of the comparison. Check
+that every affected order is eventually repaired or reported, as the
+claim requires. A report alone cannot satisfy a promise to repair.
 
 ### A timeout with retry and backoff
 
-- **What it is.** A caller with no answer in a set time asks again, waiting
-  longer each time, with randomness, up to a limit.
-- **Prevents.** Drop, delay and silence at a request seam, as progress
-  failures. Without the callee's key it causes duplicates.
-- **Needs.** The callee answers in the end: false on an outage longer than
-  the retries.
-- **Price.** After a timeout the caller cannot know whether the try acted.
-  With fail forever only "done, or a person told" holds. Three tries at each
-  of five layers give 243 times the load.
-- **Fails by.** A retry with a new key. A timeout below normal latency.
-- **Fault.** Skip the retry. Caught by the liveness claim, drop unstruck.
+A caller gives up waiting after a set time and tries again, increasing
+the delay and varying it at random up to the retry limit. A timeout
+shorter than ordinary response time can keep several attempts active.
+Three attempts at each of five layers can produce 243 attempts at the
+last service for one request.
 
-### A dead letter with a person told
+A timeout leaves the first attempt's effect uncertain. Reuse its key
+where the receiver supports that guarantee. Even eventual recovery of
+the service can come too late for a finite retry policy. Check the
+outcome after the last attempt, including permanent failure.
 
-- **What it is.** A message failed a set number of times is moved aside and a
-  named person is told and decides.
-- **Prevents.** A message that always fails and blocks the rest.
-- **Needs.** The person acts in time: false if a letter is left unhandled.
-- **Price.** Later messages overtake it, even in an SQS FIFO queue. The claim
-  becomes "processed, or a person told", the developer's to write.
-- **Fails by.** Telling nobody. Resending with no idempotency.
-- **Fault.** Skip telling the person. Caught by that weaker claim.
+**Fault.** Suppress the retry after a dropped request. Check the progress
+claim under conditions that would let a later attempt succeed. With the
+retry intact, lose just the reply and check the number of effects.
+
+<a id="a-dead-letter-with-a-person-told"></a>
+
+### A dead-letter queue with notification
+
+After repeated failures the consumer sets the message aside and alerts
+someone who can act. Later messages can now overtake it, even with an
+Amazon SQS FIFO queue. Follow the oldest unhandled message through the
+time allowed for a decision. Resubmission can repeat an earlier effect.
+
+**Fault.** Skip the notification. Test the claim that the system
+eventually processes the order or alerts the operator. Check what
+evidence counts as an alert. A message in a dead-letter queue proves
+only that it was set aside. The developer must agree to any change in
+the promise.
 
 ### A recovery point after a stop
 
-- **What it is.** An action of several steps records, as each commits, which
-  step it reached, so after a stop it resumes there.
-- **Prevents.** Our own services stopping between two steps; abandoned flow.
-- **Needs.** Each step commits with its point, and something resumes: false
-  if a point passes a step whose effect is missing.
-- **Price.** A call out is made again on resume. An action whose client never
-  returns is stranded unless a completer resumes or a reaper undoes it.
-- **Fails by.** The point committed after the call out, or before its step.
-- **Fault.** Record the point before the effect. Caught by a claim that needs
-  the effect, never "charged at most once", which zero charges satisfy. A
-  stop loses what the actor held, and the resume reads only the stored
-  point; a step not taken is a delay ([restate.md](restate.md)).
+Each step commits its effect with a record of the progress made. After
+a stop the next worker reads that record and resumes. Recording progress
+too soon can skip an effect. Recording it after a remote call can repeat
+the call. If only the original client can resume, its departure can
+strand the whole operation.
+
+**Fault.** Let the record advance while omitting the effect. Stop and
+resume using only durable state. Check that the required effect occurs.
+“At most one charge” also holds with zero charges. A history in which
+the worker simply waits can preserve its memory and locks. See
+[stops in the team's services](shapes.md#our-own-services-stop-too).
 
 ### A signature check on an incoming event
 
-- **What it is.** A receiver accepts an event only with a valid signature
-  from a shared secret and a recent timestamp.
-- **Prevents.** A forged event, and one resent outside the tolerance. No
-  shape and no misbehaviour names forgery; a resend inside is a duplicate.
-- **Needs.** Only the two hold the secret: false if an accepted event was
-  never sent. The check reads the exact bytes sent.
-- **Price.** Valid events lost to skew or a rewritten body. With Stripe a
-  tolerance of zero turns the recency check off.
-- **Fails by.** Checking a parsed body. One endpoint that does not check.
-- **Fault.** Drop the test. Caught only where the restatement has an actor
-  sending unsigned requests; without one, forgery rests on an omission.
+The receiver verifies the sender's signature over the exact bytes and
+checks the signed timestamp against its tolerance. This relies on the
+secret remaining with the two parties and every endpoint checking the
+original body. Re-encoding the body or clock skew can lead to a valid
+event being refused. In Stripe's verification libraries a tolerance of
+zero disables the recency check.
+
+A valid event can arrive twice within the tolerance. A new signature
+on a redelivery can also pass the time test. Follow the
+[webhook](world.md#webhook) through the separate test of its identity.
+
+**Fault.** Drop signature verification and look for an accepted event
+that the provider never sent. The menu has no forgery item. The model
+needs a source of such requests in the restatement to test this fault.
+Identify the omission if it has none.
 
 ### Reading from the primary after a write
 
-- **What it is.** An actor that wrote reads back in a mode sure to include
-  its own write.
-- **Prevents.** A stale read of its own write only: not monotonic reads, not
-  others' writes ([stores.md](stores.md)).
-- **Needs.** The mode gives the named guarantee: false if a read misses it.
-- **Price.** Others' reads and failover stay open; DynamoDB has no strong
-  read on a global secondary index, and charges twice for one.
-- **Fails by.** One path reading a copy: an index, a search, a cache.
-- **Fault.** Widen the read to any copy. Caught by the decision's claim. It
-  returns any version at least the actor's write, never the newest only.
+An actor needs a read mode that includes its own write. Check the
+snapshot the read uses even on the primary. If the guarantee is only
+read-your-writes, allow any version at least as recent as that write.
+A later read can still go backwards from a newer value the actor saw
+in between. Other readers and failover need separate consideration.
+
+Follow the decision through every access path. In DynamoDB a strongly
+consistent read costs twice the read capacity of an eventually consistent
+read of the same item. A global secondary index offers no strong read.
+A cache or search index can also reintroduce lag.
+
+**Fault.** Widen the read to allow an older copy. Check the decision
+that uses the value, such as whether someone can spend credit they
+have already used. See [copies and read guarantees](stores.md#replicas-and-caches).
 
 ### Invalidating or bypassing a cache
 
-- **What it is.** A write removes the cached copy, and a decision that
-  matters reads the store.
-- **Prevents.** A stale or backward read through a cache.
-- **Needs.** No reader puts an old value back: false if the cache is older
-  than the store after removal.
-- **Price.** A reader that missed before and fills after restores the old
-  value; Facebook closes that with a token voided on removal.
-- **Fails by.** Removal before the write. A lost removal.
-- **Fault.** Skip the removal. Caught by the claim of a decision made on the
-  cache. Filling is a read of the store, then a write of the cache.
+A writer removes the cached value after the store commits. A decision
+that cannot tolerate a stale copy can bypass the cache and use an
+appropriate read mode at the store. This costs another store read.
+
+Try an invalidation that arrives on time. A reader misses the cache,
+reads the old value and pauses. The writer commits and invalidates the
+entry. The reader then fills the cache with the old value. In Facebook's
+Memcache design, a reader needs a token to fill the entry. Invalidation
+revokes that token. A lost invalidation or one sent before commit raises
+a separate problem.
+
+**Fault.** Omit invalidation. Check a decision made through the cache.
+Keep the read and the fill separate so that the competing explanation
+remains possible even with invalidation restored.
 
 ### A coordinator for a commit across services
 
-- **What it is.** A coordinator asks all to prepare, records its decision,
-  and tells all to commit only when all prepared.
-- **Prevents.** Split commit across services.
-- **Needs.** Prepared participants follow the recorded decision; the
-  coordinator recovers. False if one gives up after preparing.
-- **Price.** A participant in doubt holds its locks, and one coordinator can
-  block. Payment providers offer no prepare: a hold or a compensation fits.
-- **Fails by.** A refusal ignored. A decision sent before it is recorded.
-- **Fault.** Drop the all-prepared test. Caught by the validity claim, "commit
-  only when all prepared", one of three with agreement ("none commits while
-  another aborts") and progress. "Every side committed or none, at every
-  instant" is no claim: the moment between two commits breaks it.
+The coordinator asks each participant to prepare. It records a commit
+decision only if all prepared, then tells the participants. A prepared
+participant must honour that decision even after a restart. A participant
+in doubt can hold its locks until the coordinator recovers. Try a stop
+between recording and announcing the decision, then a stop after telling
+only one participant. If the coordinator announces a decision before
+recording it, recovery can produce a different decision.
 
-### A deadline checked when it is used
+Separate validity, agreement and progress. Commit requires every
+participant to have prepared. No participant may commit while another
+aborts. Progress depends on reaching a decision and learning it. The
+first participant can commit before the last hears the decision without
+breaking agreement. A service that offers no prepare operation, such as
+a card provider with only charge and refund, cannot join this protocol.
 
-- **What it is.** A deadline is stored with its thing, and every dependent
-  action compares it with the time it acts.
-- **Prevents.** Deadline or timer hole; time of check to time of use on time.
-- **Needs.** Clocks agree within a margin: false if one is off by more.
-- **Price.** The thing stays counted as taken past its end until a sweep.
-- **Fails by.** Another clock. Checking at read, acting later.
-- **Fault.** Drop the comparison. Caught by "nothing confirmed after its end".
+**Fault.** Drop the test that everyone prepared. Have one participant
+refuse. The validity claim can catch the decision even if the others
+have yet to act on it.
 
-### Access checked at use from the current grants
+<a id="a-deadline-checked-when-it-is-used"></a>
 
-- **What it is.** Every action on a protected thing asks, in its own step,
-  whether the actor's current grants allow it.
-- **Prevents.** Permission gained or lost through a transition.
-- **Needs.** Every path checks current grants: false if an action is allowed
-  after its grant went.
-- **Price.** Actions past their check when a grant goes stay open.
-- **Fails by.** Grants held in a token. One path that does not ask.
-- **Fault.** Drop one action's check. Caught by "nobody reads a document they
-  hold no grant for".
+### Checking a deadline at the point of use
+
+Store the deadline with the hold. Every action that depends on it
+checks the time when it acts. A check at the start of a long operation
+can pass before expiry and let the effect occur afterwards. If two
+clocks are involved, state the permissible offset and what an error
+larger than that would allow.
+
+**Fault.** Drop the comparison at confirmation. Let the sweep arrive
+late and check whether the hold can be confirmed after its deadline.
+Even a correct refusal can leave the seat counted as taken until the
+sweep runs.
+
+<a id="access-checked-at-use-from-the-current-grants"></a>
+
+### Checking access against current grants
+
+Each protected action checks the actor's current grants when it acts.
+A permission copied into a token can outlive revocation. If a separate
+service supplies the answer, identify what can happen between the reply
+and the use. If the brief leaves the fate of work already authorised
+open, put that choice to the developer.
+
+**Fault.** Drop the check on one path. Revoke access before that action
+and check whether the reader can still obtain the document. Also try
+a user who retains a valid grant after the change.
 
 ### A tenant on every record and every query
 
-- **What it is.** Every record holds its tenant, and the store returns only
-  the acting tenant's records.
-- **Prevents.** Tenancy leak.
-- **Needs.** The store enforces it for every role an action uses: false if a
-  record shows in another tenant's result. In PostgreSQL superusers, bypass
-  roles and unforced table owners see every row.
-- **Price.** Copies keyed without the tenant, such as a search index, stay
-  open. Shared jobs act as each tenant in turn or are exempt, and leak there.
-- **Fails by.** A bypassing role. The tenant taken from the request.
-- **Fault.** Widen one action's result. Caught by the structure claim.
+Each record identifies its tenant. Every query restricts results to
+the acting tenant, using an identity the caller cannot choose freely.
+Check each role the application uses. PostgreSQL superusers and roles
+with `BYPASSRLS` bypass row security. Table owners normally bypass it
+unless subject to `FORCE ROW LEVEL SECURITY`.
 
-### A rule over many records checked where every path writes
+Shared jobs must either assume each tenant's role in turn or enforce
+the separation themselves. Trace their results through indexes and
+caches, where an identifier unique only within a tenant can collide.
 
-- **What it is.** Every action that could break a rule over a set checks the
-  whole set and writes in one serializable step.
-- **Prevents.** Ownership hole; a global rule broken; write skew.
-- **Needs.** Every changing action checks: false if two that checked break it.
-- **Price.** A new feature that does not check; the last owner cannot leave.
-- **Fails by.** A check at an isolation that permits write skew.
-- **Fault.** Drop the check in one action. Caught by "every group has an
-  owner". On a store that permits write skew the check and the write stay
-  two steps unless the brief names what makes them one.
+**Fault.** Widen one query's result to include records of another
+tenant. Give the tenants the same local identifier and check who can
+reach each record through the returned relations.
 
-### A migration checked one to one before the old records go
+<a id="a-rule-over-many-records-checked-where-every-path-writes"></a>
 
-- **What it is.** Old records stay until a check shows each has exactly one
-  new record and no new one stands for two.
-- **Prevents.** Migration that loses or merges records.
-- **Needs.** Every write during it reaches the new records.
-- **Price.** A pause or writing both; storage for both.
-- **Fails by.** A check by counts, where a loss and a duplicate cancel.
-- **Fault.** Widen the mapping. Caught by the structure claim.
+### Enforcing a rule across several records
+
+Two owners of a group each see the other still present and leave.
+A version check on each membership can succeed. To preserve an owner,
+this design checks the remaining set and makes the change in a single
+serialisable operation on every removal path. Check the store's actual
+isolation and every route to removal, including account deletion.
+
+Refusing the last departure can strand an owner who needs to leave.
+Check the journey that transfers responsibility before closing the
+account. Where the store permits write skew, keep the read and write
+separate unless the design supplies further protection.
+
+**Fault.** Drop the check on just one removal path. Check that every
+group still has an owner. With the check restored, let both owners
+attempt to leave concurrently.
+
+<a id="a-migration-checked-one-to-one-before-the-old-records-go"></a>
+
+### A one-to-one migration
+
+Keep the old records until every one has exactly one successor and
+no two share one. Check that writes during the migration also reach the
+new records. Pausing writes costs availability. Writing to both stores
+requires handling a failure on either side and keeping both copies
+until the check is complete.
+
+**Fault.** Widen the mapping so that two old records can share a
+successor. Check the relation itself. As a control, drop one account
+and copy another twice. The total count still agrees.
 
 ## Shapes and the mechanisms that answer them
 
-| Shape | Mechanisms |
+Start with the [failure shape](shapes.md#the-shapes). The entries below
+suggest where to look. The design still has to put the protection in
+the path that led to the loss.
+
+| Shape | What to compare |
 | --- | --- |
-| double charge or booking from a race | unique constraint; conditional write; lock for each key; single writer; hold that expires; one transaction at serializable; idempotency key, for one actor twice |
-| lifecycle hole | guard on the lifecycle |
-| permission gained or lost through a transition | access checked at use; guard on the lifecycle |
-| tenancy leak | tenant on every record |
-| retry that is not idempotent | idempotency key; unique constraint |
-| webhooks out of order or twice | applying only what is newer; inbox |
-| half-applied saga | compensation; outbox; recovery point; reconciliation job |
-| split commit across services | coordinator; outbox; hold that expires; reconciliation job |
-| a global rule broken three components away | rule over many records; one transaction at serializable |
-| expiry racing a completion | guard on the lifecycle; conditional write; deadline checked at use |
-| deadline or timer hole | deadline checked at use; hold that expires; lease |
-| time of check to time of use | fencing token; conditional write; read that locks; access checked at use |
-| exactly-once mechanism defect | every entry's "Fails by" |
-| work lost at a crash | inbox; outbox; recovery point |
-| abandoned flow | recovery point; hold that expires; compensation; reconciliation job |
-| store anomaly | one transaction; read that locks; conditional write; lock for each key; single writer |
-| stale or backward read | reading from the primary; cache invalidation; conditional write; applying only what is newer |
-| ownership hole | rule over many records; guard on the lifecycle |
-| migration that loses or merges records | migration checked one to one; unique constraint; reconciliation job |
-| our own services stop too | recovery point; one transaction |
+| Double charge or booking from a race | For the same request, check the [idempotency key](#an-idempotency-key-with-a-durable-record). For competing requests, compare a [unique constraint](#a-unique-constraint), a [version check](#a-conditional-write-on-a-version), a [lock](#a-lock-for-each-key), a [single writer](#a-single-writer), a [hold](#a-hold-that-expires-a-reservation-in-two-steps) and a [serialisable transaction](#a-transaction-at-a-named-isolation-level). |
+| Lifecycle hole | Check the [cell and guard](#a-guard-on-the-lifecycle) on every route into the phase. |
+| Permission gained or lost through a transition | Compare [access at use](#checking-access-against-current-grants) with the [transition](#a-guard-on-the-lifecycle) that changed the grant. |
+| Tenancy leak | Follow the [tenant](#a-tenant-on-every-record-and-every-query) through each query and copy. |
+| Retry that is not idempotent | Compare the [key](#an-idempotency-key-with-a-durable-record) with the [unique record](#a-unique-constraint) and the [retry policy](#a-timeout-with-retry-and-backoff). |
+| Webhooks out of order or twice | Check [version order](#applying-only-what-is-newer) and [inbox identity](#an-inbox-for-incoming-messages) separately from the [signature](#a-signature-check-on-an-incoming-event). |
+| Half-applied saga | Locate the [recovery point](#a-recovery-point-after-a-stop), the [outbox](#a-transactional-outbox) and any [compensation](#a-compensation) or [reconciliation](#a-reconciliation-job-that-detects-and-repairs). |
+| Split commit across services | Compare [coordinated commit](#a-coordinator-for-a-commit-across-services) with a [provisional hold](#a-hold-that-expires-a-reservation-in-two-steps), [later delivery](#a-transactional-outbox) or [later repair](#a-reconciliation-job-that-detects-and-repairs). |
+| A global rule broken three components away | Check [all the writers](#enforcing-a-rule-across-several-records) and the [isolation](#a-transaction-at-a-named-isolation-level) of the check. |
+| Expiry racing a completion | Compare the [phase](#a-guard-on-the-lifecycle), [version](#a-conditional-write-on-a-version) and [time](#checking-a-deadline-at-the-point-of-use) at completion. |
+| Deadline or timer hole | Separate [refusal at use](#checking-a-deadline-at-the-point-of-use) from release of a [hold](#a-hold-that-expires-a-reservation-in-two-steps) or [lease](#a-lease-with-expiry). |
+| Time of check to time of use | Compare [fencing](#a-fencing-token), a [version check](#a-conditional-write-on-a-version), a [locking read](#a-read-that-locks-for-update) and [current grants](#checking-access-against-current-grants). |
+| Exactly-once mechanism defect | Follow the [key](#an-idempotency-key-with-a-durable-record), effect and [recovery point](#a-recovery-point-after-a-stop) across a stop. |
+| Work lost at a crash | Locate the last durable obligation in the [inbox](#an-inbox-for-incoming-messages), [outbox](#a-transactional-outbox) or [recovery record](#a-recovery-point-after-a-stop). |
+| Abandoned flow | Look for [resumption](#a-recovery-point-after-a-stop), [expiry](#a-hold-that-expires-a-reservation-in-two-steps), [compensation](#a-compensation), [reconciliation](#a-reconciliation-job-that-detects-and-repairs) or [human intervention](#a-dead-letter-queue-with-notification). |
+| Store anomaly | Check the [transaction](#a-transaction-at-a-named-isolation-level), [locking read](#a-read-that-locks-for-update), [version check](#a-conditional-write-on-a-version), [key lock](#a-lock-for-each-key) or [single writer](#a-single-writer) against the particular anomaly. |
+| Stale or backward read | Follow the [read mode](#reading-from-the-primary-after-a-write), [cache](#invalidating-or-bypassing-a-cache), [conditional write](#a-conditional-write-on-a-version) and [version order](#applying-only-what-is-newer). |
+| Ownership hole | Check [the whole set](#enforcing-a-rule-across-several-records) on each [transition](#a-guard-on-the-lifecycle). |
+| Migration that loses or merges records | Compare the [mapping](#a-one-to-one-migration), [unique keys](#a-unique-constraint) and [reconciliation](#a-reconciliation-job-that-detects-and-repairs). |
+| Our own services stop too | Identify what shares a [transaction](#a-transaction-at-a-named-isolation-level) and what a [new worker](#a-recovery-point-after-a-stop) can recover. |
 
 ## Choosing the smallest mechanism
 
-Of the mechanisms that prevent a real finding, choose in this order.
+Return to the library fee. If the provider already accepts a key for each
+fee, using that same stable key at both desks might cover both the
+retry and the race. Check that different fees still get different keys,
+that simultaneous requests compete at the provider and that the key
+survives the longest permitted retry. The evidence of two charges alone
+establishes none of those conditions.
 
-1. **Inside the actions the restatement has**, so a model repair can add it.
-   Say so when only one needing an action of its own fits.
-2. **Whose price the design already pays**: a key already sent to a provider
-   stored as ours too, a check put in a transaction already serializable.
-3. **With the fewest new premises**, since each weakens its claim. Prefer
-   one anyone can observe over one on timing: safety that rests on timing
-   breaks when a process pauses.
-4. **Preventing before detecting**, unless the developer accepted the window.
+Prefer a mechanism that fits the confirmed actions and uses guarantees
+the design already pays for. Among those that protect the same claim,
+choose the one that needs the fewest additional premises. Prefer a
+premise with a clear [falsifier](restate.md#premises), such as two
+writes accepted on one version. A bound on the longest possible pause
+can be harder to justify. Prefer prevention where the developer has
+yet to accept a period of disagreement. Identify any extra action the
+solution requires.
 
-Name it in `repair.md` by its "What it is" sentence, in the brief's nouns,
-and give the fault that removes it the same words as its Mechanism: a Repair
-for a real finding on a model holds such a fault for a claim a ruled surprise
-is on (the models contract §model-repair).
+For a [Repair on a model](model.md#repairing-a-model), give the change in
+the brief's terms. For example, a ruling might direct both desks to use
+the same key. This example gives the whole of `repair.md`.
 
-## Then ask what it strands
+```markdown
+| Field | Value |
+| --- | --- |
+| Mechanism | Both desks use the fee's permanent reference as the payment key on every attempt. |
+```
 
-A mechanism that refuses more makes every safety claim easier to hold, so
-only liveness claims and journeys show what it strands. Check those of
-everything it touches, with the misbehaviours that bear on it unstruck: the
-holder's crash for a lock, fail forever for a retry. Where none looks, say so
-in the report, so the developer can write one. Put the slots right in the
-same answer: the claim's fault now removes the new mechanism.
+For a `real finding` sent to a model, if any ruled surprise concerns a
+claim, include a fault on such a claim in the same answer. Its
+`Mechanism` must match the one in `repair.md` exactly. In this example,
+allow one desk to send a different key while leaving the provider's
+behaviour intact. If none of the surprises concerns a claim, the
+original question tests the repair. Update the affected slots together
+(models contract §model-repair, door contract §repair-answer).
+
+The developer then decides whether the brief states the added mechanism
+or the difference is accepted. A repair receipt identifies the change.
+Fresh evidence is needed to judge the claim on the changed model.
+
+<a id="then-ask-what-it-strands"></a>
+
+## Work the repair can leave unfinished
+
+A service that refuses every payment can satisfy “at most one charge per
+fee”. Check a `should happen` journey that takes a valid fee through
+payment and receipt. Try two genuinely different fees for the same member.
+A key based on the member alone could pass the duplicate test by blocking
+every later payment.
+
+A successful journey shows one way to finish. Check the liveness claims
+against a worker who keeps losing the race, a fee left in progress and
+a retry that meets permanent failure. Keep the relevant
+misbehaviours in play unless the developer has struck them. If no claim
+or journey covers a consequence of the repair, identify the gap in your
+report.
 
 ## Detecting is not preventing
 
-A compensation, a reconciliation job, a dead letter and a sweep find the
-forbidden state afterwards, so a claim that it never happens stays broken.
-What can hold is a recovery claim: unbounded, a liveness claim on the
-repairer's fairness; with a deadline, a bounded safety claim on a stated
-end-to-end time, modelled with a clock. Only the developer revises a claim,
-so never add a detecting mechanism and rewrite the claim to fit.
+A refund can restore the balance after a second charge. The member may
+already have lost access to the money. If the claim forbids two charges
+at any instant, that history still violates it. A sweep, reconciliation
+job or alert likewise leaves a period before anyone acts.
 
-- **Explaining.** Say under Mechanism that the mechanisms that fit detect.
-  Offer a weaker form only as an encoding over the model as it is: it adds
-  no variable, constant or module (the evidence contract §explain), and a safety
-  claim's encoding holds no `Fairness` (the engines contract §slot-forms), so no
-  weaker form of one can say "repaired in the end" under the repairer's
-  fairness; any more is a proposed change. Recommend `property wrong` only
-  when the developer's own words already mean recovery.
-- **Repairing.** When the ruling directs a detecting mechanism and the claim
-  says "always", add it and report that the claim will still be broken. A
-  recovery claim changes Kind or premises, so it comes by a Restate repair
-  after `property wrong`, never by redirecting the sentence alone.
-- **Restating.** A brief that names a detecting mechanism and a rule that
-  must always hold poses a choice: at every instant, or following.
+A promise to recover eventually is a liveness claim. Name who must act
+and the fairness premises that justify expecting it. A promise to recover
+within two ticks is a bounded safety claim if the model records the
+clock and the outstanding obligation. Relating those ticks to elapsed
+time requires an end-to-end timing guarantee. The job's nominal period
+alone cannot supply it.
+
+- **When restating**, if the brief leaves the interval open, show the
+  developer a second charge refused and a second charge later refunded.
+  Identify what the customer loses and what the refund restores.
+- **When explaining**, say which proposals can only detect or compensate.
+  Recommend `property wrong` only if the sentence or encoding misstates
+  what the developer intends. A [weaker form](explain.md#reductions-and-weaker-forms)
+  uses existing model state and follows the original claim's encoding
+  rules. A TLC safety encoding has no `Fairness`. A promise requiring
+  new state or a new kind of claim belongs in the proposal.
+- **When repairing**, follow the ruling and report any violation that
+  remains. A sentence redirect preserves `Kind` and `Rests on`. If the
+  developer changes either to express recovery, the claim needs to be
+  restated and confirmed, as in a restatement repair after `property wrong`
+  (decisions contract §redirect, §expects).
 
 ## Sources
 
-- Stripe, Idempotent requests: https://docs.stripe.com/api/idempotent_requests
-- Stripe, Receive Stripe events in your webhook endpoint:
-  https://docs.stripe.com/webhooks
-- PostgreSQL, Constraints:
-  https://www.postgresql.org/docs/current/ddl-constraints.html
-- PostgreSQL, Explicit Locking:
-  https://www.postgresql.org/docs/current/explicit-locking.html
-- PostgreSQL, Row Security Policies:
-  https://www.postgresql.org/docs/current/ddl-rowsecurity.html
-- MySQL 8.4, Transaction Isolation Levels:
-  https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html
-- Amazon Builders' Library, Timeouts, retries, and backoff with jitter:
-  https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
-- Amazon SQS, Using dead-letter queues:
-  https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
-- Amazon DynamoDB, Read consistency:
-  https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html
-- Nishtala et al., Scaling Memcache at Facebook:
-  https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf
+- Stripe, “Idempotent requests”,
+  `https://docs.stripe.com/api/idempotent_requests`
+- Stripe, “Receive Stripe events in your webhook endpoint”,
+  `https://docs.stripe.com/webhooks`
+- PostgreSQL, “Constraints”,
+  `https://www.postgresql.org/docs/current/ddl-constraints.html`
+- PostgreSQL, “Explicit Locking”,
+  `https://www.postgresql.org/docs/current/explicit-locking.html`
+- PostgreSQL, “Row Security Policies”,
+  `https://www.postgresql.org/docs/current/ddl-rowsecurity.html`
+- MySQL 8.4, “Transaction Isolation Levels”,
+  `https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html`
+- Amazon Builders' Library, “Timeouts, retries, and backoff with jitter”,
+  `https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/`
+- Amazon SQS, “Using dead-letter queues”,
+  `https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html`
+- Amazon DynamoDB, “Read consistency”,
+  `https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html`
+- Nishtala and others, “Scaling Memcache at Facebook”,
+  `https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf`

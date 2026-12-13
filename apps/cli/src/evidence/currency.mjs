@@ -4,7 +4,7 @@
 // forms; this module asks, as things stand, the checks that make a slot and a model current.
 
 import { sha256, sortedBy } from '../record/json.mjs';
-import { EXTENSION, isProperty, modelEngineReasons, modelRowReasons, slotReasons, slotsOf } from '../record/models.mjs';
+import { checkSlot, EXTENSION, isProperty, modelEngineReasons, modelRowReasons, slotsOf } from '../record/models.mjs';
 import { isLifecycleModel } from '../record/tree.mjs';
 import { ENGINE_VERSIONS } from '../toolchain.mjs';
 import { compareVersions, FORMA } from '../version.mjs';
@@ -69,7 +69,8 @@ const where = (path) => ({ folder: path.slice(0, path.lastIndexOf('/')), stem: p
 
 /**
  * Every slot's state (models.md §slot-currency): `{ files, positions }`. `files` by path, each slot file with `{ kind, model,
- * filled, exists, usable, current, owedAgain, kept, property, reasons, pins, form }`: filled when it has an entry and
+ * filled, exists, usable, current, owedAgain, kept, property, reasons, pins, form }`, with `fairness` when SANY read it
+ * from a current encoding (account.md §basis-line): filled when it has an entry and
  * counts; current while it exists by models.md §slots, its model is usable, each pin its receipt line records is its entry's pin now,
  * and it passes models.md §slot-answer's checks 2 to 5 as things stand; owed again when it is filled and 1 and 2 hold but 3 or 4 fails;
  * kept when it is filled and 1 or 2 fails. `positions` each slot models.md §slots gives on a usable model, with the files
@@ -111,10 +112,11 @@ export async function slotStates(ctx, models) {
     const pinned = (slot.pins ?? []).filter((p) => ctx.pinNow(p.entry) !== p.pin).map((p) => ({ check: 'models.md §slot-currency', file: slot.path, entry: p.entry, field: null, says: ctx.pinNow(p.entry) === null ? `it was written for ${p.entry}, which stands nowhere now` : `it was written for ${p.entry} at another pin than its pin now` }));
     const claim = slot.thing?.kind === 'claims' ? restatement.things.get(`${slot.holder.key}/claims/${slot.thing.key}`) ?? null : null;
     const journey = slot.thing?.kind === 'journeys' ? ctx.journeys.get(`${slot.holder.key}/journeys/${slot.thing.key}`) ?? null : null;
-    const checked = await slotReasons(slot, project.files.get(slot.path).bytes.toString('utf8'), { model: state.model, files: state.files, restatement, claim, journey, from: slot.holder ?? null });
+    const { reasons: checked, fairness } = await checkSlot(slot, project.files.get(slot.path).bytes.toString('utf8'), { model: state.model, files: state.files, restatement, claim, journey, from: slot.holder ?? null });
     record.unchecked = checked.filter(toolFailed);
     record.reasons = [...pinned, ...checked.filter((r) => !toolFailed(r))];
     record.current = record.reasons.length === 0;
+    if (record.current && fairness) record.fairness = fairness;
     record.owedAgain = !record.current;
   }
   for (const [key, listed] of byModel) {

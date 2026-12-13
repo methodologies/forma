@@ -113,7 +113,11 @@ test('presentation.md §explorer: the help dialog opens by ? and holds the words
 });
 
 test('presentation.md §explorer: the standing switch draws the reading here, and the address says so', async ({ page }) => {
-  await openSnapshot(page, snapshot);
+  // A qualified example can agree with the local build. Supply a difference for this control.
+  const differing = structuredClone(snapshot);
+  differing.readings.recorded.sheet.title.differs = { label: 'here differs', says: 'Toolchain unavailable' };
+  differing.readings.here.sheet.title.differs = { label: 'as recorded', says: 'differs' };
+  await openSnapshot(page, differing);
   const standing = page.getByRole('radiogroup', { name: 'standing' });
   await expect(standing.getByRole('radio', { name: 'as recorded' })).toBeChecked();
   await expect(page.locator('header')).toContainText('here differs');

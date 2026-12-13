@@ -6,9 +6,10 @@ import { readdir, readFile, readlink } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { basename, join, resolve } from 'node:path';
+import { formalReading } from '../checks/examination.mjs';
 import { accountOf } from '../account/index.mjs';
 import { readEvidenceForDiff } from '../account/diff.mjs';
-import { readingOf, CANNOT_KNOW } from '../account/reading.mjs';
+import { readingOf, CANNOT_KNOW, decisionState } from '../account/reading.mjs';
 import { boxOf } from '../account/box.mjs';
 import { lifecyclePicture, pictureBasis } from '../design/lifecycle-tool.mjs';
 import { keptQuestion } from '../evidence/index.mjs';
@@ -16,8 +17,10 @@ import { renderEvidence } from '../evidence/render.mjs';
 import { FORMA, PACKAGE, sourceDigest } from '../version.mjs';
 import { dataForm } from '../evidence/lifecycle-engine.mjs';
 import { repairOf, questionPlace } from '../door/repair.mjs';
+import { readSpent } from '../door/spent.mjs';
+import { refusalsHere } from '../door/work.mjs';
 import { statedAddresses } from '../record/decisions.mjs';
-import { writtenPassages } from '../record/brief.mjs';
+import { readBrief, writtenPassages } from '../record/brief.mjs';
 import { readProject } from '../record/project.mjs';
 import { aheadOfClock } from '../record/json.mjs';
 import { forTheDeveloper, readUnder } from '../account/items.mjs';
@@ -68,9 +71,13 @@ function plain(value, stack = new Set()) {
 /** Content inventory, including names whose addition/removal changes a read. */
 async function inputManifest(root) {
   const inputs = [];
+  let briefPaths;
+  async function file(path) {
+    inputs.push({ path, sha256: digest(await readFile(join(root, path))) });
+  }
   async function visit(folder) {
     const entries = await readdir(join(root, folder), { withFileTypes: true }).catch((e) => {
-      if (e.code === 'ENOENT') return [];
+      if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return [];
       throw e;
     });
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -78,16 +85,18 @@ async function inputManifest(root) {
       if (e.isDirectory()) {
         inputs.push({ path: `${path}/`, sha256: digest('directory') });
         await visit(path);
-      } else if (e.isFile())
-        inputs.push({ path, sha256: digest(await readFile(join(root, path))) });
-      // A symbolic link is included as an input; the record reader owns whether it counts.
+      } else if (e.isFile()) await file(path);
       else if (e.isSymbolicLink()) {
         const target = await readlink(join(root, path));
-        const bytes = path.startsWith('design/brief/')
-          ? await readFile(join(root, path)).catch(() => null)
-          : null;
-        inputs.push({ path, sha256: digest([target, bytes ? digest(bytes) : null]) });
-      }
+        // Only the brief reader follows links. An alias to a page inside the brief does not count.
+        if (!briefPaths && (path === 'design/brief' || path.startsWith('design/brief/'))) {
+          const { documents, sources } = await readBrief(root);
+          briefPaths = new Set([...documents, ...sources].map((page) => page.path));
+        }
+        const content = briefPaths?.has(path) ? digest(await readFile(join(root, path))) : null;
+        inputs.push({ path, sha256: digest([target, content]) });
+        if (path === 'design/brief') for (const page of briefPaths) await file(page);
+      } else inputs.push({ path, sha256: digest('other') });
     }
   }
   await visit('design');
@@ -95,8 +104,14 @@ async function inputManifest(root) {
   return inputs;
 }
 
+// Match the account's interpretation of work/. A Map's entries need explicit serialisation.
+const workDigest = ({ spent, refusals }) => digest({ spent, refusals: [...refusals] });
+
 /** External inputs affect reuse but never introduce their absolute paths into a snapshot. */
 export async function fingerprint(root) {
+  root = resolve(root);
+  // Hash the formal reading including source bindings, citations and optional Check links.
+  const formal = formalReading(root);
   const inputs = await inputManifest(root);
   const tools = [];
   async function inventory(folder, prefix = '') {
@@ -132,11 +147,14 @@ export async function fingerprint(root) {
   const computation = {
     ...versions(),
     forma: { ...FORMA, source: sourceDigest() },
+    formal: digest(formal),
+    work: workDigest({ spent: await readSpent(root), refusals: await refusalsHere(root) }),
     environment: digest(tools),
     manifests: digest(manifests),
     git: digest(git),
   };
-  return { inputs, versions: computation, hash: digest({ inputs, versions: computation }) };
+  const hash = digest({ project: basename(root), inputs, versions: computation });
+  return { inputs, versions: computation, hash };
 }
 
 const scopeOf = (e) =>
@@ -312,13 +330,25 @@ function modeGraph(a) {
       addition: a.project.isAdded(key),
       references: r.refs.get(key) ?? {},
     };
-    if (e.kind === 'claims') data.standing = plain(a.standing.claims.get(key));
+    if (e.kind === 'claims') {
+      data.standing = plain(a.standing.claims.get(key));
+      // Both the claim and the premise show the carries that count after the basis check (account.md §standing).
+      for (const line of data.standing?.models ?? [])
+        for (const p of line.premises) p.carried = p.counted;
+    }
     if (e.kind === 'journeys') data.walk = plain(a.design.tool.stepped.get(key));
     add(kind, key, e.name ?? e.sentence ?? e.names ?? e.key, data, scope);
     entries.set(key, nodeId(kind, key));
     for (const cite of e.cites ?? [])
       edge(nodeId(kind, key), 'cites', nodeId('passage', cite), { field: 'Cites' });
     if (e.page) edge(nodeId(kind, key), 'reads', nodeId('file', e.page), { field: 'page' });
+    if (e.kind === 'lifecycles') {
+      const action = (field, written) =>
+        edge(entries.get(key), 'names-action', nodeId('entry', `${scope}/actions/${written}`), { field, written });
+      for (const column of e.actions) action('Actions', column);
+      if (e.initial.enteredBy) action('Initial', e.initial.enteredBy);
+      for (const name of e.unaffected) action('Unaffected', name);
+    }
   }
   for (const [key, j] of a.design.journeys) {
     if (!entries.has(key)) {
@@ -354,8 +384,12 @@ function modeGraph(a) {
   for (const [key, fields] of r.refs)
     for (const [field, refs] of Object.entries(fields))
       for (const ref of refs ?? []) {
-        if (ref.entry?.entry)
-          edge(entries.get(key), relationOf(field), entries.get(ref.entry.entry), {
+        // A consumed event resolves to its emitting part and key, without an entry object.
+        const target = field === 'Name' && ref.holds && r.entries.get(key)?.direction === 'consumes'
+          ? `${ref.part}/surface/emits/${ref.key}`
+          : ref.entry?.entry;
+        if (target)
+          edge(entries.get(key), relationOf(field), entries.get(target), {
             field,
             written: ref.written,
           });
@@ -371,12 +405,13 @@ function modeGraph(a) {
       );
   }
   for (const p of a.design.premises) {
+    const counted = a.standing.carries.get(p.name)?.counted ?? false;
     const subject = r.entries.get(p.claim?.entry ?? p.claim ?? p.choice ?? p.name),
       id = add(
         'premise',
         p.name,
         p.statement ?? p.name,
-        { ...p, counted: a.standing.carries.get(p.name)?.counted ?? false },
+        { ...p, carry: { ...p.carry, carried: counted }, counted },
         p.part ?? (subject ? scopeOf(subject) : null),
       );
     if (p.carry?.basis) edge(id, 'carried-on', entries.get(p.carry.basis), { field: 'Basis' });
@@ -610,8 +645,7 @@ function modeGraph(a) {
       });
   }
   for (const d of a.project.decisions) {
-    const state =
-      d.kind === 'brief' ? a.briefs.states.get(d.name) : a.design.force.states.get(d.name);
+    const state = decisionState(a, d);
     const repairs = a.items.filter((i) => i.item.startsWith(`repair:${d.name}`));
     add('decision', d.name, `${d.kind} · ${d.on ?? d.name}`, { ...d, state, repairs });
     for (const on of Array.isArray(d.on) ? d.on : String(d.on ?? '').split(', '))
@@ -942,6 +976,7 @@ export async function buildGraph(root) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const before = await fingerprint(root);
     const { inputs } = before;
+    const formal = formalReading(root);
     const here = await accountOf(root);
     const recorded = await accountOf(root, {
       machine: false,
@@ -952,7 +987,8 @@ export async function buildGraph(root) {
     const after = await fingerprint(root);
     const hashes = new Map(inputs.map((f) => [f.path, f.sha256]));
     if (
-      before.hash !== after.hash ||
+      before.hash !== after.hash || digest(formal) !== before.versions.formal ||
+      workDigest(here.here) !== before.versions.work ||
       [...here.project.files].some(([path, file]) => hashes.get(path) !== file.sha256)
     )
       continue;
@@ -961,6 +997,7 @@ export async function buildGraph(root) {
       generation: before.hash,
       computedAt: new Date().toISOString(),
       project: basename(root),
+      formal,
       versions: before.versions,
       inputs,
       local: here.hereJson,

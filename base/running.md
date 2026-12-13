@@ -1,123 +1,157 @@
-# Running the work
+# Running sessions
 
-For whoever starts the agent sessions and runs the questions between them.
-Forma knows two roles, the developer and the agents. Someone also decides
-which session does what, and in what order. Holding the developer's role is a
-different job, with its own page ([developer.md](developer.md)). One agent
-often does both, in different sessions.
+Assign work at the point where the argument needs another observation or
+another judgement. Name the output and what would make it useful. Keep
+responsibility for resolving disagreements with the developer.
+
+## Choose the work
+
+For a named examination, read `forma handoff NAME`. Give a reader the
+revision, question IDs and the distinction you need explained. Give a
+modeller the behaviour at stake, the available sources and the alternative
+that would change a decision. Specify whether the agent may prepare files,
+save a revision, change a link or run a particular operation. Each is a
+separate action. A useful first reading often needs no executable at all.
+
+When Intent supplies a requirement, include its full Check ID. Identify
+the record that gives the expectation and any further decisions the model
+relies on. Use `forma handoff CHECK` to compare how the different
+examinations bear on it. Have a reader investigate opposing results even
+if one of them is a proof. The disagreement can be about the design
+boundary or the claim itself.
+
+For a design argument, begin with the brief and the developer’s intake.
+Assign work from `forma missing`. Use `forma account` to understand the
+implications of an item. An existing examination can identify a loss worth
+pursuing. The design argument needs its own models, controls and decisions.
 
 ## A session
 
-- A session is fresh, and works in a folder of its own outside the project and
-  outside Forma. It reaches the project only through a `./forma` wrapper in
-  that folder, which names the project with `--project`.
-- It is started with the standing text in [session.md](session.md), a scope,
-  and a session name of its own.
-- Give every session a name no other session has had. Forma knows a session
-  only by the provider, model and session it declares: a session that has
-  answered can never decide, and the answers of one that has decided count
-  for nothing, even when the two met on different clones and their records
-  merged later (the decisions contract §who-decides, the door contract
-  §sessions). So the developer's role gets sessions of its own, and no name
-  is used twice.
-- When it ends, read its report, check which commands it ran, and check that
-  `missing` lists no `change:<path>`. A file that counts for nothing holds
-  back what rests on it until it is restored or answered again (the door
-  contract §change): restore it whole from git, or let an answer for its item
-  replace it, and never mend it by hand.
+Give each agent a fresh folder outside the project and Forma. Provide
+a `./forma` wrapper selecting the project with `--project`, the
+[session instructions](session.md) and a scope. For an examination, copy
+`spec/checks.md` and `base/` into that folder. A design packet supplies
+the relevant contracts and guidance. Make the pinned parsers available
+before a session submits an answer containing native design text.
 
-## A scope
+Treat the wrapper as a convenience. Enforce filesystem and process access
+separately where necessary. Agents need access to material within their
+assignment. Native inputs and outputs can appear in the saved record and
+offline exports. Review them before sharing.
 
-- A scope says which kind of item, which share, and when to stop. Nothing
-  else.
-- When sessions work side by side, give each its exact list of items.
-- Say "an answer of its own for each item". "One answer for each item" reads
-  as a limit, and a refused answer then goes uncorrected.
-- Split shares by part. Two sessions never write the same file.
-- A scope does not say how to do the work: the page of the base for that
-  work does, and every session of that kind reads it.
+Give every session a distinct name. Forma recognises an answering session
+by the provider, model and session it declares. A session that has answered
+cannot decide. Its answers cease to count if it has also made a decision,
+even when the records meet later from separate copies. Use a separate
+session for anyone acting in the [developer’s role](developer.md).
+The contracts describe the limits in `decisions.md`, *Who decides*, and
+`door.md`, *Sessions*.
+
+## A scope for a design item
+
+Specify the item or set of items, the parts the agent may work on and when
+to stop. Include explicit permission for any use of `forma run`. Obtaining
+an Explain packet can replay the model. Include that authority separately
+and ask the agent to inspect the JSON response for replay differences and
+failures.
+
+Give each item its own answer where the contract requires it. Allow an
+agent to correct a refusal within the agreed allowance. Several passages
+can be covered by one Restate answer. Use the kind of work and its files
+to decide what belongs together.
 
 ## One writer for a model
 
-A Model answer holds the whole model, so two sessions writing one model
-overwrite each other. Give every repair of a model to one session, and let
-slot sessions start only when it has finished.
+A Model answer supplies the complete model. Two agents starting from the
+same copy can each undo the other’s changes. Assign a model or its repair
+to one session. Start slot work once the model is ready. Split independent
+slots by part and by path. A writer lock serialises submissions. It
+cannot reconcile competing interpretations of the same action.
 
-## The order
+Apply the same reasoning to a named examination. One agent can propose
+a revision while another independently reads the existing result. If two
+people propose changes, agree how to combine them before saving the next
+revision. Recheck the stored inputs before execution.
 
-1. The developer's intake, with an allowance.
-2. One session restates the whole brief.
-3. The developer confirms the part list, then each part's entries, and picks,
-   strikes and carries.
-4. One session writes the TLC or Alloy model that covers every part. No
-   session writes a lifecycle model: each is its part's confirmed lifecycles.
-5. Slot sessions side by side, by part: schedules and misbehaviours, and for
-   each claim its encoding on each model covering its parts, its part's
-   lifecycle model included when it has one part, then its witness and fault.
-6. `forma run`.
-7. Explain sessions side by side, one surprise each, none an author of the
-   surprise's model. A lifecycle model's authors are the sessions that wrote
-   its part's confirmed lifecycle pages, so a restating session explains no
-   surprise there (the door contract §receipts).
-8. The developer rules, several waiting decisions together where they are
-   one matter. A ruling is offered only once every surprise it holds is
-   explained.
-9. Repairs: sessions restating by part, beside the one session repairing the
-   model. Then the developer confirms what changed and places each mechanism
-   a real finding's repair added against the brief, slot sessions refill what
-   is owed again, and `forma run` again.
-10. Repeat from 7 until nothing is missing. Then the developer carries the
-    model's bounds, and the account and the box are read.
+## Organising the design argument
 
-Commit what Forma wrote after each step: what nobody commits exists on this
-machine only, and the developer's diff counts by default from the commit
-that added their latest decision (the door contract §copies, the account
-contract §diff). Settle a conflict in a file Forma wrote by taking one side's
-file whole, never by editing it.
+Use the current items and their prerequisites to decide what is ready.
+A first round of work on a brief usually follows this sequence.
+
+1. The developer supplies the brief and intake, including the allowance.
+   One session restates the whole brief so shared events and surfaces
+   have consistent names.
+2. The developer reviews the part list, then the units in each part.
+   Record the choices and carry only premises the developer can support.
+3. Have one session write the first TLC or Alloy model covering all parts.
+   Forma derives each lifecycle model from the part’s confirmed lifecycles.
+4. Divide schedules and misbehaviour witnesses among agents. Assign a
+   claim encoding on each model covering the claim. Include the part’s
+   lifecycle model where applicable. Follow a property with its witness
+   and fault. An explicit reason that the engine cannot express a claim
+   calls for a different response.
+5. Run the questions that are ready. Check what was skipped. The design
+   runs test conformance before relying on a model’s claims.
+6. Give each surprise to an independent explainer. A session that authored
+   the model cannot explain its surprises. For a lifecycle model consider
+   the authors of the part’s confirmed lifecycle pages.
+7. Let the developer review related surprises together. Every surprise
+   the ruling covers needs an accepted explanation and its required
+   reductions must have run.
+8. Assign each repair to the right files. Review changed units and ask the
+   developer to locate each mechanism a real finding’s repair introduced
+   in the brief or record it as new. Refill the outstanding slots and
+   rerun what changed.
+9. Check for further surprises and unresolved items. Review bounds and
+   premises with the developer. Compare the account and box with the brief
+   and any relevant examinations.
+
+After each session, read its report. Verify the recorded changes through
+the commands. Investigate any `change:PATH` item before relying on what
+depends on it. Follow the recovery rule for that file kind in `door.md`,
+*`change:<path>`*. Commit complete project records together where the project uses
+Git. Reconcile conflicting generated records through their owning commands.
+Never splice two versions of a decision, receipt or evidence file by hand.
 
 ## While a surprise is open
 
-A surprise freezes its model's files, for a lifecycle model the lifecycle
-pages its question read, and, when it is on a claim's question, every slot
-of that claim on that model, a new one included. An answer holding or
-removing one is refused whatever its bytes, nothing the surprise rests on
-can be removed or re-filed, and the items that would change them wait for
-its ruling (the models contract §freeze). A Repair that changes a model's
-files waits until no other surprise is open on that model. So, while
-surprises are open:
+An open surprise protects the files that gave rise to it. The freeze
+includes the model files, or the relevant lifecycle pages, and for a claim
+question all its slots on that model, including a proposed new slot. Even a
+byte-identical submission of a frozen file can be refused. Removing or
+refiling something the surprise rests on can also be refused. Read
+`models.md`, *The freeze*, before assigning a repair.
 
-- have every one explained, since the developer can rule a waiting decision
-  only once each of its surprises has an accepted explanation and its
-  reductions have run (the decisions contract §rulings);
-- give slot sessions the slots of other claims and of journeys, and
-  restating sessions the parts no open surprise rests on;
-- ask the developer to rule a model's surprises before its repair starts.
+Continue work on independent items outside the freeze. A model repair
+that changes the model files must wait for other open surprises on that
+model. Arrange the explanations and rulings before starting that repair.
 
 ## What to expect
 
-- A claim owes an encoding on each model covering its parts, and a witness
-  and a fault on each where the encoding is a property; a journey owes a
-  schedule on each TLC or Alloy model covering its parts. A full round asks
-  each of those on each model, and the journey questions besides
-  ([developer.md](developer.md), Intake).
-- A model's claims are asked only once its journey questions match (the
-  evidence contract §questions). So most of the first round's surprises are
-  slips of the new model and slots against the journeys, not flaws in the
-  design: every translation is fresh, and the journeys are asked first.
-- Each change to a model's files makes all evidence on it not current, so
-  each round of repairs costs a full round.
-- Set the allowance for all of that before starting, on each machine that
-  does the work, or the work stops midway and waits for the developer.
+Estimate work from the number of models covering each claim and journey.
+Each usable property needs controls. Each applicable model must also meet
+its own conformance requirements. A mismatch there can reveal an error
+in a schedule or a misunderstanding of the design before a single claim
+question runs.
+
+An answer can cost allowance even when it is refused. A change to a
+model file can invalidate every run that read it. Inspect the outstanding
+work and allow for repairs. The allowance and spending displayed on one
+machine do not describe what another machine has spent.
 
 ## Between runs
 
-- Keep one build of Forma for an examination. Another build makes all
-  evidence not current until each question runs again; such a run spends
-  nothing, but takes the time of a full round.
-- Leave `work/` alone. Deleting it changes no account, but forgets what this
-  machine spent, why its answers were refused and which sessions it saw, so
-  the allowance starts again and the session rule rests on the receipts
-  alone (the door contract §scratch).
-- A run near its time limit can run out beside others. Forma runs it once
-  more alone. If it still runs out, the model is too heavy: that is a model
-  repair, or more time from the developer.
+Keep a consistent build while developing a design argument. A change of
+version can require a fresh design run. A run due solely to versions spends
+no allowance but can take substantial time. Native operations have their
+own limits and run only when requested.
+
+Retain `work/` on the machine doing the work. It holds spending, refusal
+reasons and the sessions seen here. Deleting it loses that history and
+does not improve the evidence. Keep it and local run output out of the
+tracked record.
+
+If a run reaches its time limit alongside other work, check the outcome of
+its isolated retry where applicable. A second timeout leaves a real choice
+between more time, a smaller representation that preserves the necessary
+interactions and an unanswered question.

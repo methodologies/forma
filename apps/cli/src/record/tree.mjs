@@ -12,6 +12,12 @@ const KEY = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 /** Whether `text` is a key (forms.md §page-rules). */
 export const isKey = (text) => typeof text === 'string' && KEY.test(text);
 
+/** A project input in evidence and rulings. Only a slash separates path components. */
+export function isInputPath(path) {
+  return /^(design|models)\//.test(path) && path === path.trim() && !/[\0\r\n]/.test(path)
+    && path.split('/').every((part) => part && part !== '.' && part !== '..');
+}
+
 /** The kinds of thing a part files (forms.md §thing-pages), in the order forms.md §reading-order reads one key's things. */
 export const PART_KINDS = ['lifecycles', 'journeys', 'claims', 'premises', 'choices'];
 

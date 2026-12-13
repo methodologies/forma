@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  project, answerFolder, tempFolder, writeFiles, read, tree, snapshot, forma, sha256, hasToolchain, repo, app,
+  project, answerFolder, tempFolder, writeFiles, read, readFixture, tree, snapshot, forma, sha256, hasToolchain, repo, app,
 } from './helpers/forma.mjs';
 
 // All input pages and native models are hand-written fixtures. These helpers
@@ -186,12 +186,8 @@ function receipts(files) {
     [`${folder}/receipt`, lines.sort((a, b) => a.file < b.file ? -1 : 1).map(l => JSON.stringify(l) + '\n').join('')]));
 }
 async function fixture(options = {}) {
-  const source = await project('evidence/lifecycle');
-  let files = await snapshot(source);
-  if (options.engine) {
-    const native = await project(`evidence/${options.engine}`);
-    files = { ...files, ...await snapshot(native) };
-  }
+  let files = await readFixture('evidence/lifecycle');
+  if (options.engine) Object.assign(files, await readFixture(`evidence/${options.engine}`));
   for (const [path, value] of Object.entries(options.files ?? {})) {
     if (value === null) delete files[path];
     else files[path] = typeof value === 'function' ? value(files[path]) : value;
@@ -461,6 +457,24 @@ describe('evidence.md §lifecycle-journeys Lifecycle journeys', () => {
     } });
     run(dir);
     assert.deepEqual((await evidence(dir, `${J}/open-once/lifecycle-path`)).found, { outcome: 'refused', step: 0 });
+  });
+  test('evidence.md §lifecycle-journeys: a journey can start in phases that no history reaches together', async () => {
+    const withLatch = onOpen => passing({ files: {
+      [`${P}/boundary.md`]: t => `${t}| latch | The latch | entity | machine | - | - | robot | robot | stated | design/brief/gate.md#gate |\n`,
+      [`${P}/lifecycles/latch/README.md`]: '# Latch\n\n| Field | Value |\n| --- | --- |\n| Entity | latch |\n| Initial | latched |\n| Ends | none |\n| Unaffected | none |\n| Origin | stated |\n| Cites | design/brief/gate.md#gate |\n\n' +
+        `| Phase | open | reset |\n| --- | --- | --- |\n| latched | ${onOpen} | latched |\n| released | released | latched |\n`,
+      [positivePage]: t => t.replace('| Step | Actor', '| Lifecycle | Entity | Phase |\n| --- | --- | --- |\n| door | door | closed |\n| latch | latch | released |\n\n| Step | Actor'),
+      [`models/${C}/witness-start.md`]: '| Field | Value |\n| --- | --- |\n| Meaning | The ticket is closed with the latch released. |\n\n| Lifecycle | Phase |\n| --- | --- |\n| door | closed |\n| latch | released |\n',
+    } });
+    const dir = await withLatch('released');
+    assert.deepEqual((await evidence(dir, `${J}/open-once/lifecycle-path`)).found, { outcome: 'admitted' });
+    const { trace } = await evidence(dir, `${C}/witness-open`);
+    assert.deepEqual(trace.states.map(s => [s.phases['gate/door'].door, s.phases['gate/latch'].latch]),
+      [['closed', 'latched'], ['opened', 'released']]);
+    assert.deepEqual((await evidence(dir, `${C}/witness-start`)).found, { outcome: 'not reached' });
+
+    const stuck = await withLatch('latched');
+    assert.deepEqual((await evidence(stuck, `${J}/open-once/lifecycle-path`)).found, { outcome: 'refused', step: 0 });
   });
   for (const cell of ['empty', 'posed']) {
     test(`evidence.md §lifecycle-journeys: a journey meeting a ${cell} cell has no question and retains noncurrent evidence`, async () => {
@@ -1653,13 +1667,16 @@ describe('evidence.md §explain Explain answers', () => {
 });
 
 describe('evidence.md §rerun: a run this machine lacks is made again', () => {
-  for (const held of ['no run folder', 'output without basis', 'a malformed basis', 'a different basis']) {
+  for (const held of ['no run folder', 'output without basis', 'a malformed basis', 'a different basis', 'another name on the same basis']) {
     test(`evidence.md §rerun: with ${held}, the run is made again for Explain without spending or tracked changes`, async () => {
       const original = await surpriseProject();
       const dir = await copyWithout(original.dir, ['runs']);
       const question = original.surprise.question;
       if (held === 'output without basis') await writeFiles(dir, { [`runs/${question}/output/stale.txt`]: 'old output without its basis\n' });
       if (held === 'a malformed basis') await writeFiles(dir, { [`runs/${question}/basis.json`]: '{' });
+      if (held === 'another name on the same basis') await writeFiles(dir, { [`runs/${question}/basis.json`]: jsonText({
+        name: 'a-different-question', basis: original.surprise.basis, finished: epoch,
+      }) });
       if (held === 'a different basis') await writeFiles(dir, { [`runs/${question}/basis.json`]: jsonText({
         name: question, basis: { ...original.surprise.basis, runtime: { name: 'node', version: 'old' } }, finished: epoch,
       }) });
@@ -1671,6 +1688,7 @@ describe('evidence.md §rerun: a run this machine lacks is made again', () => {
       assert.deepEqual(await tracked(dir), before);
       assert.equal(await read(dir, 'work/spent.json'), spent);
       const b = await fileJSON(dir, `runs/${question}/basis.json`);
+      assert.equal(b.name, question);
       assert.deepEqual(b.basis, original.surprise.basis);
       assert.ok((await tree(packet)).some(p => p.startsWith(`runs/${question}/output/`)));
       assert.deepEqual((await evidence(dir, original.name)).limits, original.surprise.limits);
@@ -1950,7 +1968,130 @@ describe('engines.md §lifecycle-engine, presentation.md §rendering More lifecy
 });
 
 describe('evidence.md §question-names, engines.md §composition Native starts', () => {
+  const resetThenOpen = {
+    [positivePage]: t => t.replace('| 1 | The robot | open |', '| 1 | The robot | reset | This ticket | - | - |\n| 2 | The robot | open |'),
+    'models/relational/parts/gate/journeys/open-once/schedule.md': t => t.replace('| 1 | none |', '| 1 | none |\n| 2 | none |'),
+  };
+  const refuseFirstOpen = t => t.replace('| Refused step | 2 |', '| Refused step | 1 |')
+    .replace('| 2 | The robot | open | This ticket again | - | - |\n', '');
+  test('engines.md §tlc, lifecycle-tool.md §stepping: TLC requires absence before an entering action, including an unlisted entity of a mixed start', external, async () => {
+    // At n = 2 only the prior ticket exists. Reset creates the new ticket at n = 0.
+    // Open once starts before creation. Open twice asks to start after it, yet lists only the prior ticket.
+    const dir = await nativeFixture('tlc', { files: {
+      [lifePage]: t => t.replace('| Initial | closed |', '| Initial | closed, entered by reset |')
+        .replace('| closed | opened | closed |', '| closed | opened | None. |').replace('| opened | None. | closed |', '| opened | None. | None. |'),
+      'models/core/Gate.tla': t => t.replace('Tickets == {"ticket"}', 'Tickets == IF n = 2 THEN {"prior"} ELSE {"prior", "ticket"}')
+        .replace('Init == n = 0', 'Init == n = 2').replace("Reset == n' = 0", "Reset == n = 2 /\\ n' = 0")
+        .replace('IF n = 1 THEN "opened" ELSE "closed"', 'IF t = "prior" THEN "opened" ELSE CASE n = 0 -> "closed" [] n = 1 -> "opened"'),
+      [positivePage]: resetThenOpen[positivePage],
+      'models/core/parts/gate/journeys/open-once/schedule.md': t => t.replace('| 1 | none |', '| 1 | none |\n| 2 | none |'),
+      [negativePage]: t => refuseFirstOpen(t).replace('| Step | Actor', '| Lifecycle | Entity | Phase |\n| --- | --- | --- |\n| door | prior | opened |\n\n| Step | Actor')
+        .replace('| This ticket | - | - |', '| This ticket | door | - |'),
+      'models/core/parts/gate/journeys/open-twice/schedule.md': t => t.replace('| 2 | none |\n', '')
+        .replace('| door | "ticket" |', '| door | "ticket" |\n| prior | "prior" |')
+        .replace('| Step | Bindings |', '| Start |\n| --- |\n| n = 0 |\n\n| Step | Bindings |'),
+    } });
+    run(dir);
+    const d = boundsDigest(modelBounds(await read(dir, 'models/core/model.md')));
+    const path = await evidence(dir, `core/parts/gate/journeys/open-once/path.${d}`);
+    const start = await evidence(dir, `core/parts/gate/journeys/open-twice/start.${d}`);
+    assert.deepEqual([path.found, start.found], [{ outcome: 'reached' }, { outcome: 'not reached' }]);
+  });
+  for (const aligned of [true, false]) {
+    test(`engines.md §alloy: Alloy implicit start checks the path, empty prefix and refusal when the initial phase ${aligned ? 'matches' : 'is only reachable later'}`, external, async () => {
+      // Reset then Open works from either phase. From closed, Open also reaches the required phase one state too late.
+      const dir = await nativeFixture('alloy', { files: {
+        [lifePage]: t => t.replace('| Initial | closed |', '| Initial | opened |'),
+        'models/relational/Gate.als': t => aligned ? t.replace('fact Behaviour {\n  Ticket.count = 0', 'fact Behaviour {\n  Ticket.count = 1') : t,
+        ...resetThenOpen,
+        [negativePage]: refuseFirstOpen,
+        'models/relational/parts/gate/journeys/open-twice/schedule.md': t => t.replace('| 2 | none |\n', ''),
+      } });
+      run(dir);
+      const d = boundsDigest(modelBounds(await read(dir, 'models/relational/model.md')));
+      const path = await evidence(dir, `relational/parts/gate/journeys/open-once/path.${d}`);
+      const prefix = await evidence(dir, `relational/parts/gate/journeys/open-twice/path-to-0.${d}`);
+      const refusal = await evidence(dir, `relational/parts/gate/journeys/open-twice/refusal-at-1.${d}`);
+      const reach = aligned ? 'reached' : 'not reached';
+      assert.deepEqual({ path: path.found.outcome, prefix: prefix.found.outcome, refusal: refusal.found.outcome },
+        { path: reach, prefix: reach, refusal: 'not enabled' });
+      assert.equal(command(dir, ['account']).models.find(m => m.model === 'relational').conforms, aligned);
+    });
+  }
+  // Ticket names the same atom throughout. It enters Over at Reset, then Open reaches the explicit start of the other journey.
+  const resetEnters = {
+    ...resetThenOpen,
+    [lifePage]: t => t.replace('| Initial | closed |', '| Initial | closed, entered by reset |')
+      .replace('| closed | opened | closed |', '| closed | opened | None. |').replace('| opened | None. | closed |', '| opened | None. | None. |'),
+    'models/relational/model.md': t => t.replace('t: Ticket', 't: (Ticket.count = -1 => none else Ticket)'),
+    'models/relational/Gate.als': t => t.replace('pred Reset {', 'pred Reset {\n  Ticket.count = -1')
+      .replace('one Phase {\n  t.count = 1 => opened else closed', 'lone Phase {\n  t.count = -1 => none else (t.count = 1 => opened else closed)')
+      .replace('fact Behaviour {\n  Ticket.count = 0\n  always (Open or Reset)', "fact Behaviour {\n  Ticket.count = -1\n  always (Open or Reset or Ticket.count' = Ticket.count)"),
+  };
+  test('engines.md §alloy, lifecycle-tool.md §stepping: Alloy implicit start allows an entering action before the entity has a phase', external, async () => {
+    const dir = await nativeFixture('alloy', { files: {
+      ...resetEnters,
+      [negativePage]: t => refuseFirstOpen(t).replace('| Step | Actor', '| Lifecycle | Entity | Phase |\n| --- | --- | --- |\n| door | door | opened |\n\n| Step | Actor'),
+      'models/relational/parts/gate/journeys/open-twice/schedule.md': t => t.replace('| 2 | none |\n', '')
+        .replace('| Step | Bindings |', '| Start |\n| --- |\n| Ticket.count = 1 |\n\n| Step | Bindings |'),
+    } });
+    run(dir);
+    const d = boundsDigest(modelBounds(await read(dir, 'models/relational/model.md')));
+    const path = await evidence(dir, `relational/parts/gate/journeys/open-once/path.${d}`);
+    assert.deepEqual(path.found, { outcome: 'reached' });
+    const start = await evidence(dir, `relational/parts/gate/journeys/open-twice/start.${d}`);
+    assert.deepEqual(start.found, { outcome: 'reached' });
+    const door = start.trace.states.map(s => s.phases['gate/door'].door);
+    assert.equal(door[0], undefined);
+    assert.ok(door.includes('closed'));
+    assert.ok(door.includes('opened'));
+    assert.equal(command(dir, ['account']).models.find(m => m.model === 'relational').conforms, true);
+  });
+  test('engines.md §alloy, lifecycle-tool.md §stepping: Alloy explicit and implicit starts require the unlisted entering entity to be absent', external, async () => {
+    // The explicit start lists Earlier. Reset must still be able to create Ticket. The other journey wrongly binds its absent entity to Existing.
+    const schedule = 'models/relational/parts/gate/journeys/open-once/schedule.md';
+    const dir = await nativeFixture('alloy', { files: {
+      ...resetEnters,
+      [negativePage]: refuseFirstOpen,
+      'models/relational/parts/gate/journeys/open-twice/schedule.md': t => t.replace('| 2 | none |\n', '').replace('| door | Ticket |', '| door | Existing |'),
+    }, edit(files) {
+      files[positivePage] = files[positivePage].replace('| Step | Actor', '| Lifecycle | Entity | Phase |\n| --- | --- | --- |\n| door | prior | opened |\n\n| Step | Actor')
+        .replaceAll('| This ticket | - | - |', '| This ticket | door | - |');
+      files[schedule] = files[schedule].replace('| door | Ticket |', '| door | Ticket |\n| prior | Earlier |')
+        .replace('| Step | Bindings |', '| Start |\n| --- |\n| Ticket.count = -1 |\n\n| Step | Bindings |');
+      files['models/relational/model.md'] = files['models/relational/model.md'].replace('else Ticket)', 'else Ticket) + Earlier + Existing');
+      files['models/relational/Gate.als'] = files['models/relational/Gate.als'].replace('fun DoorPhase[t: Ticket]: lone Phase {',
+        'one sig Earlier, Existing {}\n\nfun DoorPhase[t: Ticket + Earlier + Existing]: lone Phase {\n  t in Earlier => opened else t in Existing => closed else');
+    } });
+    run(dir);
+    const d = boundsDigest(modelBounds(await read(dir, 'models/relational/model.md')));
+    const start = await evidence(dir, `relational/parts/gate/journeys/open-once/start.${d}`);
+    const path = await evidence(dir, `relational/parts/gate/journeys/open-once/path.${d}`);
+    const prefix = await evidence(dir, `relational/parts/gate/journeys/open-twice/path-to-0.${d}`);
+    assert.deepEqual({ start: start.found.outcome, path: path.found.outcome, prefix: prefix.found.outcome },
+      { start: 'reached', path: 'reached', prefix: 'not reached' });
+  });
   for (const engine of ['tlc', 'alloy']) {
+    test(`engines.md §${engine}, lifecycle-tool.md §stepping: ${engine} rejects a listed entity outside Over even when its phase matches`, external, async () => {
+      // Both Gate projections return closed at zero, when this entered-by ticket is absent.
+      const model = modelFor(engine);
+      const atZero = engine === 'tlc' ? 'n = 0' : 'Ticket.count = 0';
+      const dir = await nativeFixture(engine, { unconfirmed: ['gate/journeys/open-twice'], files: {
+        [lifePage]: resetEnters[lifePage],
+        [`models/${model}/model.md`]: t => engine === 'tlc'
+          ? t.replace('t \\in Tickets', 't \\in (IF n = 0 THEN {} ELSE Tickets)')
+          : t.replace('t: Ticket', 't: (Ticket.count = 0 => none else Ticket)'),
+        [positivePage]: t => t.replace('| Step | Actor', '| Lifecycle | Entity | Phase |\n| --- | --- | --- |\n| door | door | closed |\n\n| Step | Actor'),
+        [`models/${model}/parts/gate/journeys/open-once/schedule.md`]: t => t.replace('| Step | Bindings |',
+          `| Start |\n| --- |\n| ${atZero} |\n\n| Step | Bindings |`),
+      } });
+      run(dir);
+      const d = boundsDigest(modelBounds(await read(dir, `models/${model}/model.md`)));
+      const start = await evidence(dir, `${model}/parts/gate/journeys/open-once/start.${d}`);
+      const path = await evidence(dir, `${model}/parts/gate/journeys/open-once/path.${d}`);
+      assert.deepEqual([start.found, path.found], [{ outcome: 'not reached' }, { outcome: 'not reached' }]);
+    });
+
     test(`evidence.md §question-names, engines.md §composition: ${engine} starts from a reachable noninitial phase and preserves the start trace`, external, async () => {
       const model = modelFor(engine);
       const dir = await nativeFixture(engine, { files: {
@@ -2846,6 +2987,37 @@ describe('evidence.md §rerun Stale-slot replay', () => {
     assert.deepEqual(await tracked(dir), before);
     assert.equal(await read(dir, 'work/spent.json'), spent);
   });
+  test('evidence.md §rerun: Explain replays a kept encoding while its model owes an answer for a new action', external, async () => {
+    const { dir: source, name, surprise } = await nativeSurprise('tlc');
+    const runFolder = `runs/${surprise.question}`;
+    const dir = await copyWithout(source, [runFolder]);
+    const actions = `${P}/actions.md`;
+    await restateChange(dir, {
+      [actions]: (await read(dir, actions)) + '| wait | robot | Wait for the ticket. | none | none | stated | design/brief/gate.md#gate |\n',
+      [lifePage]: (await read(dir, lifePage)).replace('| Unaffected | none |', '| Unaffected | wait |'),
+    });
+
+    // models.md §slot-currency and account.md §items: only the model needs a new answer for the missing action row.
+    const slot = 'core/parts/gate/claims/safe/encoding';
+    const { items } = command(dir, ['missing']);
+    assert.ok(items.find(i => i.item === 'model:core')?.waits.includes(`rule:${name}`));
+    assert.ok(items.every(i => i.item !== `slot:${slot}`));
+
+    const before = await tracked(dir);
+    const spent = await read(dir, 'work/spent.json');
+    const packet = await tempFolder('evidence-kept-slot-');
+    const given = command(dir, ['give', `explain:${name}`, packet]);
+    assert.equal(given.cannot, undefined);
+    assert.deepEqual(given.differ, []);
+    const held = surprise.held.find(f => f.path === `models/${slot}.tla`);
+    assert.ok(held);
+    assert.equal(sha256(await read(packet, `${runFolder}/inputs/${held.path}`)), held.sha256);
+    assert.ok((await tree(packet)).some(p => p.startsWith(`${runFolder}/output/`)));
+    assert.deepEqual(await tracked(dir), before);
+    assert.equal(await read(dir, 'work/spent.json'), spent);
+    const { thing } = command(dir, ['account', 'gate/claims/safe']);
+    assert.equal(thing.evidence.find(e => e.question === surprise.question)?.current, false);
+  });
 });
 
 describe('engines.md §tlc, §trace Temporal traces', () => {
@@ -2946,7 +3118,7 @@ describe('evidence.md §own-check Unicode serialization', () => {
 
 describe('evidence.md §reductions Independent reduction caps', () => {
   test('evidence.md §reductions: two open surprises each receive their own six reductions', external, async () => {
-    const source = await snapshot(await project('evidence/tlc'));
+    const source = await readFixture('evidence/tlc');
     source['models/core/model.md'] = source['models/core/model.md'].replace('| constant Count | 2 |', '| constant Count | 9 |');
     source['models/core/parts/gate/claims/safe/encoding.tla'] = 'Invariant == n = 0\n';
     const files = { ...source };
@@ -3358,10 +3530,10 @@ describe('evidence.md §running / models.md §one-model-first Another engine wit
         assert.ok(command(dir, ['missing']).items.some(row => row.item === item));
         // No engine has run: the new exception cannot rest on unanswered evidence.
         assert.ok((await tree(dir)).every(path => !path.startsWith('models/') || !path.endsWith('.json')));
-        const template = await project(`evidence/${target}`);
+        const template = await readFixture(`evidence/${target}`);
         const answer = {};
         for (const name of ['model.md', `Gate.${target === 'tlc' ? 'tla' : 'als'}`]) {
-          answer[`models/${targetModel}/${name}`] = await read(template, `models/${templateModel}/${name}`);
+          answer[`models/${targetModel}/${name}`] = template[`models/${templateModel}/${name}`];
         }
         const folder = await answerFolder(answer);
         const before = await tracked(dir);
@@ -3422,6 +3594,26 @@ describe('evidence.md §outcomes expected ends', () => {
 // engines.md §trace, presentation.md §rendering: TLC stops before the enabled refused step; its saved
 // journey supplies that step to the rendering. Alloy takes it in the trace.
 describe('presentation.md §rendering refused-step rendering', () => {
+  test('presentation.md §rendering: a type failure in a refusal search never establishes enablement', external, async () => {
+    // Opening the ticket once violates TypeOK. Opening it again is disabled by the model.
+    const dir = await nativeFixture('tlc', { files: {
+      'models/core/Gate.tla': text => text.replace('TypeOK == n \\in 0..Count', 'TypeOK == n = 0'),
+    } });
+    const result = run(dir);
+    const name = result.opened.find(n => n.startsWith('core/parts/gate/journeys/open-twice/refusal-at-2.'));
+    assert.ok(name);
+    const surprise = await evidence(dir, name);
+    assert.deepEqual(surprise.expected, { outcome: 'not enabled', step: 2 });
+    assert.deepEqual(surprise.found, { outcome: 'violation', property: 'TypeOK' });
+    const account = command(dir, ['account', 'gate']);
+    const open = account.parts.flatMap(part => part.open).find(row => row.surprise === name);
+    const trace = open.journey.traces.find(row => row.of === name);
+    assert.match(trace.says, /TypeOK is violated/);
+    assert.match(trace.lines.join('\n'), /Open the ticket\./);
+    assert.doesNotMatch(trace.lines.join('\n'), /enabled here/);
+    assert.equal(trace.lines.filter(line => /^\d+\./.test(line)).length, surprise.trace.states.length);
+  });
+
   for (const engine of ['tlc', 'alloy']) {
     test(`presentation.md §rendering: ${engine} renders the enabled refused step after the admitted prefix`, external, async () => {
       const dir = await nativeFixture(engine, { files: {
@@ -3444,6 +3636,7 @@ describe('presentation.md §rendering refused-step rendering', () => {
       assert.ok(rendered.includes('Open the ticket.'));
       assert.ok(rendered.includes('Reset the ticket.'));
       assert.ok(rendered.includes('enabled'));
+      assert.equal((rendered.match(/enabled here/g) ?? []).length, engine === 'tlc' ? 1 : 0);
       assert.ok(rendered.indexOf('Open the ticket.') < rendered.lastIndexOf('Reset the ticket.'));
     });
   }

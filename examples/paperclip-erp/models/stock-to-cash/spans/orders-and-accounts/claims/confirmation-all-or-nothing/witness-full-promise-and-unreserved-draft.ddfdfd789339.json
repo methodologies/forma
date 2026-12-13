@@ -77,8 +77,8 @@
       "version": "21.0.13+9"
     },
     "forma": {
-      "version": "0.1.0",
-      "source": "0bf90517465b"
+      "version": "0.2.0",
+      "source": "e5c80bc63d78"
     }
   },
   "found": {
@@ -86,7 +86,7 @@
   },
   "matches": true,
   "measures": {
-    "duration": 1677,
+    "duration": 4661,
     "states": 2817,
     "depth": 6
   },
@@ -277,7 +277,7 @@
       "content": "Actor: Quality assurance staff making revision-checked hold and release decisions (actor, world, person, -)\nSentence: A fresh QA release changes the held batch to released and increments its quality revision in one commit; an exact replay of a successful release returns its recorded result and leaves the current quality and revision unchanged.\nCases: new, replay\nGuard: For new, inspection is complete and the unused operation identity names the current quality revision; for replay, the operation identity and every supplied field match a successful release, regardless of intervening decisions.\nCites: 0838ae3f97618d716f9209d696760b2cb85efb9a8ba93156cae711808d5135bb, b696daefa4be3eaa05a3bc6091774dcf265a234c72b4151e4f97ad23b38cc2ce, bb73df1b3320915b4c937ee5c560386fc37c9bb0ff0260e6cf3e2c80829e59d4"
     }
   ],
-  "established": "2026-11-14T01:08:15.773Z",
+  "established": "2026-12-12T22:29:49.976Z",
   "previous": null,
-  "digest": "108d929f4ff1855dfa656a1e0e652bab6459db1c1c8ce05de1f374c9b62ca581"
+  "digest": "7a3a216b572a8810c01fc8881077406f4c4dbc856c252a6a56fc664a904d4b96"
 }
