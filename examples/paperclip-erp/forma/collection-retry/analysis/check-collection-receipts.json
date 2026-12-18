@@ -1,0 +1,15 @@
+{
+  "statement": "Each collection creates one movement and one obligation. Finance can see either the pending work or its invoice.",
+  "operation": "check",
+  "target": "shipment_receipt",
+  "scope": "Exact search from two prepared pairs of cartons on one Northline order. Interleave collection, lost replies, retries, invoice issue, holds and releases of their shared batch, and cancellation of the remainder. Count movements and obligations ever created for each shipment separately.",
+  "assumptions": [
+    "The authoritative store serialises whole operations. The carrier takes exactly the authorised cartons. Successful shipment identities are stable.",
+    "Finance replaces an outstanding obligation with its shipment's invoice in one commit. A reply can be lost repeatedly, with one reply in flight per shipment."
+  ],
+  "limits": [
+    "A blocked first collection has no transition. The search omits refusal messages, competing orders, changed command contents and stale QA revisions.",
+    "The search covers four cartons. It leaves progress, credit, payment and database recovery open."
+  ],
+  "model": "collection"
+}

@@ -1,33 +1,35 @@
 # Third-party material
 
-Forma's [CC0 1.0 Universal or Zero-Clause BSD licence](LICENSE) covers its
-original material. It does not relicense dependencies, the engines, referenced
-sources, external standards, names or marks. A reference grants no
-redistribution permission.
+The [licence](LICENSE) covers Forma's original material. Dependencies,
+external tools and referenced material retain their own terms.
 
-**The toolchain.** Forma holds no copy of the engines it drives.
-`forma-toolchain`, or `pnpm toolchain` in the checkout, fetches a Java runtime,
-TLC and Alloy from their publishers, at the versions and hashes
-`apps/cli/src/toolchain.json` pins, into `forma/toolchain` in your cache folder,
-or where `FORMA_TOOLCHAIN` says. Their terms remain their own.
+## Native tools
 
-**The command.** `forma` uses @methodologies/intent (CC0-1.0 or 0BSD),
-markdown-it and XState (MIT) and yaml (ISC),
-installed from npm and not copied into this repository.
+Forma runs Spock 0.18.0. The optional `forma-toolchain` command fetches
+a release archive from the leostera/spock GitHub project or reads one
+you supply. [The pins](apps/cli/src/toolchain.json) identify the expected
+archive name, size and SHA-256 for each platform. A proof also requires
+Z3. You supply that executable separately. Neither binary ships in
+the Forma package.
 
-**The explorer.** Its page is built from npm packages and bundles their code:
-React, react-dom, React Router, React Flow (`@xyflow/react`), XState,
-`@xstate/react`, Zod and markdown-it (MIT); React Aria Components (Apache-2.0);
-elkjs (EPL-2.0 or GPL-3.0-or-later); and what those packages depend on. The
-built page is not kept in this repository. A snapshot that `forma-explorer
-export` writes holds that bundled code, so whoever shares a snapshot shares it
-under those packages' terms.
+## Command and server
 
-**The package.** The npm package `@methodologies/forma` carries its runtime
-dependencies inside it: Intent, markdown-it and what it depends on, XState, yaml and
-Zod, each with the metadata and notice files npm packs for it.
-`dependency-inventory.json` in the package lists each one with its version and
-declared licence. The package's explorer page is the built page described above.
+The npm package bundles @methodologies/intent (CC0-1.0 OR 0BSD)
+with its published metadata and notices. `dependency-inventory.json`
+lists the installed packages and their versions. The Explorer server
+and worker include code from Effect, @effect/platform-node,
+@effect/platform-node-shared and ws (MIT). Their scripts carry the
+versions and notices for the modules each uses.
 
-`pnpm-lock.yaml` names every package and version installed. It is no
-rights-clearance or licence-compatibility claim.
+## Browser
+
+The client bundles React, React DOM, Scheduler, clsx,
+use-sync-external-store, Effect and @effect/atom-react (MIT). React Aria Components,
+React Aria, React Stately, @internationalized/number and
+@internationalized/string use the Apache License 2.0.
+
+The compass is the Methodologies mark. The Explorer uses system fonts.
+
+The browser build collects the exact package
+versions and licences from the modules in the browser script. The
+script carries those notices into every offline export. The checkout records the versions in `pnpm-lock.yaml`.

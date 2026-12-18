@@ -1,0 +1,404 @@
+{
+  "subjects": [
+    {
+      "id": "entity:catalogue-entry",
+      "meaning": "One entry names the index that serves queries. Its fence records the latest grant number installed at the store.",
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "live: Index,",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        },
+        {
+          "file": "designs/lease.spock",
+          "term": "fence: Nat,",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "entity:index-lease",
+      "meaning": "The lease names the worker allowed to submit an index update. It can also be vacant.",
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "lease: Lease,",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "premise:grant-order",
+      "meaning": "Each grant installs a strictly larger fence at the store in the same transaction. A grant number cannot be reused or rolled back.",
+      "dependsOn": [
+        "entity:index-lease",
+        "entity:catalogue-entry"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "fence: self.fence + 1,",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        },
+        {
+          "file": "designs/lease.spock",
+          "term": "fn grant_numbers(self) -> Bool",
+          "experiments": [
+            "induction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "premise:atomic-publication",
+      "meaning": "The store serialises each complete delivery with grants and other deliveries. No grant can intervene inside a delivery.",
+      "dependsOn": [
+        "entity:catalogue-entry"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "action deliver(self, w: Worker) -> State",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state:a-holds",
+      "meaning": "A holds grant 1. Submitting an update leaves the lease with A.",
+      "dependsOn": [
+        "entity:index-lease"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "lease: Held(A),",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state:vacant",
+      "meaning": "A’s lease has expired. The store still has fence 1 and may receive an earlier request.",
+      "dependsOn": [
+        "entity:index-lease",
+        "entity:catalogue-entry"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "lease: Vacant,",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state:b-holds",
+      "meaning": "B holds grant 2. The grant alone leaves the live index unchanged.",
+      "dependsOn": [
+        "entity:index-lease",
+        "entity:catalogue-entry"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "lease: Held(B),",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state:b-published",
+      "meaning": "B’s request has succeeded. Its status remains Applied even if the live pointer changes.",
+      "dependsOn": [
+        "entity:catalogue-entry"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "s.request[B] == Applied",
+          "experiments": [
+            "late-delivery"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state:late-delivery",
+      "meaning": "The last request the store handled under B’s lease came from A.",
+      "dependsOn": [
+        "state:b-holds"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "s.lease == Held(B) && s.last_delivery == Some(A)",
+          "experiments": [
+            "late-delivery"
+          ]
+        },
+        {
+          "file": "designs/lease.spock",
+          "term": "steps_to(self.deliver(A), next)",
+          "experiments": [
+            "stale-write",
+            "induction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state:gap-publication",
+      "meaning": "A’s request has made IndexA live during the vacancy.",
+      "dependsOn": [
+        "state:vacant",
+        "entity:catalogue-entry"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA",
+          "experiments": [
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action:submit-index",
+      "meaning": "The current holder queues a request to publish its index. The request carries the grant number observed at submission.",
+      "dependsOn": [
+        "entity:index-lease",
+        "entity:catalogue-entry"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "require self.lease == Held(w);",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        },
+        {
+          "file": "designs/lease.spock",
+          "term": "request: self.request.update(w, Queued(self.fence)),",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action:expire-lease",
+      "meaning": "Expiry stops new submissions by A. It leaves the fence, the live index and any queued update intact.",
+      "dependsOn": [
+        "entity:index-lease"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "action expire(self) -> State",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action:grant-b",
+      "meaning": "When the lease is vacant, the store grants it to B and advances its fence.",
+      "dependsOn": [
+        "premise:grant-order"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "action acquire_b(self) -> State",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action:deliver-index",
+      "meaning": "The store compares the request token with its fence. A match publishes the sender’s index. A mismatch marks the request Rejected and leaves the pointer unchanged.",
+      "dependsOn": [
+        "action:submit-index",
+        "premise:atomic-publication"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "require let Queued(token) = self.request[w];",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        },
+        {
+          "file": "designs/lease.spock",
+          "term": "if token == self.fence {",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        },
+        {
+          "file": "designs/lease.spock",
+          "term": "request: self.request.update(w, Rejected),",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        },
+        {
+          "file": "designs/lease.spock",
+          "term": "live: if w == A { IndexA } else { IndexB },",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim:reject-stale",
+      "meaning": "While B holds the lease, the store must reject any delivery from A and leave the live index unchanged.",
+      "dependsOn": [
+        "action:grant-b",
+        "action:deliver-index",
+        "premise:grant-order",
+        "premise:atomic-publication"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "fn reject_stale(self, next: State) -> Bool",
+          "experiments": [
+            "stale-write",
+            "induction"
+          ]
+        },
+        {
+          "file": "designs/lease.spock",
+          "term": "next.request[A] == Rejected && next.live == self.live",
+          "experiments": [
+            "stale-write",
+            "induction"
+          ]
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "from": "state:a-holds",
+      "action": "action:submit-index",
+      "to": "state:a-holds",
+      "when": "A queues its first update with token 1."
+    },
+    {
+      "from": "state:a-holds",
+      "action": "action:expire-lease",
+      "to": "state:vacant",
+      "when": "The lease expires with A’s update still in flight."
+    },
+    {
+      "from": "state:vacant",
+      "action": "action:deliver-index",
+      "to": "state:gap-publication",
+      "when": "A’s request arrives before the next grant."
+    },
+    {
+      "from": "state:vacant",
+      "action": "action:grant-b",
+      "to": "state:b-holds",
+      "when": "B takes over while A’s request is still in flight."
+    },
+    {
+      "from": "state:b-holds",
+      "action": "action:deliver-index",
+      "to": "state:late-delivery",
+      "when": "A’s request arrives before B publishes."
+    },
+    {
+      "from": "state:b-holds",
+      "action": "action:submit-index",
+      "to": "state:b-holds",
+      "when": "B queues its first update with token 2."
+    },
+    {
+      "from": "state:b-holds",
+      "action": "action:deliver-index",
+      "to": "state:b-published",
+      "when": "B’s request arrives first."
+    },
+    {
+      "from": "state:b-published",
+      "action": "action:deliver-index",
+      "to": "state:late-delivery",
+      "when": "A’s request arrives after B publishes."
+    }
+  ]
+}

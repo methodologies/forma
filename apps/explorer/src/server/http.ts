@@ -1,112 +1,75 @@
-// The loopback door (project.md §explore, "Serving"): the built page, and three GET reads that need
-// the launch token. Only the serving origin and host, only GET, and no cross-site request.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type { RequestListener, ServerResponse } from 'node:http';
-import { Standing, type Status } from '../domain/reading.ts';
-import type { Page } from './page.ts';
-import { messageOf } from './message.ts';
+import * as Effect from 'effect/Effect';
+import * as Redacted from 'effect/Redacted';
+import { HttpServerRequest } from 'effect/http/HttpServerRequest';
+import * as Response from 'effect/http/HttpServerResponse';
+import type { Assets } from './page.ts';
+import { status, type Store } from './store.ts';
 
-/** A read of the reading held: none yet, the first computation's failure, a generation no longer kept, nothing by that name, or the stored JSON. */
-export type Answer =
-  | { kind: 'pending' }
-  | { kind: 'failed'; error: string }
-  | { kind: 'gone' }
-  | { kind: 'missing' }
-  | { kind: 'found'; generation: string; json: string };
-
-export interface Reads {
-  status(): Status;
-  sheet(standing: Standing): Answer;
-  /** A thing of the generation the page's sheet came from, so what opens never differs from the sheet it opens on. */
-  thing(standing: Standing, id: string, generation: string): Answer;
-}
-
-/** The header that gives a sheet's or a thing's generation. */
 export const GENERATION = 'Forma-Generation';
-
-// React Flow places what it draws with inline styles; no script runs but the served file.
-const POLICY = [
+const jsonType = 'application/json; charset=utf-8';
+const policy = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "connect-src 'self'",
   "img-src 'self' data:",
-  "font-src 'self' data:",
   "base-uri 'none'",
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join('; ');
-
-const JSON_TYPE = 'application/json; charset=utf-8';
-
-/** The serving origin of a loopback port, as a browser writes it. */
-export const originOf = (port: number) => new URL(`http://127.0.0.1:${port}`).origin;
+const safeHeaders = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Content-Security-Policy': policy,
+};
 
 const digest = (text: string) => createHash('sha256').update(text).digest();
-const authorised = (header: string | undefined, token: string) =>
-  header?.startsWith('Bearer ') === true && timingSafeEqual(digest(header.slice('Bearer '.length)), digest(token));
+const authorised = (header: string | undefined, token: Redacted.Redacted<string>) =>
+  header?.startsWith('Bearer ') === true && timingSafeEqual(digest(header.slice('Bearer '.length)), digest(Redacted.value(token)));
 
-function send(res: ServerResponse, status: number, type: string, body: string, headers: Record<string, string> = {}) {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...headers });
-  res.end(body);
-}
-const json = (res: ServerResponse, status: number, value: unknown) => send(res, status, JSON_TYPE, JSON.stringify(value));
+const json = (code: number, value: unknown) => Response.jsonUnsafe(value, {
+  status: code, headers: { 'Cache-Control': 'no-store', ...(code === 405 ? { Allow: 'GET' } : {}) },
+});
+const found = (generation: string, body: string) => Response.text(body, {
+  contentType: jsonType, headers: { 'Cache-Control': 'no-store', [GENERATION]: generation },
+});
 
-function answer(res: ServerResponse, found: Answer) {
-  if (found.kind === 'pending') return json(res, 202, { pending: true });
-  if (found.kind === 'failed') return json(res, 503, { error: found.error });
-  if (found.kind === 'gone') return json(res, 409, { error: 'That reading is no longer kept; load the new reading.' });
-  if (found.kind === 'missing') return json(res, 404, { error: 'This reading holds nothing by that id.' });
-  return send(res, 200, JSON_TYPE, found.json, { [GENERATION]: found.generation });
-}
-
-function read(res: ServerResponse, url: URL, reads: Reads) {
-  const name = url.pathname.slice('/api/'.length);
-  if (name === 'status') return json(res, 200, reads.status());
-  if (name !== 'sheet' && name !== 'thing') return json(res, 404, { error: 'No such read: the reads are status, sheet and thing.' });
-  const standing = Standing.safeParse(url.searchParams.get('standing'));
-  if (!standing.success) return json(res, 400, { error: 'A read names its standing: standing=recorded or standing=here.' });
-  if (name === 'sheet') return answer(res, reads.sheet(standing.data));
-  const id = url.searchParams.get('id');
-  if (!id) return json(res, 400, { error: 'A thing read names its thing: id=<id>.' });
+function api(url: URL, state: Store) {
+  if (url.pathname === '/api/status') return json(200, status(state));
+  const detail = url.pathname === '/api/theory';
+  if (!detail && url.pathname !== '/api/sheet') return json(404, { error: 'The available reads are status, sheet and theory.' });
+  const id = url.searchParams.get('id') ?? '';
   const generation = url.searchParams.get('generation');
-  if (!generation) return json(res, 400, { error: "A thing read names the generation of the page's sheet: generation=<generation>." });
-  return answer(res, reads.thing(standing.data, id, generation));
+  if (detail && !id) return json(400, { error: 'Choose a theory with id=<id>.' });
+  if (detail && !generation) return json(400, { error: 'Give the generation of the current sheet.' });
+  if (!state.active) return state.error === null ? json(202, { pending: true }) : json(503, { error: state.error });
+  if (!detail) return found(state.active.generation, state.active.sheet);
+  const reading = [state.active, state.previous].find((item) => item?.generation === generation);
+  if (!reading) return json(409, { error: 'That reading is no longer kept. Load the new reading.' });
+  const body = reading.theories.get(id);
+  return body === undefined ? json(404, { error: 'This reading holds nothing by that id.' }) : found(reading.generation, body);
 }
 
-/** The request handler: `token` is the launch token, `page` the built page, `reads` the reading held. */
-export function door(token: string, page: Page, reads: Reads): RequestListener {
-  const files = new Map([
-    ['/', { type: 'text/html; charset=utf-8', body: page.html }],
-    ['/index.html', { type: 'text/html; charset=utf-8', body: page.html }],
-    ['/explorer.js', { type: 'text/javascript; charset=utf-8', body: page.script }],
-    ['/explorer.css', { type: 'text/css; charset=utf-8', body: page.style }],
-  ]);
-  return (req, res) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-    res.setHeader('Content-Security-Policy', POLICY);
-    try {
-      const origin = originOf(req.socket.localPort ?? 0);
-      if (req.headers.host !== new URL(origin).host || (req.headers.origin !== undefined && req.headers.origin !== origin))
-        return json(res, 403, { error: 'Only the serving loopback origin is allowed.' });
-      if (req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: 'Cross-site requests are refused.' });
-      if (req.method !== 'GET') {
-        res.setHeader('Allow', 'GET');
-        return json(res, 405, { error: 'The explorer answers GET reads only.' });
-      }
-      const url = new URL(req.url ?? '/', origin);
-      if (url.pathname.startsWith('/api/')) {
-        if (!authorised(req.headers.authorization, token))
-          return json(res, 401, { error: 'Open the launch URL forma-explorer serve printed: it carries the token these reads need.' });
-        return read(res, url, reads);
-      }
-      const file = files.get(url.pathname);
-      if (!file) return json(res, 404, { error: 'No such file of the explorer.' });
-      return send(res, 200, file.type, file.body, { 'Cache-Control': 'no-cache' });
-    } catch (error) {
-      return json(res, 500, { error: messageOf(error) });
+export function application(origin: URL, token: Redacted.Redacted<string>, files: Assets, current: Effect.Effect<Store>) {
+  return Effect.gen(function* () {
+    const request = yield* HttpServerRequest;
+    const { headers } = request;
+    if (headers.host !== origin.host || (headers.origin !== undefined && headers.origin !== origin.origin))
+      return json(403, { error: 'Only the serving loopback origin is allowed.' });
+    const site = headers['sec-fetch-site'];
+    if (site && site !== 'same-origin' && site !== 'none') return json(403, { error: 'Cross-site requests are refused.' });
+    if (request.method !== 'GET') return json(405, { error: 'The explorer answers GET reads only.' });
+    const url = URL.parse(request.url, origin);
+    if (!url || url.origin !== origin.origin) return json(400, { error: 'Use a local Explorer address.' });
+    if (url.pathname.startsWith('/api/')) {
+      if (!authorised(headers.authorization, token))
+        return json(401, { error: 'Open the launch URL printed by forma-explorer serve to read this project.' });
+      return api(url, yield* current);
     }
-  };
+    const file = files.get(url.pathname);
+    if (!file) return json(404, { error: 'No such file of the explorer.' });
+    return Response.text(file.body, { contentType: file.type, headers: { 'Cache-Control': 'no-cache' } });
+  }).pipe(Effect.map(Response.setHeaders(safeHeaders)));
 }

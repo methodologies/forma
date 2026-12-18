@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "participants": [
+    {
+      "id": "warehouse",
+      "kind": "actor",
+      "name": "Warehouse operator"
+    },
+    {
+      "id": "dispatch",
+      "kind": "component",
+      "name": "Dispatch"
+    },
+    {
+      "id": "finance",
+      "kind": "component",
+      "name": "Finance"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "collect",
+      "from": "warehouse",
+      "to": "dispatch",
+      "title": "The operator reports collection of a shipment"
+    },
+    {
+      "id": "bill",
+      "from": "dispatch",
+      "to": "finance",
+      "title": "Collection opens an invoicing obligation"
+    },
+    {
+      "id": "issue",
+      "from": "finance",
+      "to": "dispatch",
+      "title": "Issuing the invoice closes pending work"
+    },
+    {
+      "id": "receipt",
+      "from": "dispatch",
+      "to": "warehouse",
+      "title": "Dispatch returns the collection receipt"
+    }
+  ]
+}

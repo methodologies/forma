@@ -1,0 +1,76 @@
+const FILTER_DELETED: Bool;
+
+struct State {
+    server_live: Bool,
+    visible: Bool,
+    local_deleted: Bool,
+    committed: Bool,
+    requested: Bool,
+    snapshot_live: Bool,
+    pending: Bool,
+    late_reply: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            server_live: true, visible: true, local_deleted: false, committed: false,
+            requested: false, snapshot_live: false, pending: false, late_reply: false,
+        }
+    }
+
+    action request(self) -> State {
+        require !self.requested && (!self.local_deleted || self.committed);
+        Self { ..self, requested: true, snapshot_live: self.server_live, pending: true }
+    }
+
+    action delete_offline(self) -> State {
+        require !self.local_deleted;
+        Self { ..self, local_deleted: true, visible: false }
+    }
+
+    action reconnect_and_commit(self) -> State {
+        require self.local_deleted && !self.committed;
+        Self { ..self, committed: true, server_live: false }
+    }
+
+    action replace_list(self) -> State {
+        require self.pending && (!self.local_deleted || self.committed);
+        Self {
+            ..self,
+            visible: self.snapshot_live && !(FILTER_DELETED && self.local_deleted),
+            pending: false,
+            late_reply: self.committed && self.snapshot_live,
+        }
+    }
+
+    action next(self) -> State {
+        any { self.request(), self.delete_offline(), self.reconnect_and_commit(), self.replace_list() }
+    }
+
+    fn never_reappears(self) -> Bool {
+        self.local_deleted ==> !self.visible
+    }
+
+    fn delivered_late() -> Temporal {
+        possibly(fn(s: State) { s.late_reply })
+    }
+}
+
+model replace {
+    const FILTER_DELETED = false;
+    init = State::init;
+    next = State::next;
+    invariants = [State::never_reappears];
+    deadlock = false;
+}
+
+model filtered {
+    ..replace;
+    const FILTER_DELETED = true;
+}
+
+model filtered_delivery {
+    ..filtered;
+    properties = [State::delivered_late];
+}

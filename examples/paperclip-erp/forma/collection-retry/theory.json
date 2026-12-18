@@ -1,0 +1,22 @@
+{
+  "format": 3,
+  "title": "Shipment receipts after invoicing",
+  "context": "Finance closes a pending obligation when it invoices a shipment. A reply can be lost before the warehouse learns of the collection. The receipt may need to outlive the obligation.",
+  "models": [
+    {
+      "id": "collection",
+      "file": "designs/collection.spock",
+      "meaning": "Dispatch and Finance keep a durable receipt for the same collection, independently of pending work.",
+      "represents": "proposal",
+      "variants": {
+        "pending_as_receipt": "fault"
+      }
+    }
+  ],
+  "about": [
+    "collect",
+    "bill",
+    "issue",
+    "receipt"
+  ]
+}

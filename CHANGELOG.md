@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Keep component behaviours, claims and executable theories in `forma/`.
+- Spock 0.18.0 checks formal models and tests running code against them.
+- The CLI and Explorer trace claims to findings and named runs. They show
+  what needs review when code, models or Checks in Intent 0.4.0 change.
+
 ## 0.2.0
 
 - Use Intent 0.3.0 to select Checks for a change and link them to formal

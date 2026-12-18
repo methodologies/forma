@@ -1,0 +1,21 @@
+{
+  "title": "A second request after a snooze",
+  "description": "A snooze replaces the queue entry. Ten minutes later a new occurrence is due. If the app opens after that time, the scheduler sends a late request for it.",
+  "interactions": [
+    "snooze",
+    "send"
+  ],
+  "uses": [
+    "entity:occurrence"
+  ],
+  "files": [
+    "src/reminders/snooze.js"
+  ],
+  "intent": [
+    {
+      "relationship": "realises",
+      "record": "behavior:snoozed-reminder-comes-back-once",
+      "check": "once-after-ten-minutes"
+    }
+  ]
+}

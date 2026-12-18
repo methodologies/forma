@@ -1,105 +1,76 @@
 # Set up Forma
 
-Use a Mac with Apple silicon and Node 24 or later. You can start an
-examination and read saved evidence without installing an engine. Forma
-includes Intent 0.3.0 for projects that use it.
+Use Node.js 24 or later on macOS or Linux, arm64 or x64. The package
+includes the CLI, Explorer, Library, Base and Intent 0.4.0. You can read
+saved evidence without installing Spock or Z3.
 
-## With npm
+## Install the commands
 
-1. Install the package.
+Install the 0.3.0 package from a registry carrying that version or
+from a local npm tarball. Choose one installation.
 
-   ```bash
-   npm install --global --ignore-scripts @methodologies/forma
-   ```
-
-   It puts `forma`, `forma-explorer` and `forma-toolchain` on your path.
-   The package includes the contracts in `spec/`, the agent base and the
-   built explorer. The documentation, examples and tests are in the checkout.
-
-2. [Check the installation](#check-it). [Fetch the toolchain](#the-toolchain)
-   before you run TLC or Alloy or submit a design answer containing
-   TLA+ or Alloy text.
-
-## From a checkout
-
-You also need git and pnpm. These pages assume a checkout at `~/forma`.
-
-1. Get Forma and its dependencies.
-
-   ```bash
-   cd ~
-   git clone https://github.com/methodologies/forma.git forma
-   cd forma
-   pnpm install
-   ```
-
-2. Build the explorer's page. Repeat after updating the checkout.
-
-   ```bash
-   pnpm build
-   ```
-
-3. Put the commands on your path.
-
-   ```bash
-   mkdir -p ~/bin
-   ln -s ~/forma/apps/cli/src/cli.mjs ~/bin/forma
-   ln -s ~/forma/apps/cli/src/setup-toolchain.mjs ~/bin/forma-toolchain
-   ln -s ~/forma/apps/explorer/src/server/cli.ts ~/bin/forma-explorer
-   ```
-
-   If `~/bin` is missing from your path, add `export PATH="$HOME/bin:$PATH"`
-   to `~/.zshrc` and open a new terminal.
-
-4. [Check the installation](#check-it). To read a recorded example, run
-   the following from the checkout.
-
-   ```bash
-   forma --project examples/lease read lease
-   ```
-
-## Check it
-
-Read a new project. The following commands leave the folder empty.
-
-```bash
-mkdir ~/try-forma && cd ~/try-forma &&
-forma read
+```sh
+npm install --global @methodologies/forma@0.3.0
 ```
 
-Expect `No examinations yet`. [Start an examination](start-a-project.md),
-[inspect a recorded project](explore-a-project.md) or
-[write a design brief](build-a-design-argument.md).
+```sh
+npm install --global ./methodologies-forma-0.3.0.tgz
+```
 
-To connect an existing Intent project, run `forma checks` at its root.
-Use `forma intent validate` to investigate any errors. If the project
-has no Checks, [write one before linking](review-a-check.md). To create
-a new Intent project, choose the code roots first. By default,
-`forma intent start` treats the whole project as a code root. A visible
-design file naming an Intent record can then trigger `CODE_NAMES_ID`.
-Use `forma intent start --code-root src` if the code lives in an existing
-`src/` folder. Repeat `--code-root` to include other code folders.
+Run `forma --version`. Expect `0.3.0+` followed by twelve hexadecimal
+digits that identify the build. Use `command -v forma` to check which
+installation your shell found.
 
-## The toolchain
+If you have a project, start with `forma guide using`. To try the
+starter in an empty directory, [run a model](#run-a-model) here or
+follow `forma guide base` in your terminal. When you’re ready to
+write your own theory, `forma guide` walks you through it.
 
-1. For TLC or Alloy, fetch the pinned Java runtime and both engines.
+## Run from source
 
-   ```bash
-   forma-toolchain
-   ```
+From the repository root use pnpm 11.9.0 and the locked dependencies.
+Keep the project selection explicit when reading an example.
 
-   The command downloads about 71 MB, checks each size and SHA-256 against
-   `apps/cli/src/toolchain.json` and unpacks Java in
-   `~/Library/Caches/forma/toolchain`. It prints `toolchain ready in <folder>`
-   once Java runs. No separate Java installation is needed. For a different
-   location, set `FORMA_TOOLCHAIN` to its absolute path for the fetch and
-   for every Forma command, including an agent's.
+```sh
+pnpm install --frozen-lockfile
+pnpm forma --project examples/reminders read attempts --finding same-requests
+pnpm explorer --project examples/reminders
+```
 
-2. If a run reports a missing or changed file, run `forma-toolchain` again.
-   It keeps files matching their pins and replaces a changed runtime, even
-   if the only difference is a `.DS_Store` file. Upgrading Forma keeps the
-   cache.
+The saved finding explains why a notifier cannot reliably suppress
+a retry without losing a snooze. Look for **Reopen**. Explorer
+prints a local URL. Stop it with Ctrl+C. From the checkout root,
+`node apps/cli/src/cli.mjs` is the source equivalent of `forma`.
+For a standalone export, build the page first.
 
-Spock and Quint use [separate executables](../reference/toolchain.md) you
-supply. The lifecycle engine belongs to the design argument and runs inside
-Forma.
+```sh
+pnpm build
+node apps/explorer/src/server/cli.ts export --project examples/reminders dist/reminders
+```
+
+The export directory must be new or empty and outside the selected project.
+
+## Run a model
+
+Use `forma-toolchain`, or `pnpm toolchain` at the source root, to install
+the pinned Spock archive. Run the printed `export FORMA_SPOCK=…` command
+in your shell. To use an existing installation, set `FORMA_SPOCK` to
+the absolute path of Spock 0.18.0. For proofs set `FORMA_Z3` to the
+absolute path of a trusted Z3 executable. Keep both outside the project.
+See [toolchain details](../reference/toolchain.md) for offline installation.
+
+In a new working directory, run
+
+```sh
+forma --project . init delivery --example
+forma --project . run delivery --name lost-reply
+forma --project . review --strict
+```
+
+Expect `no-counterexample` for `once`, `witness` for `retry` and
+`counterexample` for `forget`. The last result is a deliberate
+failure in the model that never records the key. Review reports
+no outstanding work and one gap. The design has no refinement to
+a simpler specification. Keep this directory and [compare the saved
+histories](start-a-project.md#compare-the-control) to see when the
+retry makes a second change.

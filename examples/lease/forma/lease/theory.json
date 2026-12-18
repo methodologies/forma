@@ -1,0 +1,18 @@
+{
+  "format": 3,
+  "title": "Publication rights across a lease handover",
+  "context": "A publisher’s request can reach the catalogue after its lease expires. The store needs a rule for late writes both before and after another publisher takes over.",
+  "models": [
+    {
+      "id": "design",
+      "file": "designs/lease.spock",
+      "meaning": "Publishers A and B take turns holding the search index lease. The store processes requests independently of the lease service.",
+      "represents": "proposal"
+    }
+  ],
+  "about": [
+    "grant",
+    "write",
+    "fence"
+  ]
+}

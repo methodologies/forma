@@ -1,298 +1,327 @@
-# Explore a project
+# Read an investigation in Explorer
 
-To see whether a change fixed a failure, compare the same event in two
-saved revisions. Explorer reads the evidence without running an engine
-or changing your project.
+A reminder goes out at 09:00 and again at 09:13. Suppressing the
+second request would stop a duplicate. It could also silence a
+reminder the person snoozed. Start where the proposed filter would
+run, at the notifier.
 
-Run the examples from a [built checkout](set-up.md#from-a-checkout).
-Substitute your project directory to explore your own work.
+From the checkout root, open [Reminders](../../examples/reminders/README.md)
+with the installed command or its [source equivalent](set-up.md#run-from-source).
 
-```bash
-cd ~/forma
-forma-explorer serve --project examples/lease
-```
-
-Open the full URL from the terminal and keep it private. Its fragment
-authorises the tab to read from `127.0.0.1`. If a tab asks for the launch
-URL, reopen the original. Explorer may cache readings outside the project.
-After a change, select **new reading** when offered. Stop the server with
-Control-C before opening another project.
-
-## Compare two revisions
-
-In [Lease](../../examples/lease/README.md), a catalogue entry selects the
-index that serves queries. Once worker B takes over, the store must reject
-worker A’s delayed request and leave the index unchanged.
-
-**Examinations** opens at the current revision of `lease`. This example
-has neither a brief nor an Intent project.
-
-1. Select **Revision 1** above **Findings**. Open **lease / stale-write**.
-   The trace opens at the end. Use **back to the start**, then **next**.
-   A checks its lease and queues a request with token 1. The lease
-   expires. B takes over with token 2.
-   At `State::deliver("A")`, `live` changes from `Original` to `IndexA`.
-   Spock found a `counterexample` while B’s request was still `Unsent`.
-
-2. Open **lease / induction**. Spock and Z3 proved 37 of 38 obligations.
-   Read **Before** in the failed **Proof step**. B’s request already says
-   `Rejected`. Spock reports that state unreachable through depth 6.
-   The proof attempt is `inconclusive`. The search in `stale-write` gives
-   a path from the initial state to a stale write with B still `Unsent`.
-   To inspect the model, follow **lease.spock** beside the tool name.
-   Return to the question through **Findings**.
-
-3. Still in revision 1, open **lease / late-delivery** and select
-   **Compare this question**. Explorer pairs the same question ID in
-   revision 1 on the left and revision 2 on the right. Both findings
-   say `witness`. Both models allow B to publish before A’s request
-   arrives. Compare the index that readers see afterwards.
-
-4. Jump to **Recorded states**. Select step 5 on each side. B has made
-   `IndexB` live in both. At step 6, look at `request` and `live`. On
-   the left the store applies A’s request and switches to `IndexA`.
-   On the right it rejects A’s request and keeps `IndexB`.
-
-   To check the wording, follow the question above either history.
-   **Back** returns to that link with both histories at the steps and
-   values you selected. Reloading keeps the pair of questions and
-   starts each history again at its last step.
-
-5. In **Source bindings**, find `action:deliver-index`. On the right,
-   expand `if token == self.fence`. The store now compares the token
-   with the latest grant number, the *fence*, in the same transaction
-   as the write. Under **Bound to**, follow **lease / stale-write**.
-   Spock searched 20 distinct states in revision 2 without a counterexample.
-   In **lease / induction**, Spock and Z3 proved all 38 obligations.
-
-6. Open **lease / expiry-gap**. A can still publish after expiry while
-   the fence is 1. Protection starts at B’s grant. Read **Scope**,
-   **Assumptions** and **Limits**. The model allows one handover and
-   at most one request per worker. Verify that the real store advances
-   the fence with the grant and checks it atomically on every write.
-
-### Check which run you are reading
-
-In **Compare**, choose a question and revision together on each side.
-An earlier revision can still offer a question since removed. You see
-its latest matching answer up to that revision. You cannot choose an
-individual run in the comparison.
-
-Compare revisions 4 and 3 of the [payment examination](start-a-project.md#hand-on-the-result).
-Both columns report 19 states and `no-counterexample`. The note under
-**Finding** identifies a single run from revision 3. Only revision 4
-names arrivals after minute 15 among the cases left out. The author made
-a limit explicit. The search covered the same arrivals all along.
-
-Follow **Run from revision** to the original wording and inputs. Open
-**native result** for the tool’s report and **Earlier runs** for other
-executions in that revision, if any. If you run the question again in
-revision 4, the two columns can agree on the outcome and show different
-runs.
-
-- **No native questions in this revision** means the author saved a
-  concern without specifying any operation to run.
-- **not run** means no saved run matches this question and its inputs.
-- **run due again** means the Forma build changed. The answer remains
-  readable.
-- `inconclusive` means the tool ran and left the question open.
-
-Check the origin of the [record](../../spec/checks.md#storage). Its digest
-detects accidental damage, but a writer can replace it. Before running
-any model, inspect **All native files**. Run only models you trust.
-
-## Follow one subject through two models
-
-For a first comparison, open [Todos](../../examples/todos/README.md).
-Follow `claim:never-reappears` from a proof about the server to a
-counterexample on a device. The [walkthrough](../explanation/claim-meanings.md)
-explains how both results can hold.
-
-To compare evidence from two different tools, open Reminders.
-
-```bash
+```sh
 forma-explorer serve --project examples/reminders
 ```
 
-Compare two interruptions that leave the same pending entry. The
-person receives a notification in only one of the histories.
+Open the URL it prints. Keep that launch URL private. It permits
+reading the project on loopback. Explorer removes the credential from
+the address. Stop the server with Ctrl+C. Opening a reading runs
+neither the application nor Spock, the tool that checks the models.
 
-1. Open **Subjects** and choose **Claims**. Compare the entries for
-   `claim:recovery-completes` and `claim:one-delivery`. The first has
-   no bound question. The second has several outcomes. Choose **Shared
-   subjects** to keep only claims declared in several examinations.
-   Open `claim:one-delivery` and compare the two meanings. **Depends on**
-   and **Used by** show direct neighbours. Each model needs its own evidence.
+## Begin with the decision
 
-2. Inspect the bindings. In `recovery`, `Reminder.tla:36` requires one
-   delivery *if* processing reaches `Recorded`. In `policy`,
-   `Recovery.als:18` requires `Retry` if the crash preceded the send
-   and `Skip` if it followed the send. Use **Next** beside
-   `ExactlyOneAtFinish` to find `Blind`. Open **Full source** to
-   check the meaning of the highlighted text.
+1. In **System**, open **Notifier** under **Reminders app**. Under
+   **Related theories**, follow the finding that begins “The notifier
+   cannot distinguish a retry”. It opens in the **Map** of `attempts`,
+   the theory about the app. Read the **Reopen condition**. A new
+   field that distinguishes the requests could change this conclusion.
+2. Open **after-snooze · run same-requests**. The experiment checked a
+   saved recording. Move the slider to step 2. **Recorded · line 2**
+   gives reminder 7, minute 553 (09:13), a late flag of `true` and
+   two calls. The script snoozed the reminder at 09:02, making the
+   new occurrence due at 09:12. The request carries no due time.
+3. Under **Unobserved fields at this step**, expand **One possible
+   explanation**. Spock supplies `occurrence = 1`, a retry of the
+   original occurrence. Even the snooze recording fits that explanation.
+   The notifier never received that number.
+4. Open **Changed model description · requests**. The wording now
+   makes the source of that number explicit. **Reviewed interpretation**
+   beside the citation gives the reason for accepting the recorded
+   result with that reading. **No review pending** refers to that
+   judgement. It gives the notifier no new information.
 
-3. Choose **Compare bound questions**. Set the questions below, jump
-   to **Recorded states** and select each crash. Both show `Recovering`.
-   The scheduler sees a pending entry in both histories. Choose
-   `deliveries` from **All values** on each side, then select **Recover**
-   to see what the person experiences.
+**Close** or Escape returns to the citation. Back takes you to the
+part of the app you came from. To continue into the experiment, use
+**Open experiment** in the evidence panel.
 
-   | Selection | Left question | Right question |
-   | --- | --- | --- |
-   | Question | **recovery / retry** | **recovery / skip** |
-   | Step | **2 · CrashAndRestart** | **1 · CrashAndRestart** |
-   | Crash | After sending | Before sending |
-   | `deliveries` at restart | 1 | 0 |
-   | `deliveries` after recovery | 2 | 0 |
+## Compare the histories
 
-Choose each side’s step and value independently. A path selector appears
-on a side with several paths. The address keeps the questions you select.
-Note paths, steps and values separately. Match events by what happened.
-Names and step numbers can mislead. For a proof the comparison says
-**No recorded states**. Follow the question link to inspect the
-obligations and any failed step.
+In the `attempts` theory, open **Experiments** and select **after-snooze**.
+Choose **Compare run** and put **after-stop** on the other side. Both
+recordings belong to the run `same-requests`. Compare step 1 on both
+sides, then step 2. The times change between steps. At each step the
+two histories agree, so a filter using only that request history must
+make the same decision for both.
 
-**Compare bound questions** lists only current questions bound to the
-subject. Select **All questions** for earlier revisions or for
-**policy / possible**, which has no binding to this claim.
+In **Experiments**, open **possibilities**, then **Compare run**.
+Now the two sides are paths through a model. At step 2 the occurrence
+numbers differ. These paths explain how two different events could
+give the notifier the same inputs. To test a changed scheduler,
+[compare fresh executions](observe.md#compare-fresh-executions).
 
-### Check what would prevent the failure
+To see what the app did after a stop, compare **driver** and
+**one-call** in run `retry-after-stop`. In each history selector
+choose **Driver episode 1 · seed 0**. Check for **Both histories have the
+same requests, including reset.** Both experiments used one driver.
+Here step 1 resets the session. The second
+call appears at step 3. Both tests saw it. The `measured` target in
+**driver** allows that call. The `just_once` target in **one-call**
+predicts suppression, so the second call contradicts it.
 
-- In **Examinations**, open `recovery`. In **Declared transitions**,
-  select `action:crash-and-restart`. The author describes two routes to
-  `Recovering`. The TLC traces show both can occur. In `atomic`, TLC found
-  no counterexample with sending and recording indivisible. Check
-  whether the app guarantees that both operations succeed together.
-- Under **Findings** in `policy`, open `possible`. Alloy shows that both
-  histories can look pending. In `every`, a counterexample refutes the
-  assertion that *every* rule works. In `blind`, Alloy searched for
-  *any* rule that works with only that observation and found none in scope.
-- Open `receipt`. This time Alloy found a witness. `Policy$0.decide`
-  pairs `Pending` with `Retry` and `Receipt` with `Skip`. The rule needs
-  a receipt that survives a crash. The test notifier starts each process
-  with an empty list.
+Change only the **driver** side to **Driver episode 3 · seed 2**.
+The displayed steps still agree. The request at step 1 differs
+because reset includes the seed shown in the selector. Restore
+episode 1 before comparing the predictions.
 
-## Read a Check
+Open **one-call** for the detail. The original failing episode
+includes the request `Queue::start_late` even though Spock left it
+outside action coverage. The next two episodes are attempts to
+shorten the failure and can pass. The Spock report still concerns
+the original failure.
 
-In Reminders, two examinations inform the same Intent Check. Links
-appear on the current revision of each examination.
+With **Link steps** on, both sides move together by position. Check
+the actions before drawing a conclusion. The shorter side can end
+first. Turn linking off to choose a different event on each side.
 
-1. In `policy`, follow **1 Intent Check**. Read **Claim at link**,
-   **Reason** and **Relies on**, then follow
-   `behavior:reminder-fires-time-once-even:fires-once-after-restart`.
-   Or search **Intent Checks** for `fires-once-after-restart`.
+**Compare run** keeps the open answer. For a new selection without
+a run name, Explorer and `forma compare` use the same rule. After
+a revert an earlier run can match today's inputs again. Choose among
+parallel answers by name. To repeat the comparison in the CLI, use
+`--left-run` and `--right-run`.
 
-2. Compare **Holds when** and **Fails when** with the model. One
-   notification can still arrive too late or lack the late marker.
-   The effective method under **Applied by** is `test`. **Tests** names
-   `fires once after restart` in `tests/scheduler/restart.test.js`.
-   It covers three starts without interrupting the scheduler between
-   sending and recording. [Apply the Check](review-a-check.md) separately.
+## Follow a claim into the app
 
-3. Under **Linked examinations**, follow **recovery / retry** to the
-   current question or **Linked at** to the revision behind the link.
-   If **Link needs review** appears, check what changed. Even if Intent
-   is unavailable or the Check is missing, the saved claim and reason
-   remain readable. A current link gives no verdict on the software.
+In **System**, open **Scheduler** under **Reminders app**. Open **A retry after a stop**.
+Follow **States and transitions** from **Due** to **Requested**.
+Recording the send leads to **Recorded**. Restarting before that mark
+leads back to **Due**. These steps describe the author’s account.
 
-## Compare a search, a proof and a sample
+Return to the behaviour. **One request per occurrence** is labelled
+as a hypothesis. Open the finding under **Challenges this claim**.
+Its drive test `one-call` cites the app. The model predicted that
+the scheduler would suppress the retry. The app requested it again.
 
-```bash
-forma-explorer serve --project examples/paperclip-erp
+For the model’s interpretation return to the claim and expand
+**In the model**. Follow the numbered line beside
+`Queue::one_call_per_occurrence`. Line 51 in `queue.spock` selects
+the invariant. Scroll up to the definition at lines 32–33. It checks
+only the original due time of 540 minutes. One repeated request at
+that time refutes a claim about every occurrence.
+
+From **Scheduler**, follow **A second request after a snooze**.
+Two findings use this behaviour. Choose **The notifier cannot
+distinguish a retry from a snoozed reminder using the fields it receives.**
+The run `same-requests` pairs the `after-stop` and `after-snooze`
+recordings with the two model histories in `possibilities`. Return
+to the behaviour and expand **Intent** for the promise about the
+ten-minute interval. A request after a late start leaves the exact
+timing at the phone open.
+
+## Find the limits of a proposed fix
+
+In **System**, open **Delivery worker** under **Receipt prototype**.
+Follow **A durable receipt for each occurrence**. The theory `occurrences`
+covers a proposed design and a separate program. Its worker retries
+with the same key. A snooze gets another key.
+
+In **Map**, follow **stable** and **worker**. They check two steps
+of the design, from provider to promise and from worker to provider.
+Compare the provider each step assumes. Open **end-to-end** for a
+direct check of the worker model against the promise. Only **drive**
+ran the prototype. **restart** checked a saved recording. None of
+these results establishes that the app's scheduler uses this design.
+
+In **Experiments**, choose **interrupted**. Step 3 leads back to
+step 2. The worker can keep retrying without ever marking the queue.
+Compare the scheduling assumption in **progress** before promising
+completion. [Follow the refinement](refine.md) for the limits of each
+model and the observations that reach the prototype.
+
+Use **Models** to read a term beside its binding. A line reference
+opens the current source at that term. **Source as run** on a saved
+answer shows the file that Spock used.
+
+## Follow a branch
+
+**System** shows the parts and interactions the project declares.
+**Theories** offers the team's ways of organising the work. A
+project without a declared system opens on **Theories**. Choose a
+theory’s short label in a directory with several theories to narrow
+the list. Choose its title to open the **Map**. **Theory paths** leads
+back to related parts and branches.
+
+In **Theories**, choose **Components**, then **Scheduler**. Under
+**Files**, choose **Models** and open `requests.spock`. Under
+**Declared in Forma**, follow **requests**. The notifier receives
+`reminderId`, `at` and `late`. The recorder expresses the attempt time in
+minutes and counts calls. The model adds a possible occurrence number.
+Follow **premise:observer** in **Vocabulary** for the assumption behind
+this choice. The model uses the premise without binding it to a line of
+source. Follow **queue** from `queue.spock` for the send and mark steps.
+
+Return to **Theories**. Select **Domains**, then **Delivery** and
+**Retries** on successive rows. Both `attempts` and `occurrences`
+concern retries. Choose **Progress** alongside **Retries** and only
+`occurrences` remains.
+
+To compare the routes in the terminal, run these commands from
+`examples/reminders`.
+
+```sh
+forma --project . view files --under Components/Scheduler --group Models
+forma --project . view --under Domains/Delivery/Retries
+forma --project . view --under Domains/Delivery/Progress
+forma --project . view files --under Domains/Delivery/Progress --group Models
 ```
 
-In Paperclip ERP, a warehouse retries a collection after losing the reply.
-Track the physical movement and the obligation to invoice separately.
-Either could occur twice.
+Open **Checks**, **Subjects** or **Files**. The path follows you.
+Choose **Models** on the Files page. **Progress** has one theory
+and five model files. Three belong to `occurrences` and two reach
+it through findings in the app theory.
 
-1. In `collection-retry`, open `before-and-after-issue`. Find
-   `State::retry("A")` on either side of `State::issue_invoice("A")`.
-   Spock found a history that includes both retries.
+| File | Connection to the proposal |
+| --- | --- |
+| `promise.spock` | The promise the design must preserve |
+| `receipt.spock` | The provider design |
+| `worker.spock` | The model of the worker |
+| `requests.spock` | `key-lifetime` cites the app's `same-requests` finding |
+| `queue.spock` | `worker-restart` cites the app's `retry-window` finding |
 
-2. Compare `check-collection-receipts` with `prove-collection-receipts`.
-   Dispatch and Finance both consult a permanent shipment receipt.
-   For `shipment_receipt`, Spock searched 324 distinct states without
-   a counterexample. Spock and Z3 proved all 144 obligations. The proof
-   covers any number of steps with one order, two fixed shipments and
-   atomic commits. It leaves eventual invoice issue open.
+Open either app file to follow its connections. Select **Reset**,
+then **Theories**, to see the default classification.
 
-3. In `forget-issued-work`, Finance looks only for pending work, which
-   invoice issue clears. Spock found a counterexample. Open
-   `sample-queue-replay` for a smaller Quint model of the same fault.
-   At `Retry A`, `movementsA` stays at 1 and `obligationsA` rises to 2.
-   The duplicate is an obligation. A second invoice need never follow.
-   The sample tells you neither how often this happens nor which record
-   the software consults.
+The [view file](../../examples/reminders/forma/view.json) names these
+routes. Run `forma --project . view --tree` inside `examples/reminders`
+to see them in the CLI. See [Organise a project](../../base/navigation.md) to name
+different routes in your own project.
 
-## Read the brief
+## Enter from another direction
 
-In **Brief**, use the contents to reach a passage. In the notes beside
-it, open an underlined name to inspect a claim or follow a scenario
-through its lifecycle. You can also reach the brief from a citation.
+- **Checks** gathers the theories linked to one Intent Check. Read
+  the limit beside each connection. **Intent** inside a theory shows
+  the owning record, surrounding paragraph, conditions and test ties.
+  On **once-after-ten-minutes**, read what happens if the app is
+  closed at the deadline. Follow the test path to see which theories
+  use it. If the wording has changed, open **Check at the time of
+  linking** to compare the earlier account.
+- **Subjects** compares local meanings. Try `entity:occurrence`.
+  The notifier model can only infer the number the provider stores.
+- **Files** starts with the code. Select **Watched files** and
+  open `src/scheduler/scheduler.js`. Expand **Declared in Forma**.
+  Follow **premise:observer** to the meaning that depends on the
+  request format. Return to the scheduler file.
+  Four experiments watch the scheduler directly. Two premises in
+  `vocabulary.json` watch it too. A change here means rerunning
+  **driver** and **one-call**, which actually call this code. It
+  also means reconsidering five readings of models or recordings.
+  Four distinct findings depend on that work. Two belong to the
+  proposal and cite findings about the app. Follow a citation
+  from **key-lifetime** to **same-requests** to read the reason.
+  Rerunning a trace alone would read the old observations again.
+  The recorder shown on the experiment lets you [compare fresh
+  executions](observe.md#compare-fresh-executions) in the CLI.
+  Compare a direct tie such as `tests/reminders/snooze.test.js`.
+  Back restores the filter and your place.
+- **Search** in the header reaches the whole project. Try
+  `prototype/delivery.mjs`. Open the file directly or follow one
+  of the related experiments. Escape closes the dialog.
+- The top **Review** covers the project. A theory's **Review**
+  isolates the work in that theory. On a long list select a branch,
+  a theory or a kind of work. Check for unreadable theories before concluding
+  that nothing else depends on a term.
+- Below the work, **Gaps in the argument** groups the connections
+  that need judgement. Even with **No outstanding review**, follow
+  `occurrences · worker` to see where two refinements meet.
+  Compare the middle models before relying on both results together.
 
-1. In Paperclip ERP, find `claim:recoverable-invoice` in **Subjects**.
-   Compare `finance_can_find_it` with **Current design page**. The model
-   records whether Finance can find a pending obligation or an invoice.
-   The design also requires the right customer and amount. If the citation
-   needs review, match **Hash at save** to a copy in your version history.
-   Explorer shows the current text when available.
+## Prepare a proposal
 
-2. Follow *Every collected shipment keeps one correct invoice or its
-   obligation* into the brief. In the notes beside **The boundary of the
-   result**, open the claim of that name. Its standing comes from the
-   [design account](read-the-account-and-the-box.md). Neither the citation
-   nor the shipment proof establishes it. Under **Subjects citing**, follow
-   **collection-retry / claim:recoverable-invoice** back to its declaration.
+In **System**, open **Notifier** and follow the finding about a retry
+and a snooze. In **Map**, under **same-requests**,
+expand **Prepare an Intent proposal**. Choose an Intent layer. Read
+the draft down to the conditions for reopening the finding. Choose
+**Select draft**, then copy the selected Markdown into a discussion.
+Changing the layer alters the heading and the example command. The
+owner still has to decide what to require.
 
-3. Select **Brief**. The default, **as recorded**, uses each run’s
-   recorded versions with the project’s files and pins. Select **here**
-   to use this machine’s versions, as `forma account` and `forma box` do.
-   Both show the same examination results.
+The preview uses the evidence in this reading. Run the printed
+command from the project's root. Its `--project .` keeps the same
+boundary even inside a larger checkout. It reads the current files.
+If the two drafts disagree, check the run names and any warning about
+changed evidence. See
+[the proposal guide](intent.md#start-from-a-finding) to supply different
+wording. Preparing a draft makes no edit to Intent.
 
-### Start from a brief alone
+## Return to a live reading
 
-```bash
-forma-explorer serve --project examples/export-ticket
+Copy the address while inspecting a step. It includes the run,
+history (`path`) and position (`step`), and both sides of a comparison.
+
+To share the step, copy only the part beginning with `#` after the
+page opens. Keep the printed launch URL private. Your colleague opens
+their own copy of the project using their launch URL. Once the page
+loads, they replace the fragment in that same tab with yours. An
+offline copy with the same evidence can also open the step.
+
+If the browser blocks session storage, the live page works until you
+reload it. If you see **Open the launch URL**, reopen your own launch
+URL and restore the saved fragment in that tab.
+
+In an address, `view` names the Explorer section. For example,
+`#view=system&part=notifier` opens **Notifier**. `view=project` opens
+**Theories**, and `under` names a branch. `view=findings` opens the
+findings within **Map**.
+A saved result can still open after its inputs change. A missing
+run is reported as unavailable.
+
+Live project lists refresh as files change. An open component,
+actor, external system, interaction, theory, Check, subject or file
+stays on its earlier reading. When ready, choose
+**Load new reading**. Loading it or reloading the tab returns to
+the saved run, history and step if that address still resolves.
+A detail request belongs to one generation. If the reader no longer
+holds that generation, choose **Load new reading** or **Refresh**.
+Check the selection again.
+
+A model file can change names while the theory keeps its address.
+**Source as run** shows the file saved with the answer.
+**Current model** follows the model ID in today's experiment. Check
+that its declaration points to the renamed file. If the whole theory
+moved, locate its new address with `forma areas` and choose
+the saved run there. Check the [dependencies of the moved
+theory](move-a-theory.md).
+
+Back restores the earlier branch, group and page. If the branch
+disappeared, its name stays in the address. **Reset** clears the
+selection. If a theory filter and a branch survive but the theory
+has left that branch, Explorer names both. Follow the link to show
+the theory across the project. An unavailable selection has no count
+or review verdict. A direct link to a file, subject or Check can still
+work if only its branch disappeared.
+
+## Send a self-contained reading
+
+From the checkout root, choose a new or empty folder outside the
+Reminders project.
+
+```sh
+forma-explorer export --project examples/reminders dist/reminders
 ```
 
-A project with a brief and no saved examinations opens at **Brief**.
-With [a brief alone](build-a-design-argument.md#write-the-brief), expect
-**No claim yet**. Export Ticket also has design models and decisions.
-**Examinations 0** counts only standalone examinations.
+Export reads the project files afresh. A live tab can still show an
+earlier reading. Set `FORMA_INDEX=off` before either Explorer command
+for [read-only navigation](../../base/navigation.md#read-only-navigation).
+The export still writes its page.
 
-In the notes beside **Claim design**, open **5 actions**. In the panel
-that opens, select *A remembered check must not create a receipt after
-expiry*. Use **back to the start** and **next**. A request passes its
-check, the ticket expires and completion must be refused. The lifecycle shows the required
-sequence. Open **Claims** to inspect the evidence for **No new receipt
-after expiry**.
+Open `dist/reminders/index.html` without a network connection. The page
+embeds source, answers, historical observations, findings and linked
+Check text. Review all of them before distributing the file. An offline
+reading cannot refresh. If the page would contain the absolute
+project path, export stops before writing it. Inspect the material
+behind the path before preparing another copy. Keep sealed evidence
+unchanged.
 
-## Recognise a reused result
-
-A new explanation can change the scope you intend without changing the
-model a tool examined. When a finding gives two revision numbers, follow
-**Run from revision**. Read the original question, assumptions and limits.
-Decide whether the result supports the revised wording.
-
-**Compare** identifies a single run shown on both sides. You can examine
-different steps of that run independently. Seeing it twice adds no evidence.
-
-## Share a snapshot
-
-Choose a new or empty folder outside the project. From the checkout root,
-export the reading and open `~/reminders-reading/index.html` directly.
-
-```bash
-forma-explorer export --project examples/reminders ~/reminders-reading
-```
-
-The file works offline and contains both standings at export time.
-For **here**, that means the exporting machine. Review the contents
-before sharing. The export includes earlier revisions, native files even
-if no question uses them, reports, brief text and Check details. Closing
-a section or filtering the list removes nothing.
-
-For the [graph](../../spec/account.md#explorer-graph) in JSON, run
-`forma --project examples/reminders explore --json`. Its `formal` field
-is the [project reading](../../spec/checks.md#reading) you get from
-`forma --project examples/reminders read --json`.
+Without the viewer, run `forma --project examples/reminders map`.
+Use `forma --project examples/reminders runs attempts` to see why
+each record stays. Use `read attempts --run same-requests --json`
+for the two recordings or `read attempts --run retry-after-stop --json`
+for the drive tests. Keep the same `--project` option on each command.

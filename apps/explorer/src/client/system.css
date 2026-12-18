@@ -1,0 +1,107 @@
+/* A part of the software sits on the left of the same seam that
+   joins a finding to its evidence. Its contents branch to the right. */
+.systemSections, .direction, .ancestry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .24rem .8rem;
+}
+.systemSections {
+  flex-direction: row;
+  padding-block: .64rem;
+  gap: .22rem 1.72rem;
+  border-top: var(--fine);
+}
+.systemSections a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+  font-size: .96rem;
+}
+.systemSections a[data-hovered] { border-color: var(--sheet-line); }
+.systemSections [aria-current] {
+  border-color: var(--sheet-structure);
+  background: transparent;
+  font-weight: 600;
+}
+.participants, .participants ul { padding: 0; margin: 0; list-style: none; }
+.participants > li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: stretch;
+}
+.participants > li + li, .related + .related { border-top: var(--fine); }
+.participants h2 {
+  position: relative;
+  padding: 1.68rem var(--gutter);
+  font-size: 1.26rem;
+}
+.participants h2:only-child { grid-column: 1 / -1; padding-block: .85rem; font-size: 1.1rem; font-weight: 500; }
+.participants h2:not(:only-child) { border-right: var(--rule); }
+.participants h2:not(:only-child)::after {
+  position: absolute;
+  content: '';
+  right: -1px;
+  top: 2rem;
+  height: .85rem;
+  transform: rotate(44deg);
+  border-right: var(--rule);
+}
+.participants ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-content: start;
+  gap: .32rem 1.25rem;
+  padding: 1.42rem var(--gutter);
+}
+.participants li li {
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--sheet-structure);
+}
+.participants li li a { display: inline-block; padding-block: .32rem; }
+.partHead { padding: 1.32rem var(--gutter) 1.2rem; }
+.partHead h1 { margin-top: .38rem; max-width: 58ch; }
+.partHead .direction { margin-top: .78rem; }
+.ancestry { font: .82rem/1.56 var(--sheet-mono); }
+.ancestry a + a { position: relative; margin-left: .84rem; }
+.ancestry a + a::before {
+  position: absolute;
+  content: '/' / '';
+  left: -1.1rem;
+  color: var(--sheet-structure);
+}
+.direction { gap: .28rem .6rem; color: var(--sheet-structure); }
+.exchange h2 { font: 500 1.07rem/1.48 var(--sheet-sans); }
+.exchange .margin { font-size: .94rem; }
+.relatedHead { padding: 1.6rem var(--gutter) 1.24rem; border-bottom: var(--fine); }
+.relatedHead h2, .related h3 { margin-top: .34rem; }
+.relatedHead p { max-width: 74ch; }
+.related + .related { border-top: var(--rule); }
+.related h3 { line-height: 1.42; font-weight: 500; }
+.related .asideText { margin-top: .8rem; }
+.related .margin p + p { margin-top: .3rem; }
+.answer .basisLabel { color: var(--sheet-annotation); font-size: .9rem; margin-bottom: .44rem; }
+@media (max-width: 46rem) {
+  .participants > li { display: block; padding: 1.12rem var(--gutter); }
+  .participants h2 { font-size: 1.12rem; padding: 0; }
+  .participants > li:has(h2:only-child) { padding-block: .78rem; }
+  .participants h2:only-child { padding-block: 0; font-size: 1.04rem; }
+  .participants h2:not(:only-child) { border: none; }
+  .participants h2:not(:only-child)::after { display: none; }
+  .participants ul { padding: 0 0 0 .95rem; margin-top: .68rem; border-left: var(--rule); gap: .08rem 1rem; }
+  .systemSections { gap: .14rem 1rem; }
+  .systemSections a { font-size: .91rem; }
+}
+@media (forced-colors: active) {
+  .systemSections [aria-current] { outline: 2px solid Highlight; outline-offset: 2px; }
+}
+@media (max-width: 30rem) {
+  .systemSections:has(a:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .systemSections a { width: fit-content; }
+}

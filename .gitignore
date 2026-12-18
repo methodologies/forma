@@ -1,6 +1,8 @@
 .DS_Store
 .local/
 .scratch/
+.atlas-candidate/
+/.evals-notes/
 node_modules/
 dist/
 test-results/

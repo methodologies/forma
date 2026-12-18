@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "theory": "occurrences",
+  "kind": "findings",
+  "id": "key-lifetime",
+  "at": "2026-12-18T13:55:35.206Z",
+  "conclusion": "The receipt key must survive retries and change on snooze.",
+  "because": "The current requests leave the notifier unable to tell a retry from a snooze. A key per occurrence gives the proposed provider that distinction. The stable design refines the visible contract and can finish both occurrences. Losing the receipt allows two acceptances for the first. Reusing its key lets the second finish without a second acceptance.",
+  "reopen": "The request already distinguishes occurrences, earlier attempts can overlap later ones, retries can outlive receipts, or acceptance and receipt creation can commit separately.",
+  "pins": [
+    {
+      "id": "accounting",
+      "run": "receipt-lifetime",
+      "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+      "outcome": "no-counterexample"
+    },
+    {
+      "id": "stable",
+      "run": "receipt-lifetime",
+      "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+      "outcome": "no-counterexample"
+    },
+    {
+      "id": "expired",
+      "run": "receipt-lifetime",
+      "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+      "outcome": "counterexample"
+    },
+    {
+      "id": "reused",
+      "run": "receipt-lifetime",
+      "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+      "outcome": "counterexample"
+    },
+    {
+      "id": "second",
+      "run": "receipt-lifetime",
+      "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+      "outcome": "witness"
+    }
+  ],
+  "from": [
+    {
+      "theory": "forma/attempts",
+      "id": "same-requests",
+      "digest": "d7bbf3ff296f2763915a47c2fd3fde92cca3f2e49a2da7b6d6ed606807f38fec",
+      "conclusion": "The notifier cannot distinguish a retry from a snoozed reminder using the fields it receives."
+    }
+  ],
+  "confirmation": {
+    "because": "The updated account still gives the notifier the same messages. The receipt protocol still needs a stable distinction across retries and snoozes.",
+    "previous": "0802a17ae7cc1f5a383641235df2fa3412fd249be15226237084d527f767d5af",
+    "changes": [
+      "Cited finding forma/attempts#same-requests changed."
+    ],
+    "pins": [
+      {
+        "id": "accounting",
+        "run": "receipt-lifetime",
+        "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+        "outcome": "no-counterexample"
+      },
+      {
+        "id": "stable",
+        "run": "receipt-lifetime",
+        "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+        "outcome": "no-counterexample"
+      },
+      {
+        "id": "expired",
+        "run": "receipt-lifetime",
+        "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+        "outcome": "counterexample"
+      },
+      {
+        "id": "reused",
+        "run": "receipt-lifetime",
+        "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+        "outcome": "counterexample"
+      },
+      {
+        "id": "second",
+        "run": "receipt-lifetime",
+        "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596",
+        "outcome": "witness"
+      }
+    ]
+  },
+  "digest": "3e72e6e955483d7199d9621763644dd70a3630626addb9bc9aa66d479a688e20"
+}

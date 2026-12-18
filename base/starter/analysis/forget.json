@@ -1,0 +1,15 @@
+{
+  "statement": "The server applies the change at most once even when it never records the key.",
+  "operation": "check",
+  "model": "service",
+  "target": "forget",
+  "scope": "One request, one lost reply and at most two attempts.",
+  "limits": [
+    "No distinct client requests, timeouts or concurrent writers."
+  ],
+  "control": {
+    "kind": "fault",
+    "for": "once",
+    "name": "Server::at_most_once"
+  }
+}

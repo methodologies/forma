@@ -1,0 +1,111 @@
+/* The same ruled sheet as System. Leave the judgement until the
+   reader has chosen a claim and the evidence until after it. */
+.partHead .responsibility {
+  max-width: 67ch;
+  margin-top: .62rem;
+  line-height: 1.55;
+}
+.accountList, .chartOut { list-style: none; padding: 0; }
+.accountList li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .18rem 1.8rem;
+  padding: .86rem var(--gutter);
+}
+.accountList li + li, .accountFurther, .accountBranch, .accountReference + .accountReference,
+.investigation + .investigation { border-top: var(--fine); }
+.accountList .caption { margin-left: auto; }
+.accountList a { font-size: 1.08rem; font-weight: 500; min-height: var(--tap); line-height: 1.52; }
+.accountList a:only-child { font-size: 1.13rem; }
+.accountLead { border-top: var(--rule); }
+.accountLead .claim { max-width: 56ch; line-height: 1.56; font-size: 1.16rem; }
+.accountLead .writing p + p { margin-top: .82rem; }
+.accountBranch h2 { font-size: 1.14rem; margin: 1.42rem var(--gutter) .32rem; }
+.accountFurther, .investigation { padding: 1.1rem var(--gutter); }
+.account .turn { align-items: baseline; min-height: var(--tap); line-height: 1.55; }
+.account .fold .foldBody { padding-block: .36rem .78rem; }
+.accountContext .turn { font-size: .93rem; }
+.accountContext .foldBody, .position .foldBody { padding-left: .88rem; }
+.accountContext .foldBody { font-size: .92rem; }
+.accountLead .margin > p + .accountContext, .accountReference, .accountWords + .accountWords { margin-top: .86rem; }
+.accountReference + .accountReference { padding-top: .8rem; }
+.accountReference .eyeline, .accountContext p + .eyeline { margin-top: .86rem; }
+.account .caption + h3 { margin-top: .44rem; }
+.account .position h3, .account .subjectTest h3 { line-height: 1.52; font-weight: 500; }
+.position .turn { margin-top: .8rem; font-size: .94rem; }
+.account .subjectTest h3 + .caption { margin-top: .54rem; }
+.investigation > h3 { margin-bottom: .72rem; }
+.investigation > .fold > .foldBody:has(.passage) { margin-inline: calc(-1 * var(--gutter)); }
+.investigation .passage { border-top: var(--fine); }
+.checkTopics { padding: .56rem var(--gutter) 1.2rem; }
+.checkTopics p + p { margin-top: .36rem; }
+
+/* The left stem joins the alternatives of one state. Every label,
+   condition and destination survives when the stem is hidden. */
+.statechart { border-top: var(--rule); }
+.statechart .margin p { margin-top: .84rem; }
+.statechart .chartFrom { padding-left: 1.32rem; position: relative; }
+.statechart .chartFrom h2 { font-size: 1.18rem; }
+.chartFrom::before {
+  content: '';
+  position: absolute;
+  left: -.31rem;
+  top: .42rem;
+  width: .64rem;
+  height: .64rem;
+  border-radius: 50%;
+  background: var(--sheet-structure);
+}
+.chartFrom:has(+ .chartOut)::after {
+  position: absolute;
+  inset: 1rem auto 0 0;
+  border-left: var(--rule);
+  content: '';
+}
+.statechart .chartOut { margin: 0; }
+.chartOut li { position: relative; padding: 1.35rem 0 1.15rem 2.5rem; }
+.chartOut li + li { padding-top: .6rem; }
+.chartOut li::before {
+  position: absolute;
+  content: '';
+  left: 0;
+  top: 0;
+  height: 2.1rem;
+  width: 1.8rem;
+  border-bottom: var(--rule);
+  border-left: var(--rule);
+  border-bottom-left-radius: .6rem;
+}
+.chartOut li + li::before { height: 1.36rem; }
+.chartOut li:not(:last-child)::after { position: absolute; content: ''; inset: 0 auto 0 0; border-left: var(--rule); }
+.chartFrom p, .chartOut p, .chartTo { margin-top: .32rem; }
+.chartChoice + .chartChoice { margin-top: .72rem; padding-top: .64rem; border-top: var(--fine); }
+.chartTo { font-weight: 500; }
+.chartOut .effect, .chartTo { color: var(--sheet-annotation); }
+.chartTo a { display: inline-block; min-height: var(--tap); }
+.statechart .writing > p { margin-top: .7rem; }
+@media (max-width: 46rem) {
+  .accountList li { display: grid; padding-block: .82rem; }
+  .accountList .caption { margin-left: 0; }
+  .accountLead .claim { font-size: 1.07rem; }
+  .account .turn { min-height: 2.4rem; align-content: center; }
+  .accountContext {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2rem), 1fr));
+    column-gap: .6rem;
+  }
+  .accountContext > .fold { min-width: 0; margin: 0; }
+  .accountContext > .fold[data-expanded],
+  .accountContext > .fold[data-fold="Intent · Review needed"] { grid-column: 1/-1; }
+  .accountContext .foldBody { padding-left: .7rem; }
+  .statechart .writing { padding-left: calc(var(--gutter) + .35rem); }
+  .chartOut li { padding-left: 1.6rem; }
+  .chartOut li::before { width: 1rem; }
+}
+@media (forced-colors: active) {
+  .chartFrom::before { background: CanvasText; }
+}
+.fileAccounts, main > [data-fold^="topics-"] { padding: .82rem var(--gutter); }
+[data-fold^="topics-"] p, .fileAccounts p { margin-top: .5rem; }
+.writing .checkTopics { padding: .85rem 0 0; font-size: .92rem; }

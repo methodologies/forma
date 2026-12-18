@@ -1,0 +1,40 @@
+{
+  "statement": "The notifier model admits the two requests recorded across a stop and restart.",
+  "model": "requests",
+  "target": "requests",
+  "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+  "limits": [
+    "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+  ],
+  "operation": "trace",
+  "observes": [
+    "id",
+    "minute",
+    "late",
+    "calls"
+  ],
+  "watch": [
+    "src/scheduler/scheduler.js",
+    "src/scheduler/queue.js",
+    "src/store/store.js",
+    "src/notify/notifier.js",
+    "src/reminders/reminders.js",
+    "src/reminders/snooze.js",
+    "src/reminders/snooze-times.js",
+    "tests/support.js",
+    "forma/attempts/conformance/session.mjs"
+  ],
+  "trace": "conformance/retry.ndjson",
+  "recorder": {
+    "runtime": "node",
+    "entry": "forma/attempts/conformance/record.mjs",
+    "args": [
+      "retry",
+      "--observe"
+    ]
+  },
+  "program": "notifier",
+  "behaviours": [
+    "scheduler/retry"
+  ]
+}

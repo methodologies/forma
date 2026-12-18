@@ -1,0 +1,217 @@
+{
+  "format": 1,
+  "theory": "attempts",
+  "kind": "findings",
+  "id": "same-requests",
+  "at": "2026-12-18T13:55:35.163Z",
+  "conclusion": "The notifier cannot distinguish a retry from a snoozed reminder using the fields it receives.",
+  "because": "Both fresh executions reproduce the two requests in the recordings. Neither the reminder ID, the attempt times nor the late flags separate them. At 09:13 two model states fit. The witnesses show the retry and the snooze. The notifier never sees the occurrence number.",
+  "reopen": "The notifier receives a stable occurrence identity, or the app supplies another observable distinction.",
+  "pins": [
+    {
+      "id": "after-stop",
+      "run": "same-requests",
+      "digest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+      "outcome": "matches",
+      "review": {
+        "format": 1,
+        "theory": "attempts",
+        "kind": "reviews",
+        "id": "after-stop",
+        "at": "2026-12-18T13:55:34.838Z",
+        "because": "The retry sends reminder 7 at 09:00 and 09:13. The recorder counts the calls. Neither message carries an occurrence number.",
+        "run": "same-requests",
+        "runDigest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+        "interpretation": "e7e272e01bb54809d5001f15485b68d2d32e419a935025866e37402f3c208108",
+        "changes": [
+          "experiment",
+          "system mark",
+          "system queue",
+          "component behaviour scheduler/retry",
+          "component subject scheduler/action:record",
+          "component subject scheduler/action:request",
+          "component subject scheduler/action:restart",
+          "component subject scheduler/entity:occurrence",
+          "component subject scheduler/state:due",
+          "component subject scheduler/state:recorded",
+          "component subject scheduler/state:sent",
+          "model forma/attempts#requests",
+          "subject forma/attempts#premise:observer"
+        ],
+        "statement": "The notifier model admits the two requests recorded across a stop and restart.",
+        "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+        "limits": [
+          "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+        ],
+        "digest": "b29b879b287793a124a912d5e05954bc8d8f8555d1e3b5e44fef5bd69ac3522d"
+      }
+    },
+    {
+      "id": "after-snooze",
+      "run": "same-requests",
+      "digest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+      "outcome": "matches",
+      "review": {
+        "format": 1,
+        "theory": "attempts",
+        "kind": "reviews",
+        "id": "after-snooze",
+        "at": "2026-12-18T13:55:34.803Z",
+        "because": "The script schedules a new occurrence. The same messages still fit occurrence 1 because the model supplies the number. The notifier never receives it.",
+        "run": "same-requests",
+        "runDigest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+        "interpretation": "71b83932d5594e412d9fc9fd044fadba32f5bad039794650bac5836718968c1b",
+        "changes": [
+          "experiment",
+          "system person",
+          "system queue",
+          "system snooze",
+          "component behaviour scheduler/snooze",
+          "component subject scheduler/entity:occurrence",
+          "model forma/attempts#requests",
+          "subject forma/attempts#premise:observer"
+        ],
+        "statement": "The notifier model admits the two requests recorded after a snooze.",
+        "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+        "limits": [
+          "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+        ],
+        "digest": "463f079685b4ae3bf152d22a83690bfd87cbaf53f01a59e2e76b2f2e0d722369"
+      }
+    },
+    {
+      "id": "possibilities",
+      "run": "same-requests",
+      "digest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+      "outcome": "witness",
+      "review": {
+        "format": 1,
+        "theory": "attempts",
+        "kind": "reviews",
+        "id": "possibilities",
+        "at": "2026-12-18T13:55:34.875Z",
+        "because": "Both witnesses still reach minute 553. They differ in the occurrence number, which only the model can see.",
+        "run": "same-requests",
+        "runDigest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+        "interpretation": "9fa1be7c690065f4cd9610db5aba891bb3526bfea46f474f2668962b772dadcc",
+        "changes": [
+          "experiment",
+          "system mark",
+          "system person",
+          "system queue",
+          "system snooze",
+          "component behaviour scheduler/retry",
+          "component behaviour scheduler/snooze",
+          "component subject scheduler/action:record",
+          "component subject scheduler/action:request",
+          "component subject scheduler/action:restart",
+          "component subject scheduler/entity:occurrence",
+          "component subject scheduler/state:due",
+          "component subject scheduler/state:recorded",
+          "component subject scheduler/state:sent",
+          "model forma/attempts#requests",
+          "subject forma/attempts#premise:observer"
+        ],
+        "statement": "A late request at 09:13 can represent either a retry or a snooze.",
+        "scope": "Reminder 7 is due at 09:00. A snooze moves it to 09:12. A restart can occur at 09:01, 09:12 or 09:13. Both witnesses select 09:13.",
+        "limits": [
+          "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+        ],
+        "digest": "85ebd883acbb390c2c06397d52abe0c9b1ff6bfeaf0d7c6d122cfa86287a4600"
+      }
+    }
+  ],
+  "confirmation": {
+    "because": "The saved requests match in both histories. The new accounts distinguish why each request arose. Neither adds an observable field to the requests.",
+    "previous": "0e3fbe12f1cb9c6e1e26accf479522b851a717dd211798630d300967f37a9af5",
+    "changes": [
+      "after-stop changed — experiment, system mark, system queue, component behaviour scheduler/retry, component subject scheduler/action:record, component subject scheduler/action:request, component subject scheduler/action:restart, component subject scheduler/entity:occurrence, component subject scheduler/state:due, component subject scheduler/state:recorded, component subject scheduler/state:sent, model forma/attempts#requests, subject forma/attempts#premise:observer",
+      "after-snooze changed — experiment, system person, system queue, system snooze, component behaviour scheduler/snooze, component subject scheduler/entity:occurrence, model forma/attempts#requests, subject forma/attempts#premise:observer",
+      "possibilities changed — experiment, system mark, system person, system queue, system snooze, component behaviour scheduler/retry, component behaviour scheduler/snooze, component subject scheduler/action:record, component subject scheduler/action:request, component subject scheduler/action:restart, component subject scheduler/entity:occurrence, component subject scheduler/state:due, component subject scheduler/state:recorded, component subject scheduler/state:sent, model forma/attempts#requests, subject forma/attempts#premise:observer"
+    ],
+    "pins": [
+      {
+        "id": "after-stop",
+        "run": "same-requests",
+        "digest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+        "outcome": "matches",
+        "review": {
+          "format": 1,
+          "theory": "attempts",
+          "kind": "reviews",
+          "id": "after-stop",
+          "at": "2026-12-18T05:56:29.100Z",
+          "because": "The retry sends reminder 7 at 09:00 and 09:13. The recorder counts the calls. Neither message carries an occurrence number.",
+          "run": "same-requests",
+          "runDigest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+          "interpretation": "dfce004f3a791e8fbb2045483e98a00896f20279782452822231964a87160f27",
+          "changes": [
+            "model forma/attempts#requests",
+            "subject forma/attempts#premise:observer"
+          ],
+          "statement": "The notifier model admits the two requests recorded across a stop and restart.",
+          "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+          "limits": [
+            "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+          ],
+          "digest": "971a2090993ad09cc4edd17f983c80425edef3e7f7ffc75ca2bf34c6d619ef17"
+        }
+      },
+      {
+        "id": "after-snooze",
+        "run": "same-requests",
+        "digest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+        "outcome": "matches",
+        "review": {
+          "format": 1,
+          "theory": "attempts",
+          "kind": "reviews",
+          "id": "after-snooze",
+          "at": "2026-12-18T05:56:29.199Z",
+          "because": "The script schedules a new occurrence. The same messages still fit occurrence 1 because the model supplies the number. The notifier never receives it.",
+          "run": "same-requests",
+          "runDigest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+          "interpretation": "e503ef3ec227b0f8097d438854bca667b65e1696973aeb9edbe791b08be27f4e",
+          "changes": [
+            "model forma/attempts#requests",
+            "subject forma/attempts#premise:observer"
+          ],
+          "statement": "The notifier model admits the two requests recorded after a snooze.",
+          "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+          "limits": [
+            "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+          ],
+          "digest": "e65cf4df2af65093afee9f892a63a0b1ea96365e7e3e37f2f57e392295d25201"
+        }
+      },
+      {
+        "id": "possibilities",
+        "run": "same-requests",
+        "digest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+        "outcome": "witness",
+        "review": {
+          "format": 1,
+          "theory": "attempts",
+          "kind": "reviews",
+          "id": "possibilities",
+          "at": "2026-12-18T05:56:29.300Z",
+          "because": "Both witnesses still reach minute 553. They differ in the occurrence number, which only the model can see.",
+          "run": "same-requests",
+          "runDigest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+          "interpretation": "1fc2a133e8cc5154efa580a1e4a86b503e42a11286425b6b61f58de6b05f04c3",
+          "changes": [
+            "model forma/attempts#requests",
+            "subject forma/attempts#premise:observer"
+          ],
+          "statement": "A late request at 09:13 can represent either a retry or a snooze.",
+          "scope": "Reminder 7 is due at 09:00. A snooze moves it to 09:12. A restart can occur at 09:01, 09:12 or 09:13. Both witnesses select 09:13.",
+          "limits": [
+            "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+          ],
+          "digest": "38f7e3ca884d3ae153d937dcdf4bddbc8ef9926fd5a38b38c323b675a8a099b5"
+        }
+      }
+    ]
+  },
+  "digest": "d7bbf3ff296f2763915a47c2fd3fde92cca3f2e49a2da7b6d6ed606807f38fec"
+}

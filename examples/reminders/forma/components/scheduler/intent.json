@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "component": "scheduler",
+  "references": [
+    {
+      "owner": "behaviour/snooze",
+      "root": ".",
+      "record": "behavior:snoozed-reminder-comes-back-once",
+      "check": "once-after-ten-minutes",
+      "relationship": "realises",
+      "words": {
+        "path": "intent/behavior/snoozed-reminder-comes-back-once.md",
+        "title": "A snoozed reminder comes back once, ten minutes later",
+        "summary": "A person who snoozes a reminder is notified of it again ten minutes later, on the same phone, and only once.",
+        "claim": "A snoozed reminder notifies exactly once more, ten minutes after the snooze.",
+        "holdsWhen": "One notification for that reminder arrives between ten minutes and ten minutes five seconds after the snooze, and none follows in the next hour. The count, one, comes from this record.",
+        "failsWhen": "It comes back twice, once from the snooze timer and once from the original schedule. It never comes back, because snoozing deleted it. It comes back at once. Or it comes back on every phone the person is signed in on.",
+        "limits": "Says nothing about a snooze taken while the phone is offline.",
+        "hash": "9cffa6f0d4d6abfb",
+        "meaning": "f2387f78d5e7740a",
+        "local": "5bed237675595fe371b8d2e3788c35a08f6356f2d9539ef4043eebf46d6c401c"
+      }
+    }
+  ],
+  "digest": "e1a659684abcf1c283c1b1549d0145e137db59619a2fc2d45833e6dff5a92cd5"
+}

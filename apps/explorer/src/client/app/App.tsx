@@ -1,35 +1,33 @@
-// The app: its source, the open stack that `Escape` closes, the page's keys and links, the help dialog,
-// and the hash router that owns the address.
-import { useState } from 'react';
-import { createHashRouter, RouterProvider } from 'react-router';
-import { SourceProvider } from '../data/reading.tsx';
-import type { ReadingSource } from '../data/source.ts';
-import { Help } from '../features/help/Help.tsx';
-import { OpenStack, useOpenStack } from '../ui/opening/stack.tsx';
-import { useInPageLinks } from './inPageLinks.ts';
-import { usePageKeys } from './keys.ts';
-import { ReadingPage } from './ReadingPage.tsx';
+import { Component, type ReactNode } from 'react';
+import { Button } from 'react-aria-components';
+import { useAtomValue } from '@effect/atom-react';
+import type * as Atom from 'effect/reactivity/Atom';
+import { Mark } from '../primitives.tsx';
+import type { Reader } from '../reading/atoms.ts';
+import { useSheet } from '../reading/hooks.ts';
+import { Workspace } from './Workspace.tsx';
 
-export function App({ source }: { source: ReadingSource }) {
-  return (
-    <SourceProvider source={source}>
-      <OpenStack>
-        <Page />
-      </OpenStack>
-    </SourceProvider>
-  );
+export function App({ session }: { session: Atom.Atom<Reader> }) {
+  const reader = useAtomValue(session);
+  const current = useSheet(reader);
+  if (current.sheet) return <Workspace reader={reader} {...current} sheet={current.sheet} />;
+  return <div className="boot">
+    <Mark />
+    {current.error ? <>
+      <p role="alert">{current.error}</p>
+      {!reader.offline && <Button className="tool" onPress={current.refresh}>Try again</Button>}
+    </> : <p role="status">Reading theories…</p>}
+  </div>;
 }
 
-function Page() {
-  const [router] = useState(() => createHashRouter([{ path: '*', element: <ReadingPage /> }]));
-  const [helpOpen, setHelpOpen] = useState(false);
-  const stack = useOpenStack();
-  usePageKeys({ helpOpen, openHelp: () => setHelpOpen(true), closeLast: stack.closeLast });
-  useInPageLinks();
-  return (
-    <>
-      <Help open={helpOpen} onOpenChange={setHelpOpen} />
-      <RouterProvider router={router} />
-    </>
-  );
+// Boundary for rendering defects, separate from expected reading failures.
+export class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return <div className="boot"><Mark /><p role="alert">This passage could not be displayed.</p>
+      <Button className="tool" onPress={() => { location.hash = ''; location.reload(); }}>Open the project again</Button>
+    </div>;
+  }
 }

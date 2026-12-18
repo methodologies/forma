@@ -1,21 +1,22 @@
 {
-  "platform": "darwin",
-  "arch": "arm64",
-  "jreVersion": "21.0.13+9",
-  "jreFile": "OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13_9.tar.gz",
-  "jreUrl": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jre_aarch64_mac_hotspot_21.0.13_9.tar.gz",
-  "jreBytes": "47935740",
-  "jreSha256": "225bab0a09491ef06835488cd942f5d2befa9a0410a2484f0c8bbcf7506ec09a",
-  "jreRoot": "jdk-21.0.13+9-jre",
-  "jreJava": "Contents/Home/bin/java",
-  "tlcVersion": "2.19 of 08 August 2024",
-  "tlcFile": "tla2tools-1.7.4.jar",
-  "tlcUrl": "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar",
-  "tlcBytes": "2274532",
-  "tlcSha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88",
-  "alloyVersion": "6.2.0",
-  "alloyFile": "org.alloytools.alloy.dist-6.2.0.jar",
-  "alloyUrl": "https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar",
-  "alloyBytes": "21062377",
-  "alloySha256": "6b8c1cb5bc93bedfc7c61435c4e1ab6e688a242dc702a394628d9a9801edb78d"
+  "darwin-arm64": {
+    "name": "spock-aarch64-apple-darwin.tar.gz",
+    "bytes": 13547311,
+    "sha256": "cb3fd0a39edd98c1d041ace0ef5afedc836e6079f7145d88aea2ce55d37ec4c0"
+  },
+  "linux-arm64": {
+    "name": "spock-aarch64-unknown-linux-musl.tar.gz",
+    "bytes": 13670476,
+    "sha256": "a376ca271aed22c96e4f0fa9ac8600385dcd2c19b7c4e568f46ba27d8978a972"
+  },
+  "darwin-x64": {
+    "name": "spock-x86_64-apple-darwin.tar.gz",
+    "bytes": 15227386,
+    "sha256": "ba2502f7e40ccceae4c48b4b1503f4e3addae9ec8d038f0e507ed60f7f79dab5"
+  },
+  "linux-x64": {
+    "name": "spock-x86_64-unknown-linux-musl.tar.gz",
+    "bytes": 15667832,
+    "sha256": "f7ae5ca79a7386361ebc39b60920ed438e6a8679867cfeaae2e8efba856f08ee"
+  }
 }

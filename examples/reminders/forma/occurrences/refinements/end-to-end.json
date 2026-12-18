@@ -1,0 +1,23 @@
+{
+  "statement": "The worker preserves the visible delivery contract across retries, restarts and a snooze.",
+  "operation": "refine",
+  "model": "worker",
+  "target": "delivery",
+  "scope": "One sequential worker, one reminder and at most one snooze. The worker can restart between steps.",
+  "limits": [
+    "This checks the worker model. It leaves progress, time, device display and failures within a store write open."
+  ],
+  "uses": [
+    "premise:receipt"
+  ],
+  "refinement": {
+    "against": "promise",
+    "spec": "delivery",
+    "via": "Worker::visible",
+    "preserves": "The occurrence, total acceptances and completion flag directly from worker state.",
+    "hides": "Local preparation, the receipt key and the reply between submission and the queue mark."
+  },
+  "claims": [
+    "prototype/one-acceptance"
+  ]
+}

@@ -1,31 +1,38 @@
-# Todos
+# A deleted task returns
 
-A user deletes a task while offline. The server commits the deletion on
-reconnection. An older reply can still put the task back on the screen.
+A person deletes a task offline. Reconnecting commits the deletion.
+A list reply from before the deletion then arrives. The task is gone
+on the server and visible on the device.
 
-The two examinations share `claim:never-reappears` and `state:deleted`.
-Read [one claim across two models](../../docs/explanation/claim-meanings.md)
-alongside the saved results. From this folder, run
+The [device](device/forma/offline-deletion/theory.json) and
+[server](server/forma/server-deletion/theory.json) each maintain a
+theory. The [device](device/forma/system.json) declares the commit and
+the [server](server/forma/system.json) declares the returning list.
+Both areas use the same participants. They share the names `claim:never-reappears` and `state:deleted`.
 
 ```sh
-forma subject claim:never-reappears
-forma subject state:deleted
-forma-explorer serve
+forma --project . areas
+forma --project . system commit
+forma --project . read offline-deletion replace-list --run delayed-list
+forma --project . subject claim:never-reappears
+forma --project . read server-deletion
+forma --project . compare offline-deletion replace-list offline-deletion late-delivery
 ```
 
-In **Subjects**, open **Claims** and follow `claim:never-reappears`.
-The server proof concerns writes after commit. The device counterexample
-concerns visibility after the user deletes the task.
+On the server the claim concerns the permanent marker after a commit.
+The proof covers writes that consult it. On the device deletion starts
+before a commit, and replacing a list can make the task visible again.
+Compare the two histories at the final delivery. Both receive an old
+snapshot. Only the filtered one keeps the task hidden.
 
-Choose **Compare bound questions**, then **All questions**. The witness
-is bound to `state:deleted`, so it appears once you leave the claim’s
-list of questions. Choose `offline-deletion / replace-list` on the left and
-`offline-deletion / late-delivery` on the right.
+In `forma-explorer serve --project .` open **Models** and select the
+shared claim. Follow **Meanings elsewhere** to the other side. Each
+definition has its own source bindings and experiments.
 
-In **Recorded states**, select `visible` for both histories. Move from
-`reconnect_and_commit` to `replace_list` on each side. Only the left
-list shows the task again. Select `server_live` to confirm that the task
-remains absent on the server in both histories.
+```sh
+forma --project . --area device/forma trial offline-deletion filter-list
+forma --project . --area server/forma trial server-deletion server-safety
+```
 
-The saved evidence needs no solver. To [run the models](../../docs/reference/native-questions.md)
-in a copy of the project, review the inputs and configure Spock and Z3.
+The second operation requires Z3. Try a design with expiring markers
+in a copy and reconsider both meanings before changing either claim.

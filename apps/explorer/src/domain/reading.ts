@@ -1,485 +1,226 @@
-// The reading (presentation.md §explorer) as data: what the page shows, already decided, in the page's words.
-// The domain derives it from Forma's graph; the server stores and serves it; the client only draws it.
-// These schemas are the one contract between the three. Types are inferred from them.
-import { z } from 'zod';
-import { Formal } from './intent.ts';
+// One checked boundary for live and offline readings. Keep unknown native
+// fields for the complete report view, including exact integer tags.
+import * as S from 'effect/Schema';
+import * as Struct from 'effect/Struct';
+import { accounts, addresses, judgements, related, targets } from './accounts.ts';
 
-export const Standing = z.enum(['recorded', 'here']);
-export type Standing = z.infer<typeof Standing>;
-
-/** A claim's standing mark: ● established, ◐ accepted, ○ not established. */
-export const Mark = z.enum(['established', 'accepted', 'not']);
-export type Mark = z.infer<typeof Mark>;
-
-export const ThingKind = z.enum([
-  'claim',
-  'scenario',
-  'action',
-  'lifecycle',
-  'question',
-  'assumption',
-  'actor',
-  'ruling',
-  'model',
-  'section',
-]);
-export type ThingKind = z.infer<typeof ThingKind>;
-
-/** A name that opens a thing in place. */
-export const Ref = z.object({
-  id: z.string(),
-  kind: ThingKind,
-  label: z.string(),
-  /** A claim's standing mark. */
-  mark: Mark.optional(),
-  /** The numbers of the revisions on it, each drawn as a numbered triangle before the label. */
-  revisions: z.array(z.number().int().positive()).optional(),
-  /** First met in an earlier section: drawn grey. */
-  again: z.boolean().optional(),
-  /** `Origin` `added`: tagged `beyond the text`. */
-  beyond: z.boolean().optional(),
-  /** An assumption, or a bound, no carry of which is in force: tagged `not taken on`. */
-  untaken: z.boolean().optional(),
-  /** Secondary text after the label, drawn quieter: a ruling's `(expected …, found …)`. */
-  detail: z.string().optional(),
+const text = S.String;
+const texts = S.Array(text);
+const count = S.Int.check(S.isGreaterThanOrEqualTo(0));
+const positive = S.Int.check(S.isGreaterThan(0));
+const record = S.Record(text, S.Unknown);
+// Native reports and saved records carry fields beyond the ones rendered
+// here. Keep those bytes represented when a reader opens the full report.
+const openRecord = <const Fields extends S.Struct.Fields>(fields: Fields) =>
+  S.StructWithRest(S.Struct(fields), [record]);
+const confirmation = S.Struct({
+  because: text, by: S.optional(text), at: S.optional(text), changes: texts,
 });
-export type Ref = z.infer<typeof Ref>;
-
-/** A link to a passage on the page. */
-export const PassageLink = z.object({ sectionId: z.string(), heading: z.string() });
-export type PassageLink = z.infer<typeof PassageLink>;
-
-/** What a failing condition waits on, in the page's words, with the account's own item name for whoever wants it. */
-export const Wait = z.object({ says: z.string(), item: z.string() });
-export type Wait = z.infer<typeof Wait>;
-
-/** A mechanism a repair added, against the developer's document. */
-export const BriefStatus = z.enum(['stated', 'accepted', 'absent']);
-export type BriefStatus = z.infer<typeof BriefStatus>;
-
-export const Added = z.object({
-  mechanism: z.string(),
-  brief: BriefStatus,
-  /** For `stated`, the passages named; for `accepted`, why. */
-  words: z.string().nullable(),
-  by: z.string().nullable(),
-  at: z.string().nullable(),
+const checkState = { state: text, reasons: texts, confirmation: S.optional(confirmation), at: S.optional(text) };
+const work = S.Struct({ ...checkState, theory: text, kind: text, id: text, action: text, command: S.optional(text), root: S.optional(text) });
+const binding = S.Struct({ file: text, term: text, experiments: S.optional(texts), lines: S.optional(S.Array(S.Finite)) });
+const subject = S.Struct({
+  id: text, meaning: text, theory: S.optional(text), failsWhen: S.optional(text), dependsOn: S.optional(texts),
+  refersTo: S.optional(text), watch: S.optional(texts), bindings: S.optional(S.Array(binding)),
 });
-export type Added = z.infer<typeof Added>;
-
-// ---------- checks ----------
-
-const CheckMark = z.enum(['yes', 'no', 'unanswered', 'none', 'earlier']);
-export const Check = z.object({
-  mark: CheckMark,
-  /** The question's kind in the page's words: `check`, `planted defect`, `reachable case`, … */
-  what: z.string(),
-  /** A fault's `Mechanism` or a witness's `Meaning`. */
-  says: z.string().nullable(),
-  /** `caught`, `did not finish: …`, `not run`, or the found outcome with the expected one where they differ. */
-  result: z.string(),
-  /** Measures, kind of search and when it ran, joined. */
-  details: z.string(),
-  flags: z.array(z.string()),
-  /** For evidence asked now and not current: its currency reasons. */
-  stale: z.string().nullable(),
-  /** A kept trace's rendered lines, the start first. */
-  path: z.array(z.string()).nullable(),
-  /** The question's own name. */
-  question: z.string(),
+const participant = S.Struct({
+  id: text, name: text, kind: S.Literals(['component', 'actor', 'external']), within: S.optional(text),
 });
-export type Check = z.infer<typeof Check>;
-
-/** A thing's checks on one model: those asked now, run or not, and those not asked now that ran on an earlier model. */
-export const Checks = z.object({ now: z.array(Check), earlier: z.array(Check) });
-export type Checks = z.infer<typeof Checks>;
-
-// ---------- decisions ----------
-
-export const Decision = z.object({
-  /** `confirmed`, `picked`, `taken on`, … */
-  kind: z.string(),
-  choice: z.string().nullable(),
-  by: z.string(),
-  at: z.string(),
-  /** Null while in force; else `lapsed`, `replaced` or `revoked`. */
-  state: z.string().nullable(),
-  words: z.string().nullable(),
-});
-export type Decision = z.infer<typeof Decision>;
-export const Decisions = z.object({ now: z.array(Decision), earlier: z.array(Decision) });
-export type Decisions = z.infer<typeof Decisions>;
-
-// ---------- a lifecycle, drawn and as a table ----------
-
-export const MoveAction = z.object({
-  label: z.string(),
-  /** The step numbers of the lit scenario that take it. */
-  steps: z.array(z.number().int()),
-  /** The lit scenario's step that must be refused. */
-  mustNot: z.boolean(),
-});
-export const LifecycleDrawing = z.object({
-  id: z.string(),
-  name: z.string(),
-  /** Each phase, in the column of how many moves it is from the initial phase; a phase no move reaches stands after the last. */
-  phases: z.array(z.object({ id: z.string(), column: z.number().int().nonnegative(), initial: z.boolean(), end: z.boolean(), visited: z.boolean() })),
-  /** One arrow for each pair of phases some action moves between. */
-  moves: z.array(z.object({ from: z.string(), to: z.string(), actions: z.array(MoveAction) })),
-  /** The actions that leave a phase where it is. */
-  stays: z.array(z.object({ phase: z.string(), actions: z.array(MoveAction) })),
-  /** Cells a choice still poses. */
-  open: z.array(z.object({ phase: z.string(), action: z.string() })),
-  /** The lit scenario's step that must be refused, if any. */
-  refusedAt: z.number().int().nullable(),
-  /** Whether a scenario's walk is lit. */
-  lit: z.boolean(),
-});
-export type LifecycleDrawing = z.infer<typeof LifecycleDrawing>;
-
-const CellKind = z.enum(['move', 'refused', 'open', 'unspecified', 'cases']);
-export const LifecycleTable = z.object({
-  entity: z.string(),
-  actions: z.array(z.string()),
-  rows: z.array(
-    z.object({
-      phase: z.string(),
-      initial: z.boolean(),
-      end: z.boolean(),
-      cells: z.array(z.object({ kind: CellKind, text: z.string() })),
-    }),
-  ),
-  unaffected: z.array(z.string()),
-});
-export type LifecycleTable = z.infer<typeof LifecycleTable>;
-
-// ---------- steps of a scenario ----------
-
-export const Step = z.object({
-  n: z.number().int(),
-  action: z.union([Ref, z.string()]),
-  case: z.string().nullable(),
-  arguments: z.string(),
-  refused: z.boolean(),
-});
-export type Step = z.infer<typeof Step>;
-
-// ---------- things: what a name opens ----------
-
-const base = {
-  id: z.string(),
-  title: z.string(),
-  /** The upper-case kind line: `claim · Export ticket`, `revision 1 · fault in the design`. */
-  kindLabel: z.string(),
-  /** The passages it cites, each a link. Null: it cites only what is not on the page, shown as `not from the document`. Empty: it cites nothing, and no line is shown. */
-  from: z.array(PassageLink).nullable(),
+const interaction = S.Struct({ id: text, from: text, to: text, title: text });
+const location = {
+  source: text, theories: texts,
+  participatesIn: S.optional(S.Array(S.Struct({ component: text, id: text, title: text }))),
+  files: S.Array(S.Struct({ path: text, available: S.Boolean })),
+  intent: S.Array(S.Struct({ root: text, record: text, title: text, path: text })),
 };
-
-export const ClaimModel = z.object({
-  model: Ref,
-  established: z.boolean(),
-  /** The model's bounds as its rows write them, or `phases only`. */
-  bounds: z.string(),
-  /** The encoding's reason the engine cannot express the claim; then nothing else is shown for the model. */
-  cannotExpress: z.string().nullable(),
-  /** The conditions in place, in the page's words. */
-  inPlace: z.array(z.string()),
-  /** The conditions not yet in place, grouped by what they wait on. `waits` is null where it is what the claim's line already says. */
-  notYet: z.array(z.object({ conditions: z.array(z.string()), waits: z.array(Wait).nullable(), reason: z.string().nullable() })),
-  encoding: z.string().nullable(),
-  checks: Checks,
-  premises: z.object({ refs: z.array(Ref), allTaken: z.boolean() }),
+const system = S.Struct({
+  accounts,
+  participants: S.Array(S.Struct({ ...participant.fields, ...location })),
+  interactions: S.Array(S.Struct({ ...interaction.fields, ...location })),
 });
-export type ClaimModel = z.infer<typeof ClaimModel>;
-
-const ClaimThing = z.object({
-  ...base,
-  kind: z.literal('claim'),
-  statement: z.string(),
-  claimKind: z.string(),
-  stake: z.string(),
-  beyond: z.boolean(),
-  standing: Mark,
-  /** `Established on …, within bounds.`, `Accepted, unexamined.`, or `Not established · waits on ….` */
-  standingLine: z.string(),
-  acceptance: z.object({ words: z.string(), by: z.string(), at: z.string() }).nullable(),
-  models: z.array(ClaimModel),
-  rulings: z.array(z.string()),
-  decisions: Decisions,
+const about = S.optional(texts);
+const representation = S.Literals(['existing', 'proposal', 'prototype', 'alternative', 'fault']);
+const represents = S.optional(representation);
+const variants = S.optional(S.Record(text, representation));
+const model = openRecord({
+  about, represents, variants,
+  id: text, meaning: text, file: text, imports: S.optional(texts), source: S.optional(text),
+  ref: S.optional(text), path: S.optional(text), theory: S.optional(text), sources: S.optional(texts), uses: S.optional(texts),
 });
-
-const ScenarioThing = z.object({
-  ...base,
-  kind: z.literal('scenario'),
-  polarity: z.enum(['should happen', 'must not']),
-  beyond: z.boolean(),
-  steps: z.array(Step),
-  expectedEnd: z.string().nullable(),
-  /** The lifecycle tool's walk: `3 steps admitted · active-unclaimed → expired-unclaimed`. */
-  walk: z.string().nullable(),
-  drawings: z.array(LifecycleDrawing),
-  models: z.array(z.object({ model: Ref, checks: Checks })),
-  rulings: z.array(z.string()),
-  decisions: Decisions,
+const recorder = S.Struct({ runtime: S.Literals(['node', 'exec']), entry: text, args: S.optional(texts) });
+const declaration = {
+  program: S.optional(text),
+  recorder: S.optional(recorder),
+  id: text, operation: S.Literals(['prove', 'check', 'refine', 'test', 'trace']), target: text,
+  statement: text, scope: text, limits: texts, assumptions: S.optional(texts), uses: S.optional(texts),
+  watch: S.optional(texts), driver: S.optional(text), observes: S.optional(texts), trace: S.optional(text),
+  model: text, expect: S.optional(text), test: S.optional(text),
+  control: S.optional(S.Struct({ for: text, kind: text, name: text })),
+  refinement: S.optional(S.Struct({ against: text, spec: text, via: text, preserves: text, hides: text })),
+};
+const boundary = S.optional(S.Struct({
+  theory: text, path: text, message: text, next: S.Array(S.Struct({ id: text, target: text })),
+}));
+const experiment = openRecord({
+  boundary, account: addresses, about, represents, recordedAt: S.optional(text),
+  ...declaration, ...checkState, definition: text, run: S.optional(text), previous: S.optional(S.NullOr(text)), outcome: S.optional(text),
+  subjects: S.optional(S.Array(subject)), files: S.optional(texts), detail: S.optional(text),
+  peakCandidates: S.optional(count),
+  sourceChanges: S.optional(S.Array(S.Struct({
+    ref: text, path: text, previousPath: text, line: positive, before: text, after: text,
+  }))),
+  descriptionChanges: S.optional(S.Array(S.Struct({ ref: text, before: text, after: text }))),
 });
-
-const ActionThing = z.object({
-  ...base,
-  kind: z.literal('action'),
-  statement: z.string(),
-  actor: z.string(),
-  guard: z.string().nullable(),
-  cases: z.array(z.string()),
-  beyond: z.boolean(),
-  models: z.array(z.object({ model: Ref, operator: z.string(), checks: Checks })),
-  faults: z.array(z.object({ mechanism: z.string(), claim: Ref })),
-  scenarios: z.array(Ref),
-  decisions: Decisions,
+const pathStep = openRecord({ action: S.NullOr(text), args: S.Array(S.Unknown), state: record, line: S.optional(S.Finite) });
+const native = openRecord({
+  model: text, spec: text, most: S.optional(count),
+  trace: S.optional(S.Union([text, S.Array(pathStep)])),
+  witnesses: S.optional(S.Array(S.Struct({ name: text, kind: text, trace: S.Array(pathStep) }))),
+  outcome: S.optional(openRecord({ kind: text, line: S.optional(S.Finite), name: S.optional(text) })),
+  behavior: S.optional(S.Array(pathStep)),
+  fields_covered: S.optional(S.Finite), actions_covered: S.optional(S.Finite),
+  fields_total: S.optional(S.Finite), actions_total: S.optional(S.Finite),
+  missing_fields: S.optional(texts), missing_actions: S.optional(texts),
+  coverage: S.optional(openRecord({ observed_fields: texts, missing_fields: texts, missing_actions: texts })),
+  detail: S.optional(text), back_to: S.optional(S.Finite), back_step: S.optional(record), unchecked: S.optional(texts),
+  failures: S.optional(S.Array(openRecord({ label: text, kind: text }))),
+  unknowns: S.optional(S.Array(openRecord({ label: text, reason: text }))),
 });
-
-const LifecycleThing = z.object({
-  ...base,
-  kind: z.literal('lifecycle'),
-  beyond: z.boolean(),
-  drawing: LifecycleDrawing,
-  table: LifecycleTable,
-  expressions: z.array(z.object({ model: Ref, expression: z.string() })),
-  scenarios: z.array(Ref),
-  decisions: Decisions,
+const pair = S.Struct({ request: record, response: record });
+const input = openRecord({
+  structure: S.optional(S.Array(S.Union([participant, interaction]))),
+  models: S.Array(model), subjects: S.Array(subject), experiment: S.Struct(declaration), mapping: S.optional(text),
+  trace: S.optional(S.Struct({ source: text, path: text })), driver: S.optional(S.Struct({ path: text, hash: text })),
+  watched: S.Array(S.Struct({ path: text, hash: text })),
 });
-
-const QuestionThing = z.object({
-  ...base,
-  kind: z.literal('question'),
-  question: z.string(),
-  alternatives: z.array(
-    z.object({
-      key: z.string(),
-      picked: z.boolean(),
-      polarity: z.enum(['should happen', 'must not']),
-      steps: z.array(Step),
-      expectedEnd: z.string().nullable(),
-    }),
-  ),
-  recommendation: z.object({ pick: z.string(), reason: z.string() }).nullable(),
-  decisions: Decisions,
+const answer = openRecord({
+  input,
+  config: S.optional(openRecord({ runtime: text, entry: text, args: texts })),
+  id: text, outcome: text, detail: text, native, version: text, expected: text, asExpected: S.Boolean,
+  properties: S.optional(S.Array(S.Struct({ kind: text, name: text }))),
+  fairness: S.optional(S.Array(S.Struct({ kind: text, action: text }))),
+  failureEpisode: S.optional(positive), episodes: S.optional(S.Array(S.Array(pair))), missing: S.optional(texts),
 });
-
-const AssumptionThing = z.object({
-  ...base,
-  kind: z.literal('assumption'),
-  statement: z.string(),
-  premiseClass: z.string().nullable(),
-  /** Why it is not examined, or `assumed, not checked`. */
-  why: z.string(),
-  falsifier: z.string().nullable(),
-  provider: z.string().nullable(),
-  /** Null when no carry is in force. `words` only where they are not the falsifier. */
-  taken: z.object({ by: z.string(), at: z.string(), words: z.string().nullable() }).nullable(),
-  earlier: z.array(Decision),
-  holds: z.array(Ref),
+const run = openRecord({
+  id: text, at: text, digest: text, build: text, after: texts, keep: S.optional(text), answers: S.Array(answer),
 });
-
-const ActorThing = z.object({
-  ...base,
-  kind: z.literal('actor'),
-  names: z.string(),
-  rowKind: z.string(),
-  side: z.string(),
-  seam: z.string().nullable(),
-  isolation: z.string().nullable(),
-  beyond: z.boolean(),
-  models: z.array(z.object({ model: Ref, checks: Checks })),
-  decisions: Decisions,
+const pinFields = { operation: S.optional(declaration.operation), program: S.optional(text), id: text, run: text, outcome: text, available: S.Boolean };
+const pin = openRecord(pinFields);
+const proposal = S.Struct({
+  body: text, layers: S.NonEmptyArray(S.Struct({ name: text, heading: text, command: text })),
 });
-
-const RulingThing = z.object({
-  ...base,
-  kind: z.literal('ruling'),
-  /** The revision number, for a real finding. */
-  revision: z.number().int().positive().nullable(),
-  verdict: z.string(),
-  level: z.string(),
-  /** `design at fault`, `model at fault`, … */
-  says: z.string(),
-  /** The title's quieter part: its first surprise's `(expected …, found …)`. */
-  detail: z.string().nullable(),
-  surprises: z.array(z.object({ expected: z.string(), found: z.string(), question: z.string() })),
-  /** The developer's words, with the ruling's state where it is not in force: `lapsed`, `replaced` or `revoked`. */
-  words: z.object({ text: z.string(), by: z.string(), at: z.string(), state: z.string().nullable() }).nullable(),
-  /** Where its repair went: `model export-ticket-tlc`. */
-  repairTo: z.string().nullable(),
-  added: z.array(Added),
-  shown: z.string().nullable(),
+const from = S.optional(S.Array(S.Struct({
+  theory: text, id: text, state: text, digest: text, conclusion: text, currentConclusion: S.optional(text), visible: S.optional(S.Boolean),
+})));
+const review = S.Struct({ ...confirmation.fields, statement: text, scope: text, limits: texts });
+const finding = openRecord({
+  ...checkState, ...judgements, from, id: text, conclusion: text, because: text, reopen: text,
+  pins: S.Array(openRecord({ ...pinFields, digest: text, review: S.optional(review) })), proposal,
 });
-
-const ModelThing = z.object({
-  ...base,
-  kind: z.literal('model'),
-  parts: z.array(z.string()),
-  name: z.string().nullable(),
-  engine: z.string(),
-  /** Null for a lifecycle model: phases only, guards unevaluated. */
-  bounds: z.array(z.object({ bound: z.string(), value: z.string(), meaning: z.string() })).nullable(),
-  world: z.array(z.object({ row: z.union([Ref, z.string()]), items: z.array(z.string()) })),
-  /** `58 asked · 57 as expected · 1 did not finish`. */
-  checks: z.string().nullable(),
-  failing: z.array(z.object({ rule: z.string(), found: z.string(), waits: z.array(Wait) })),
-  changedBy: z.array(Ref),
+const context = openRecord({
+  check: openRecord({ claim: text, holdsWhen: text, failsWhen: text, limits: text, evidence: text, appliedBy: S.optional(S.NullOr(text)) }),
+  owner: openRecord({ id: text, file: text, title: text, summary: S.optional(S.NullOr(text)) }),
+  section: openRecord({ name: S.NullOr(text), prose: text }),
+  records: S.optional(S.Array(S.Struct({ id: text, file: text, meaningHash: text }))),
+  method: text, tests: S.Array(openRecord({ path: text, test: text })),
 });
-
-/** A passage's restatement: what the section was restated as. */
-const SectionThing = z.object({
-  ...base,
-  kind: z.literal('section'),
-  happens: z.array(Ref),
-  states: z.array(z.object({ ref: Ref, drawing: LifecycleDrawing, table: LifecycleTable })),
-  should: z.array(Ref),
-  mustNot: z.array(Ref),
-  actors: z.array(z.object({ ref: Ref, side: z.string(), rowKind: z.string() })),
+const link = openRecord({
+  ...checkState, id: text, check: text, claim: text, root: text, because: text, limits: text, pins: S.Array(openRecord({ id: text })),
+  context: S.optional(context), current: S.NullOr(context), relies: texts,
 });
-
-export const Thing = z.discriminatedUnion('kind', [
-  ClaimThing,
-  ScenarioThing,
-  ActionThing,
-  LifecycleThing,
-  QuestionThing,
-  AssumptionThing,
-  ActorThing,
-  RulingThing,
-  ModelThing,
-  SectionThing,
-]);
-export type Thing = z.infer<typeof Thing>;
-export type ThingOf<K extends Thing['kind']> = Extract<Thing, { kind: K }>;
-
-// ---------- the notes beside a section ----------
-
-export const Note = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('found'),
-    revisions: z.array(z.object({ number: z.number().int().positive(), ref: Ref, added: z.array(z.object({ mechanism: z.string(), brief: BriefStatus })) })),
-  }),
-  z.object({ kind: z.literal('corrected'), refs: z.array(Ref) }),
-  z.object({ kind: z.literal('leftOpen'), ref: Ref, settled: z.string().nullable() }),
-  z.object({ kind: z.literal('leftOut'), reason: z.string(), confirmation: z.string().nullable() }),
-  z.object({ kind: z.literal('mustHold'), refs: z.array(Ref) }),
-  z.object({ kind: z.literal('assumes'), refs: z.array(Ref) }),
-  /** Opens the section's restatement (a `section` thing): its name counts what is met here, or what was restated above; `beyond` counts what goes beyond the text. */
-  z.object({ kind: z.literal('restated'), ref: Ref, beyond: z.number().int() }),
-  z.object({ kind: z.literal('alsoAbove'), label: z.string(), refs: z.array(Ref) }),
-]);
-export type Note = z.infer<typeof Note>;
-
-export const Section = z.object({
-  /** The section's id on the page. */
-  id: z.string(),
-  address: z.string(),
-  heading: z.string(),
-  /** The passage as written, rendered from Markdown with raw HTML disabled; links between the brief's documents point within the page. */
-  html: z.string(),
-  notes: z.array(Note),
+const gap = S.Struct({ kind: text, id: text, message: text, root: S.optional(text), link: S.optional(text) });
+export const Theory = S.Struct({
+  about, account: addresses, gaps: S.Array(gap),
+  name: text, key: text, area: text, title: text, topic: S.optional(text), context: S.optional(text),
+  models: S.Array(model), subjects: S.Array(subject),
+  experiments: S.Array(experiment), findings: S.Array(finding), links: S.Array(link), runs: S.Array(run), review: S.Array(work),
+  runChoices: S.Array(S.Struct({ id: text, names: texts })),
+  transitions: S.Array(S.Struct({ from: text, to: text, action: text, when: S.optional(text) })),
 });
-export type Section = z.infer<typeof Section>;
-
-export const Document = z.object({
-  number: z.number().int().positive(),
-  name: z.string(),
-  path: z.string(),
-  sections: z.array(Section),
+// The Library owns the grouping and the direction of each relationship.
+// The sheet contains enough to navigate without loading a single run.
+const outlineExperiment = S.Struct({
+  account: addresses, bindings: targets, assumptions: S.optional(texts),
+  about, represents, recordedAt: S.optional(text),
+  id: text, statement: text, operation: declaration.operation, model: text, target: text, definition: text,
+  state: text, scope: text, limits: texts, group: S.Literals(['analysis', 'refinements', 'conformance']),
+  boundary, from: text, run: S.optional(text), outcome: S.optional(text), control: declaration.control, refinement: declaration.refinement,
+  observation: S.optional(S.Struct({ program: declaration.program, path: text, fields: texts, files: texts, recorder: S.optional(recorder),
+    peakCandidates: S.optional(count) })),
 });
-export type Document = z.infer<typeof Document>;
-
-// ---------- the top of the sheet ----------
-
-const Run = z.object({ text: z.string(), tone: z.enum(['plain', 'revision']) });
-export const TitleBlock = z.object({
-  project: z.string(),
-  computedAt: z.string(),
-  /** Where the other standing differs: as recorded, the cause that accounts for most lines here. */
-  differs: z.object({ label: z.string(), says: z.string() }).nullable(),
-  build: z.string(),
-  /** Design toolchain pins. Each examination identifies the tool that actually ran beside its answer. */
-  designEngines: z.string(),
-  sheets: z.string(),
-  revisions: z.array(z.object({ number: z.number().int().positive(), ref: Ref, sectionId: z.string().nullable(), date: z.string() })),
-});
-export type TitleBlock = z.infer<typeof TitleBlock>;
-
-// ---------- the lists at the end ----------
-
-const ClaimSchedule = z.array(
-  z.object({
-    title: z.string(),
-    span: z.boolean(),
-    /** What every claim of the group shares, said once. */
-    shared: z.string().nullable(),
-    rows: z.array(z.object({ ref: Ref, says: z.string().nullable(), section: PassageLink.nullable() })),
-  }),
-);
-const AssumptionSchedule = z.object({
-  rows: z.array(z.object({ ref: Ref, provider: z.string().nullable(), claims: z.number().int() })),
-  bounds: z.array(
-    z.object({
-      model: Ref,
-      bounds: z.string().nullable(),
-      taken: z.number().int(),
-      rows: z.array(z.object({ ref: Ref, provider: z.string().nullable() })),
-    }),
-  ),
-});
-const Examination = z.object({
-  models: z.array(z.object({ ref: Ref, engine: z.string(), covers: z.string(), established: z.number().int() })),
-  corrections: z.array(z.object({ kind: z.string(), ref: Ref })),
-  decisions: z.array(z.object({ count: z.number().int(), by: z.string() })),
-});
-
-// ---------- the sheet and the reading ----------
-
-export const Sheet = z.object({
-  standing: Standing,
-  generation: z.string(),
-  formal: Formal,
-  /** Graph pages cited by subjects. Documents of the brief keep their own reading. */
-  designPages: z.array(z.object({
-    path: z.string(),
-    text: z.string().nullable(),
-    entries: z.array(z.object({ id: z.string(), name: z.string(), first: PassageLink.nullable() })),
+const header = Struct.pick(Theory.fields, ['account', 'about', 'transitions', 'key', 'area', 'name', 'title', 'topic', 'context', 'review', 'gaps']);
+const outline = S.Struct({
+  ...header,
+  models: S.Array(S.Struct({
+    id: text, ref: text, file: text, meaning: text, role: text, imports: texts,
+    about, represents, variants, uses: S.optional(texts),
   })),
-  /** The numbered general notes. */
-  general: z.array(z.array(Run)),
-  title: TitleBlock,
-  documents: z.array(Document),
-  lists: z.object({
-    claims: ClaimSchedule,
-    assumptions: AssumptionSchedule,
-    examination: Examination,
-    limits: z.array(z.string()),
+  experiments: S.Array(outlineExperiment), subjects: S.Array(S.Struct(Struct.pick(subject.fields, ['id', 'meaning']))),
+  findings: S.Array(S.Struct({ ...judgements, from, id: text, conclusion: text, reopen: text, state: text, evidence: S.Array(pin) })),
+  links: S.Array(S.Struct({
+    id: text, root: text, check: text, claim: text, savedClaim: S.optional(text), unavailable: S.optional(S.Boolean),
+    because: text, limits: text, state: text, experiments: texts,
+  })),
+  answers: count,
+});
+const dependency = S.Struct({ theory: text, id: text, roles: texts });
+const groups = S.Array(S.Struct({
+  name: text, items: S.Array(S.Struct({ id: text, label: text, theories: texts, detail: text, search: text })),
+}));
+export type Group = typeof groups.Type[number];
+const project = S.Struct({
+  system,
+  view: S.Struct({
+    format: S.Literal(1), title: S.optional(text), warnings: S.optional(texts),
+    views: S.Record(text, S.Union([S.Struct({ by: texts }), S.Struct({ groups: record })])),
+    branches: S.Array(S.Struct({ path: text, parent: text, name: text, theories: texts })),
+    groupBy: S.Struct({ checks: text, subjects: text, files: text, review: text }),
+    pages: S.Struct({ theories: groups, checks: groups, subjects: groups, files: groups, review: groups }),
   }),
+  selection: S.optional(S.Struct({ theory: S.optional(text), area: S.optional(text), notice: text })),
+  files: S.Array(S.Struct({
+    accounts: related,
+    findings: S.Array(S.Struct({ theory: text, id: text, via: texts, experiments: texts })),
+    declarations: S.Array(S.Struct({ file: text, id: text, field: text })),
+    path: text, experiments: S.Array(S.Struct({ ...dependency.fields, effect: S.Literals(['rerun', 'review']) })), links: S.Array(dependency),
+  })),
+  unresolved: S.Array(S.Struct({ theory: text, experiment: text, reason: text })),
+  theories: S.Array(outline), issues: S.Array(work),
+  subjects: S.Array(S.Struct({
+    id: text, meanings: S.Array(S.Struct({ theory: text, meaning: text, refersTo: S.optional(text), experiments: texts,
+      consumers: S.Array(S.Struct({ theory: text, experiments: texts })) })),
+  })),
+  checks: S.Array(S.Struct({ id: text, root: text, check: text, theories: texts })),
 });
-export type Sheet = z.infer<typeof Sheet>;
-
-/** One standing's reading: the sheet, and every thing a name on it can open, by id. */
-export const Reading = z.object({ sheet: Sheet, things: z.record(z.string(), Thing) });
-export type Reading = z.infer<typeof Reading>;
-
-// ---------- the server's reads ----------
-
-export const Status = z.object({
-  generation: z.string().nullable(),
-  computedAt: z.string().nullable(),
-  refreshing: z.boolean(),
-  error: z.string().nullable(),
+export const Graph = S.Struct({
+  generation: text, format: S.Literal(1), build: text, theories: S.Array(Theory), issues: S.Array(work), map: project,
 });
-export type Status = z.infer<typeof Status>;
-
-/** What an export carries: both standings and the stamp of what was read. */
-export const Snapshot = z.object({
-  generation: z.string(),
-  computedAt: z.string(),
-  readings: z.object({ recorded: Reading, here: Reading }),
-  inputs: z.array(z.object({ path: z.string(), sha256: z.string() })),
-  versions: z.record(z.string(), z.unknown()),
+export const Sheet = S.Struct({ ...project.fields, generation: text, build: text, computedAt: text });
+export type Outline = typeof outline.Type;
+export type Entry = typeof outlineExperiment.Type;
+export const Status = S.Struct({
+  generation: S.NullOr(text), computedAt: S.NullOr(text), refreshing: S.Boolean, error: S.NullOr(text),
 });
-export type Snapshot = z.infer<typeof Snapshot>;
+const snapshot = S.Struct({ generation: text, computedAt: text, sheet: Sheet, theories: S.Record(text, Theory) });
+
+// A sheet and its details travel separately over HTTP, together in an
+// export. Validate both identity and membership before exposing either.
+export function complete({ sheet, generation, computedAt, theories }: typeof snapshot.Type) {
+  return sheet.generation === generation && sheet.computedAt === computedAt &&
+    sheet.theories.length === Object.keys(theories).length &&
+    new Set(sheet.theories.map((t) => t.key)).size === sheet.theories.length &&
+    sheet.theories.every(({ key }) => Object.hasOwn(theories, key) && theories[key]?.key === key);
+}
+
+export const Snapshot = snapshot.check(S.makeFilter(complete));
+
+export type Snapshot = typeof Snapshot.Type;
+export type Sheet = typeof Sheet.Type;
+export type Theory = typeof Theory.Type;
+export type Status = typeof Status.Type;
+export type Experiment = typeof experiment.Type;
+export type Answer = typeof answer.Type;
+export type Subject = typeof subject.Type;
+export type Run = typeof run.Type;
+export type Work = typeof work.Type;
+export type Link = typeof link.Type;

@@ -1,0 +1,34 @@
+{
+  "subjects": [
+    {
+      "id": "state:deleted",
+      "meaning": "The server has committed the deletion of this task ID.",
+      "bindings": [
+        {
+          "file": "designs/server.spock",
+          "term": "committed: true",
+          "experiments": [
+            "server-safety",
+            "later-write"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim:never-reappears",
+      "meaning": "After commit the same ID never becomes live again on the server.",
+      "dependsOn": [
+        "state:deleted"
+      ],
+      "bindings": [
+        {
+          "file": "designs/server.spock",
+          "term": "self.committed ==> !self.server_live",
+          "experiments": [
+            "server-safety"
+          ]
+        }
+      ]
+    }
+  ]
+}

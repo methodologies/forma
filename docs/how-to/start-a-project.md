@@ -1,202 +1,160 @@
-# Start a project
+# Start a theory
 
-A provider charges a customer, but the reply never reaches the client.
-The client retries with the same order key. You want to know whether
-the customer can pay twice. Save that concern as an **examination**,
-then use the TLC model checker to find when a retry can add a charge.
+A client sends a request. The server applies the change, but the
+reply never reaches the client. If the client tries again, the
+server could apply the same change twice.
 
-[Set up Forma](set-up.md). You need the [TLC toolchain](set-up.md#the-toolchain)
-only for `forma examine`. Start in an empty working directory and stop
-if a command fails.
+Use the starter to test one protection and save the reason to keep
+it. Both attempts belong to one logical request and carry the same
+key. The model leaves a second deliberate request, a real database
+and concurrent clients for later.
 
-## Start with the concern
+[Set up Forma and Spock 0.18.0](set-up.md#run-a-model). Start in an
+empty directory outside any existing project. To write about your
+own system straight away, [start with a blank theory](#start-with-a-blank-theory).
 
-```bash
-mkdir orders && cd orders
-forma init lost-reply "Can a retry after a lost reply charge the same order twice?"
-forma read lost-reply
-forma unpack lost-reply ../orders-retry
+## Give it a model
+
+```sh
+forma init delivery --example
+forma read delivery --model service
 ```
 
-`orders` is the project. Stay there for the rest of the guide. `init`
-creates one examination. Revision 1 holds your question in prose.
-Expect `No native questions yet.`
+In `forma/delivery/`, the [definition](../../base/starter/theory.json)
+calls this model `service`. The [Spock file](../../base/starter/designs/delivery.spock)
+defines how the server behaves. In `Server::apply` it makes a change
+only when `seen` is false. The switch `REMEMBER` determines whether
+the server records the key during that step.
 
-`unpack` copies the inputs to a new folder **outside** the project.
-If the destination exists, choose a fresh path throughout. Work on the
-copy and keep the same examination name.
+Before running the model, predict what happens if the server
+**never records** the key. The reply can still be lost and the
+client can still try again.
 
-## Model the retry
-
-In this design the provider remembers the key for 15 minutes after the
-charge. A retry can reach the provider up to and including minute 15.
-The model counts charges for one order. Its invariant `AtMostOne` says
-that the count must never exceed one.
-
-```bash
-cat > ../orders-retry/Payment.tla <<'EOF'
----- MODULE Payment ----
-EXTENDS Naturals
-CONSTANT KeepMinutes
-VARIABLES phase, charges, minute
-
-Init == phase = "ready" /\ charges = 0 /\ minute = 0
-Pay == /\ phase = "ready" /\ phase' = "waiting"
-       /\ charges' = charges + 1 /\ UNCHANGED minute
-LoseReply == /\ phase = "waiting" /\ phase' = "retry"
-             /\ UNCHANGED <<charges, minute>>
-Retry == /\ phase = "retry" /\ phase' = "done"
-         /\ minute' \in 0..15
-         /\ charges' = IF minute' < KeepMinutes THEN charges ELSE charges + 1
-Next == Pay \/ LoseReply \/ Retry
-Spec == Init /\ [][Next]_<<phase, charges, minute>>
-AtMostOne == charges <= 1
-====
-EOF
-cat > ../orders-retry/Payment.cfg <<'EOF'
-SPECIFICATION Spec
-CONSTANT KeepMinutes = 15
-CHECK_DEADLOCK FALSE
-INVARIANT AtMostOne
-EOF
+```sh
+forma trial delivery
 ```
 
-`Pay` records the charge. `LoseReply` leaves it in place. In `Retry`,
-`minute'` is the arrival time of the second request, in whole minutes
-since the first charge. TLC can try every value from 0 to 15. The provider
-recognises the key only while `minute' < KeepMinutes`. There is no
-further action after the retry, so this run omits deadlock checking.
+Each **experiment** pairs a statement with a test. The line **Under test**
+gives the claim to challenge. The outcome tells you what Spock found.
 
-## Bind the property to its source
+| Experiment | Result in this trial | Reason to include it |
+| --- | --- | --- |
+| [once](../../base/starter/analysis/once.json) | `no-counterexample` | With the key recorded, no state in the search has more than one change. |
+| [retry](../../base/starter/analysis/retry.json) | `witness` | The client really can try again after losing the reply. |
+| [forget](../../base/starter/analysis/forget.json) | `counterexample` | Without the record, the retry violates `Server::at_most_once`. |
 
-Replace the unpacked manifest. Give the claim and its premise stable
-**subject IDs**. Describe each in the language of the design. A
-**binding** locates its definition in the source and names the question
-that uses it. The question's `target` must match the invariant in the
-configuration.
+`retry` and `forget` are **controls** for `once`. The witness
+rules out an easy way to pass by making a second attempt impossible.
+The counterexample shows that removing the protection breaks the
+specific property we meant to test.
 
-```bash
-cat > ../orders-retry/examination.json <<'EOF'
-{
-  "name": "lost-reply",
-  "question": "Can a retry after a lost reply charge the same order twice?",
-  "subjects": [{
-    "id": "claim:no-duplicate",
-    "meaning": "The provider charges the customer at most once for this order.",
-    "dependsOn": ["premise:key-expiry"],
-    "bindings": [
-      {"file": "Payment.tla", "term": "AtMostOne ==", "questions": ["retry"]}
-    ]
-  }, {
-    "id": "premise:key-expiry",
-    "meaning": "The provider recognises the order key only before it expires.",
-    "bindings": [
-      {"file": "Payment.tla", "term": "minute' < KeepMinutes", "questions": ["retry"]}
-    ]
-  }],
-  "questions": [{
-    "id": "retry",
-    "ask": "Can the charge count exceed one?",
-    "engine": "tlc",
-    "operation": "check",
-    "file": "Payment.tla",
-    "config": "Payment.cfg",
-    "target": "AtMostOne",
-    "scope": "One order. At most one retry arrives 0 to 15 whole minutes later.",
-    "assumptions": [
-      "Both requests use the same key.",
-      "The provider treats an expired key as new."
-    ],
-    "limits": ["Concurrent requests.", "Missing charges."]
-  }]
-}
-EOF
+## Compare the control
+
+A trial saves nothing. To keep the comparison, run the experiments
+again under a name a colleague will recognise. If you already saved
+`lost-reply` in this directory, start at `compare`.
+
+```sh
+forma run delivery --name lost-reply
+forma compare delivery retry delivery forget
 ```
 
-Check that the folder contains only these three files. Forma keeps
-every file you supply in the history, JSON readings and exports.
-`--replace 1` says you are revising the copy you took from revision 1.
+`compare` stops at the first difference. At step 2 both versions
+have applied the change once. Only `retry` has set `seen` to true.
+Follow both histories through the loss of the reply to the retry.
 
-```bash
-forma save ../orders-retry --replace 1
-forma subject claim:no-duplicate
-forma subject premise:key-expiry
+```sh
+forma read delivery retry --run lost-reply --step 4
+forma read delivery forget --run lost-reply --step 4
 ```
 
-Look for `lost-reply/retry` and `Payment.tla:16` on the claim, and
-`Payment.tla:13` on the premise. Forma matches literal text. Check that
-the lines represent the meanings you gave them. If Forma reports a
-newer revision on save, read it and reconcile the changes first.
+At step 4, `attempts` is 2 in both. In `retry` the number of
+`changes` stays at 1. In `forget` it reaches 2. The fault is an
+absent record from the start. The model has no clock or expiry rule.
 
-## Run it and read the evidence
+For a different use of the same failure, try
 
-Run only models you trust. Forma sends TLC the saved revision. Editing
-the folder beside the project has no effect until you save again.
-
-```bash
-forma examine lost-reply retry
-forma read lost-reply --revision 2
+```sh
+forma trial delivery once --target forget
 ```
 
-Expect `counterexample`. Follow `charges` from 0 to 1 at `Pay`. It stays
-at 1 through `LoseReply`. At minute 15 the key has expired, so `Retry`
-raises the count to 2. Recording a counterexample succeeds. If Forma
-refuses the request, it adds no answer. Check the diagnostic and the
-saved inputs before trying again.
+Now `once` expects the property to hold against the faulty target.
+The counterexample is unexpected for `once` and expected for `forget`.
+The trial leaves `lost-reply` intact.
 
-## Change the retention period
+## Save the part that will matter later
 
-Try keeping the key for 20 minutes. Leave the latest arrival and the
-property unchanged.
+A **finding** records the conclusion, its reasoning and the change
+that would bring it back into review. Cite both controls so that a
+reader can see the protection fail.
 
-```bash
-cat > ../orders-retry/Payment.cfg <<'EOF'
-SPECIFICATION Spec
-CONSTANT KeepMinutes = 20
-CHECK_DEADLOCK FALSE
-INVARIANT AtMostOne
-EOF
-forma save ../orders-retry --replace 2
-forma read lost-reply
+```sh
+forma find delivery retention --on once,retry,forget \
+  --conclusion "For one request, recording its key with the change prevents a retry from applying the change twice." \
+  --because "Both versions reach the retry. Only the server that never recorded the key makes a second change." \
+  --reopen "A retry can outlive the key, race the first attempt or arrive after a change whose key was never recorded."
+forma read delivery --finding retention
+forma review --strict
 ```
 
-Revision 3 says `No run yet.` The configuration changed, so the old
-trace cannot answer this question. Run it and compare the revisions.
+Expect no outstanding review and **one gap**. `forma gaps` reports
+that the design has no refinement to a simpler specification. That
+connection is optional. A clean review here means the saved results
+and finding are current, including the deliberate failure. Nothing
+in this exercise ran an application.
 
-```bash
-forma examine lost-reply retry
-forma read lost-reply --revision 2
-forma read lost-reply --json
+Six months later, a shorter retention period may look like a small
+storage saving. A colleague can use `forma handoff delivery` to find
+the assumption it puts at risk. Deciding how long a key must survive
+will take evidence about actual retry delays.
+
+## Start with a blank theory
+
+In the repository that owns the decision, run `forma areas` and check
+the project root. This is a separate project from the starter. For an
+[independent application inside a larger project](../../base/navigation.md),
+create its root before using `init`.
+
+```sh
+forma init retries "Duplicate charges after a lost reply"
+forma read retries
+forma review retries
 ```
 
-TLC checks 19 distinct states, three before `Retry` and one for each
-of the 16 arrival times. Forma reports `no-counterexample`. In the
-JSON, look for `current: true` and `fromRevision: 3` on `retry`. The
-trace for the 15-minute policy remains in revision 2 under `history`.
+Look for `forma/retries/theory.json`. Projects with
+[component accounts](describe-a-component.md) or a `theories/` folder
+use `forma/theories/retries/theory.json` for new work. Use the path
+printed by `init`. The new theory appears in review until you give it
+an experiment. `init` also creates [`forma/view.json`](../../base/navigation.md)
+if the project lacks one. Use `forma view --tree` to check the routes
+into the theory. This read can create the ignored `forma/.index/`.
 
-## Hand on the result
+1. In `context` explain where a retry could cause a second charge.
+   A payment provider might commit a charge before the server records
+   its receipt. The starter combines those steps. Separate them in
+   your model if a failure can come between them.
+2. Put the proposed design under `designs/` and list its ID, file and
+   meaning under `models` in `theory.json`. You can also
+   [import a model](../../spec/checks.md) from a neighbouring area.
+3. Write a [complete experiment](../../base/model.md#give-each-experiment-a-home)
+   in `analysis/NAME.json`. The filename supplies its ID. `forma review retries`
+   identifies an unresolved file or term. Once the experiment is
+   readable, use `forma trial retries` to challenge its claim.
 
-A retry sent at minute 15 can arrive at minute 21. Add that gap in
-coverage to `limits` without changing the model.
+For another owner, use `forma --area checkout/forma init receipts`.
+Use [project-relative IDs](../reference/project-tree.md) to compare
+theories across areas. Check captured data before sharing. Commit the
+editable sources and view with the relevant run and finding.
 
-```bash
-sed 's/"Missing charges\."/"Missing charges.", "Arrivals after minute 15."/' \
-  ../orders-retry/examination.json > ../limits.json &&
-mv ../limits.json ../orders-retry/examination.json
-forma save ../orders-retry --replace 3
-forma handoff lost-reply
-forma read lost-reply --revision 3
-```
+## Put the theory in the path of ordinary work
 
-Revision 4 shows `from revision 3`. The prose changed and the executable
-inputs stayed the same. Compare the original wording with the new limit
-before using that answer.
+A team can add one line to its existing repository instructions for
+contributors or coding agents.
 
-The 20-minute policy covers every arrival in this model. Check how long
-the real provider remembers a key and how late a retry can arrive.
-`charges <= 1` also allows zero. Test for a missing charge separately.
+> Before changing behaviour, run `forma guide agent` and `forma impact` with the affected paths. Report any finding the change puts in doubt.
 
-Track `.forma/examinations/lost-reply.json` with the project. To connect
-the result to a software expectation, [review an Intent Check](review-a-check.md).
-Only a [design argument](build-a-design-argument.md) can give a design
-claim standing.
+Use the paths while planning an edit. In a Git worktree, omit them
+after the edit to see the combined change. The guide ships with the
+CLI. The project needs no extra installation for agent instructions.
+A reader can report a problem without permission to run a driver or
+revise a conclusion.

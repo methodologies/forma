@@ -1,0 +1,61 @@
+{
+  "subjects": [
+    {
+      "id": "premise:after-send",
+      "meaning": "The notifier can accept the request before the queue is marked as fired.",
+      "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
+      "watch": [
+        "src/scheduler/scheduler.js"
+      ],
+      "bindings": [
+        {
+          "file": "implementations/queue.spock",
+          "term": "action stop_after_send",
+          "experiments": [
+            "duplicate",
+            "driver",
+            "one-call"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "premise:observer",
+      "meaning": "The notifier receives the reminder ID, the time of the attempt and a late flag. It can count calls.",
+      "failsWhen": "A request adds, drops or changes a field, or the notifier can look up the scheduled occurrence elsewhere.",
+      "watch": [
+        "src/notify/notifier.js",
+        "src/scheduler/scheduler.js"
+      ]
+    },
+    {
+      "id": "entity:occurrence",
+      "meaning": "One due occurrence of a reminder. A snooze creates a new one. A retry does not.",
+      "bindings": [
+        {
+          "file": "implementations/requests.spock",
+          "term": "occurrence: number",
+          "experiments": [
+            "possibilities",
+            "after-stop",
+            "after-snooze"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim:one-request",
+      "refersTo": "scheduler/one-request",
+      "meaning": "The model counts requests while the original due time is still 09:00. A snooze moves the due time to 09:12 and ends this check.",
+      "bindings": [
+        {
+          "file": "implementations/queue.spock",
+          "term": "Queue::one_call_per_occurrence",
+          "experiments": [
+            "duplicate"
+          ]
+        }
+      ]
+    }
+  ]
+}

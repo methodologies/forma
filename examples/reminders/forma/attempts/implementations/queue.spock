@@ -1,0 +1,70 @@
+// The queue's view of the same reminder. Time is in minutes after midnight.
+const SUPPRESS_RETRY: Bool;
+struct Queue { due: Nat, fired: Bool, calls: Nat, late: Bool, }
+
+impl Queue {
+    action start() -> Queue {
+        Queue { due: 540, fired: false, calls: 0, late: false }
+    }
+    action finish(self) -> Queue {
+        require self.calls == 0;
+        Self { ..self, calls: 1, fired: true }
+    }
+    action stop_after_send(self) -> Queue {
+        require self.calls == 0;
+        Self { ..self, calls: 1 }
+    }
+    action snooze(self) -> Queue {
+        require self.fired && self.due == 540 && self.calls == 1;
+        Self { ..self, due: 552, fired: false }
+    }
+    action start_late(self) -> Queue {
+        require !self.fired && self.calls == 1;
+        if SUPPRESS_RETRY && self.due == 540 {
+            Self { ..self, fired: true }
+        } else {
+            Self { ..self, calls: 2, fired: true, late: true }
+        }
+    }
+    action next(self) -> Queue {
+        any { self.finish(), self.stop_after_send(), self.snooze(), self.start_late() }
+    }
+    fn one_call_per_occurrence(self) -> Bool {
+        self.due == 540 ==> self.calls <= 1
+    }
+    fn late_snooze() -> Temporal {
+        possibly(fn(s: Queue) { s.due == 552 && s.calls == 2 && s.late && s.fired })
+    }
+}
+model measured {
+    const SUPPRESS_RETRY = false;
+    init = Queue::start;
+    next = Queue::next;
+    deadlock = false;
+}
+model just_once {
+    ..measured;
+    const SUPPRESS_RETRY = true;
+}
+model duplicate {
+    ..measured;
+    invariants = [Queue::one_call_per_occurrence];
+}
+model return_visit {
+    ..measured;
+    properties = [Queue::late_snooze];
+}
+test queue {
+    model = measured;
+    mode = drive;
+    runtime = js;
+    entry = "forma/attempts/conformance/driver.mjs";
+    strategy = coverage;
+    seeds = 6;
+    steps = 5;
+    coverage = strict;
+}
+test assumption {
+    ..queue;
+    model = just_once;
+}

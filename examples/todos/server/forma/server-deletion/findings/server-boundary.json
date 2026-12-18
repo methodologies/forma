@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "theory": "server-deletion",
+  "kind": "findings",
+  "id": "server-boundary",
+  "at": "2026-12-17T23:15:03.824Z",
+  "conclusion": "A permanent deletion marker protects later writes at the server.",
+  "because": "A write after deletion is reachable. Every modelled write consults the permanent marker, and the induction obligations hold. A delayed reply to a device is outside this proof.",
+  "reopen": "A new write path bypasses the marker, the marker expires, or an ID can be restored.",
+  "pins": [
+    {
+      "id": "server-safety",
+      "run": "stale-write",
+      "digest": "dca177f1def52dc7d09c77428ee48f6fbaa2e5c53673f1bcf861602c50ebb023",
+      "outcome": "proved"
+    },
+    {
+      "id": "later-write",
+      "run": "stale-write",
+      "digest": "dca177f1def52dc7d09c77428ee48f6fbaa2e5c53673f1bcf861602c50ebb023",
+      "outcome": "witness"
+    }
+  ],
+  "digest": "a128c39da7e0585bc3b9a0a5159f06e2235bbee746f4dc8f69e330cf30eb779f"
+}

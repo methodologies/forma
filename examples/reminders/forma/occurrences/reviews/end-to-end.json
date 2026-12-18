@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "theory": "occurrences",
+  "kind": "reviews",
+  "id": "end-to-end",
+  "at": "2026-12-18T13:55:34.919Z",
+  "because": "The worker maps to the visible contract for one sequential worker. This check covers acceptance and completion order in the model.",
+  "run": "worker-restart",
+  "runDigest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
+  "interpretation": "509116871745b28ccccbb5daa519f2bdb278fb552a1006b3104df5f976c481e2",
+  "changes": [
+    "experiment",
+    "component behaviour prototype/resubmission",
+    "component claim prototype/one-acceptance"
+  ],
+  "statement": "The worker preserves the visible delivery contract across retries, restarts and a snooze.",
+  "scope": "One sequential worker, one reminder and at most one snooze. The worker can restart between steps.",
+  "limits": [
+    "This checks the worker model. It leaves progress, time, device display and failures within a store write open."
+  ],
+  "digest": "c977ad54a7ebd8ff9ad6760d5aa9668c8a21257317f7bd5a31379f101c72befc"
+}

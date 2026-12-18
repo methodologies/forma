@@ -1,0 +1,19 @@
+{
+  "subjects": [
+    {
+      "id": "premise:retention",
+      "meaning": "The server can recognise the request throughout the retry window.",
+      "failsWhen": "A retry can arrive after the key expires or after the server loses its store.",
+      "bindings": [
+        {
+          "file": "designs/delivery.spock",
+          "term": "const REMEMBER = true;",
+          "experiments": [
+            "once",
+            "retry"
+          ]
+        }
+      ]
+    }
+  ]
+}

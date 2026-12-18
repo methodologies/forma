@@ -1,0 +1,37 @@
+// The visible contract. Finishing an occurrence requires an accepted alert.
+struct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }
+
+impl Visible {
+    action start() -> Visible {
+        Visible { occurrence: 1, accepted: 0, complete: false }
+    }
+    action accept(self) -> Visible {
+        require self.accepted < self.occurrence;
+        Self { ..self, accepted: self.accepted + 1 }
+    }
+    action finish(self) -> Visible {
+        require !self.complete && self.accepted == self.occurrence;
+        Self { ..self, complete: true }
+    }
+    action snooze(self) -> Visible {
+        require self.complete && self.occurrence == 1;
+        Self { ..self, occurrence: 2, complete: false }
+    }
+    action next(self) -> Visible {
+        any { self.accept(), self.finish(), self.snooze() }
+    }
+    fn accounting(self) -> Bool {
+        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)
+    }
+}
+
+spec delivery {
+    init = Visible::start;
+    next = Visible::next;
+}
+model intention {
+    init = Visible::start;
+    next = Visible::next;
+    invariants = [Visible::accounting];
+    deadlock = false;
+}

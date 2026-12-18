@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Methodologies — a compass drawing an arc</title>
+  <path fill="none" stroke="#3d6288" stroke-width="11" d="M62 149C-23 190 20 255 127 222C183 205 210 180 205 156"/>
+  <path fill="#1f3a5a" d="M86 196L114 56 138 61 86 196ZM134 59L154 47 206 157Z"/>
+  <circle cx="134" cy="48" r="30" fill="#1f3a5a"/>
+  <circle cx="134" cy="48" r="12" fill="white"/>
+</svg>

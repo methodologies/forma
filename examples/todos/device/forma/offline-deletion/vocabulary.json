@@ -1,0 +1,36 @@
+{
+  "subjects": [
+    {
+      "id": "state:deleted",
+      "meaning": "The user has deleted this task on the device, even if the server has yet to commit.",
+      "bindings": [
+        {
+          "file": "designs/device.spock",
+          "term": "local_deleted: true",
+          "experiments": [
+            "replace-list",
+            "filter-list",
+            "late-delivery"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim:never-reappears",
+      "meaning": "After the user deletes this task offline it never becomes visible again on that device.",
+      "dependsOn": [
+        "state:deleted"
+      ],
+      "bindings": [
+        {
+          "file": "designs/device.spock",
+          "term": "self.local_deleted ==> !self.visible",
+          "experiments": [
+            "replace-list",
+            "filter-list"
+          ]
+        }
+      ]
+    }
+  ]
+}

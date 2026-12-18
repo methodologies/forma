@@ -1,0 +1,42 @@
+{
+  "subjects": [
+    {
+      "id": "entity:occurrence",
+      "title": "Occurrence",
+      "meaning": "One occasion on which a reminder is due. A snooze creates a new occurrence. A retry keeps the old one."
+    },
+    {
+      "id": "state:due",
+      "title": "Due",
+      "meaning": "The occurrence is due and the queue has no record of a send.",
+      "dependsOn": [
+        "entity:occurrence"
+      ]
+    },
+    {
+      "id": "state:sent",
+      "title": "Requested",
+      "meaning": "The notifier has received the request. The queue still lists the occurrence as pending."
+    },
+    {
+      "id": "state:recorded",
+      "title": "Recorded",
+      "meaning": "The queue lists the occurrence as fired."
+    },
+    {
+      "id": "action:request",
+      "title": "Request a notification",
+      "meaning": "Call the notifier once."
+    },
+    {
+      "id": "action:record",
+      "title": "Record the send",
+      "meaning": "Mark the queue entry as fired."
+    },
+    {
+      "id": "action:restart",
+      "title": "Restart the app",
+      "meaning": "Open the persistent queue after a stop."
+    }
+  ]
+}

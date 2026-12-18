@@ -1,22 +1,30 @@
-# Worked projects
+# Worked theories
 
-Each directory is a Forma project. The records include the evidence you
-need to follow the argument. You can read them without running a checker
-or installing a solver.
+Begin in one of the folders below. Each example includes the native
+sources, selected runs and findings. Start with `forma system` to
+see who takes part, then follow one exchange. Run `forma view --tree`
+for the project’s own groupings or open
+`forma-explorer serve` inside an example. Its `forma/view.json` keeps
+the other examples out of the reading. In Todos the device and server
+share one view. In Reminders the scheduler and the proposed protocol
+have distinct topics.
 
-| Project | Start here | What to follow |
-| --- | --- | --- |
-| [Todos](todos/README.md) | `forma subject claim:never-reappears` | Two examinations interpret deletion differently. A server proof and a device counterexample both hold. |
-| [Lease](lease/README.md) | `forma read lease --revision 1` | A late write breaks a safety property. Compare the reachable failure, the failed proof step and the change to the store in revision 2. |
-| [Reminders](reminders/README.md) | `forma subject claim:one-delivery` | A state machine and a relational model describe the same recovery problem. Follow both into an Intent Check and its implementation test. |
-| [Paperclip ERP](paperclip-erp/README.md) | `forma read collection-retry` | A shipment receipt connects dispatch to invoicing. Compare the evidence for retrying collection with the separate design argument for the business. |
-| [Export Ticket](export-ticket/README.md) | `forma account` | A design starts from a brief alone. Its recorded paths answer narrower questions than the unfinished search. |
+| Project | The decision at stake |
+| --- | --- |
+| [Reminders](reminders/README.md) | Distinguishing a retry from a snooze at the notifier |
+| [Todos](todos/README.md) | Keeping a task hidden on a device after deletion |
+| [Lease](lease/README.md) | Rejecting late writes across a lease handover |
+| [Paperclip ERP](paperclip-erp/README.md) | Retaining a receipt after Finance issues an invoice |
 
-Run each command from the corresponding project directory with
-[Forma installed](../docs/how-to/set-up.md). Open the same project with
-`forma-explorer serve`. The [Explorer guide](../docs/how-to/explore-a-project.md)
-explains how to compare the histories and follow a claim to its sources.
+In [Reminders](reminders/README.md), `forma system notifier` leads
+to what the notifier received. `forma read attempts --finding same-requests`
+explains the consequence for suppressing duplicate notifications.
+`forma runs attempts` names the evidence the author kept and shows
+where it matters. Try the `trial` commands in a project to repeat an
+experiment without adding to that record.
 
-To change a model, rerun a tool or make a decision, work in a copy of
-the project. Include the hidden `.forma/` directory where present.
-Inspect the inputs first. Run only models you trust.
+See the [getting started guide](../docs/how-to/set-up.md) for Spock
+and Z3. The Reminders drivers also execute code. Inspect the
+[app adapter](reminders/forma/attempts/conformance/session.mjs) and
+the [prototype observer](reminders/forma/occurrences/conformance/observe.mjs)
+before using them.

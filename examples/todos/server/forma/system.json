@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "participants": [
+    {
+      "id": "server",
+      "kind": "component",
+      "name": "Task server"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "list",
+      "from": "server",
+      "to": "device",
+      "title": "The device receives a snapshot of the list"
+    },
+    {
+      "id": "write",
+      "from": "device",
+      "to": "server",
+      "title": "An earlier edit reaches the server"
+    }
+  ]
+}

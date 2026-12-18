@@ -1,0 +1,32 @@
+// After the 09:00 send, a retry keeps the old due time. A snooze at
+// 09:02 moves it to 09:12. A restart can come before, at or after that
+// time. Only a request for a due occurrence can reach the notifier.
+struct Calls { id: Nat, minute: Nat, late: Bool, calls: Nat, occurrence: Nat, }
+impl Calls {
+    action first() -> Calls {
+        Calls { id: 7, minute: 540, late: false, calls: 1, occurrence: 1 }
+    }
+    action again(self) -> Calls {
+        require self.calls == 1;
+        let number = one_of({self.occurrence, self.occurrence + 1});
+        let due = if number == self.occurrence { self.minute } else { self.minute + 12 };
+        let now = one_of({541, 552, 553});
+        require now >= due;
+        Self { ..self, minute: now, late: now > due, calls: 2, occurrence: number }
+    }
+    fn retry() -> Temporal {
+        possibly(fn(s: Calls) { s.calls == 2 && s.minute == 553 && s.occurrence == 1 })
+    }
+    fn snooze() -> Temporal {
+        possibly(fn(s: Calls) { s.calls == 2 && s.minute == 553 && s.occurrence == 2 })
+    }
+}
+model requests {
+    init = Calls::first;
+    next = Calls::again;
+    deadlock = false;
+}
+model possibilities {
+    ..requests;
+    properties = [Calls::retry, Calls::snooze];
+}

@@ -1,0 +1,299 @@
+{
+  "subjects": [
+    {
+      "id": "entity:shipment",
+      "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order. The smaller queue model follows A alone.",
+      "bindings": [
+        {
+          "term": "type Shipment",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "premise:same-command",
+      "meaning": "The retried request retains its shipment identity and cartons. A fresh identity for the same physical handoff could bypass receipt lookup.",
+      "dependsOn": [
+        "entity:shipment"
+      ],
+      "bindings": [
+        {
+          "term": "fn cartons",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ],
+      "failsWhen": "The same physical handoff can acquire a different shipment identity on retry."
+    },
+    {
+      "id": "premise:serial-commits",
+      "meaning": "One authorised handoff changes stock and accounts in a single commit. The models assume this boundary. They cannot expose partial database commits.",
+      "bindings": [
+        {
+          "term": "fn collect(self",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state:ready",
+      "meaning": "The shipment has yet to leave the warehouse.",
+      "bindings": [
+        {
+          "term": "self.reply[s] == Ready",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state:in-flight",
+      "meaning": "Dispatch has committed and sent a reply. Finance can issue the invoice while the reply is still in flight.",
+      "bindings": [
+        {
+          "term": "self.reply[s] == InFlight",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state:lost",
+      "meaning": "The caller has lost the reply. The committed records survive.",
+      "bindings": [
+        {
+          "term": "self.reply[s] == Lost",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action:collect",
+      "meaning": "A successful handoff removes the cartons, records dispatch and opens the obligation to invoice.",
+      "dependsOn": [
+        "premise:serial-commits"
+      ],
+      "bindings": [
+        {
+          "term": "action collect(",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action:lose-reply",
+      "meaning": "The caller misses a reply that the warehouse sent.",
+      "bindings": [
+        {
+          "term": "action lose_reply",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action:retry",
+      "meaning": "The caller sends the same collection command again. Dispatch checks its durable receipt. The faulty accounts rule checks only work still pending.",
+      "dependsOn": [
+        "premise:same-command"
+      ],
+      "bindings": [
+        {
+          "term": "action retry(",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action:issue",
+      "meaning": "Finance replaces the outstanding obligation with its invoice. This leaves the status of the reply unchanged.",
+      "bindings": [
+        {
+          "term": "action issue_invoice",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "model:shipment-receipt",
+      "meaning": "Dispatch and Finance consult the same collection receipt, which persists after invoice issue.",
+      "bindings": [
+        {
+          "term": "const USE_PENDING_AS_RECEIPT = false",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "model:pending-only",
+      "meaning": "Finance forgets a collection as soon as its invoice replaces the pending work. Dispatch keeps its receipt.",
+      "bindings": [
+        {
+          "term": "const USE_PENDING_AS_RECEIPT = true",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim:authorised-handoff",
+      "meaning": "The first collection needs an open order, reserved cartons and a released batch. The smaller simulation leaves competing holds and cancellation out.",
+      "dependsOn": [
+        "action:collect"
+      ],
+      "bindings": [
+        {
+          "term": "fn first_collection_is_authorised",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim:one-posting",
+      "meaning": "Every successful shipment accounts for one stock movement and one invoice obligation, however many replies are lost.",
+      "dependsOn": [
+        "action:collect",
+        "action:retry"
+      ],
+      "bindings": [
+        {
+          "term": "fn one_of_each",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim:recoverable-invoice",
+      "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. This covers only the recoverability part of the wider invoice claim.",
+      "dependsOn": [
+        "action:issue",
+        "claim:one-posting"
+      ],
+      "bindings": [
+        {
+          "term": "fn finance_can_find_it",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "claim:eventual-issue",
+      "meaning": "Finance eventually issues every invoice it owes. The models permit indefinite delay and supply no progress argument.",
+      "dependsOn": [
+        "action:issue"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "from": "state:ready",
+      "action": "action:collect",
+      "to": "state:in-flight",
+      "when": "The warehouse authorises handoff."
+    },
+    {
+      "from": "state:in-flight",
+      "action": "action:lose-reply",
+      "to": "state:lost"
+    },
+    {
+      "from": "state:lost",
+      "action": "action:retry",
+      "to": "state:in-flight",
+      "when": "The caller repeats the submitted shipment."
+    },
+    {
+      "from": "state:in-flight",
+      "action": "action:issue",
+      "to": "state:in-flight",
+      "when": "An obligation is pending and there is no invoice."
+    },
+    {
+      "from": "state:lost",
+      "action": "action:issue",
+      "to": "state:lost",
+      "when": "An obligation is pending and there is no invoice."
+    }
+  ]
+}

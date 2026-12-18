@@ -1,20 +1,18 @@
-// The client: draws a reading, computes nothing about the project.
-import './ui/tokens.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { z } from 'zod';
-import { App } from './app/App.tsx';
-import { chooseSource } from './app/source.ts';
+import { RegistryProvider } from '@effect/atom-react';
+import { I18nProvider } from 'react-aria-components';
+import { App, Boundary } from './app/App.tsx';
+import { liveSession, snapshotSession } from './reading/session.ts';
+import './style.css';
 
-// Zod's probe for code generation would trip the page's Content-Security-Policy, served or exported.
-z.config({ jitless: true });
-
-// Chosen before the router starts: a live launch's token is taken from the hash first.
-const source = chooseSource();
-const root = document.getElementById('root');
-if (!root) throw new Error('The page has no #root to draw the reading in.');
-createRoot(root).render(
+const launch = import.meta.env.MODE === 'snapshot' ? snapshotSession(document) : liveSession(window);
+createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App source={source} />
+    <RegistryProvider>
+      <I18nProvider locale="en-US">
+        <Boundary><App session={launch} /></Boundary>
+      </I18nProvider>
+    </RegistryProvider>
   </StrictMode>,
 );

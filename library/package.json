@@ -1,0 +1,14 @@
+{
+  "name": "@forma/library",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "license": "CC0-1.0 OR 0BSD",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./requests": "./src/requests.mjs"
+  },
+  "dependencies": {
+    "@methodologies/intent": "0.4.0"
+  }
+}

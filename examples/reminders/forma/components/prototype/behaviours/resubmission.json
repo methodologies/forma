@@ -1,0 +1,11 @@
+{
+  "title": "A second submission after a lost reply",
+  "description": "The worker retries with the same key after a restart. The provider looks up the receipt for that key. A snooze advances the key.",
+  "interactions": [
+    "submit",
+    "receipt"
+  ],
+  "files": [
+    "prototype/delivery.mjs"
+  ]
+}

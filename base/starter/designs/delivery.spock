@@ -1,0 +1,45 @@
+// One logical request with a stable key. A lost reply permits a retry.
+const REMEMBER: Bool;
+struct Server { attempts: Nat, changes: Nat, waiting: Bool, seen: Bool, }
+
+impl Server {
+    action start() -> Server {
+        Server { attempts: 0, changes: 0, waiting: true, seen: false }
+    }
+    action apply(self) -> Server {
+        require self.waiting && self.attempts < 2;
+        Self { ..self,
+            attempts: self.attempts + 1,
+            changes: if self.seen { self.changes } else { self.changes + 1 },
+            seen: REMEMBER,
+            waiting: false,
+        }
+    }
+    action lose_reply(self) -> Server {
+        require !self.waiting && self.attempts == 1;
+        Self { ..self, waiting: true }
+    }
+    action next(self) -> Server {
+        any { self.apply(), self.lose_reply() }
+    }
+    fn at_most_once(self) -> Bool { self.changes <= 1 }
+    fn after_loss() -> Temporal {
+        possibly(fn(s: Server) { s.attempts == 2 && s.changes == 1 })
+    }
+}
+
+model delivery {
+    const REMEMBER = true;
+    init = Server::start;
+    next = Server::next;
+    invariants = [Server::at_most_once];
+    deadlock = false;
+}
+model retry {
+    ..delivery;
+    properties = [Server::after_loss];
+}
+model forget {
+    ..delivery;
+    const REMEMBER = false;
+}

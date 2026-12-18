@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "theory": "occurrences",
+  "kind": "reviews",
+  "id": "restart",
+  "at": "2026-12-18T13:55:35.053Z",
+  "because": "The observer reads both stores. The receipt count stays at one on retry and reaches two for the snoozed occurrence. This recording covers one history.",
+  "run": "worker-restart",
+  "runDigest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
+  "interpretation": "c2ce07d44babd90f5a647b2c8da56bde2d906220fd30bacee2e9692a8f8a19d2",
+  "changes": [
+    "experiment",
+    "component behaviour prototype/resubmission",
+    "component claim prototype/one-acceptance"
+  ],
+  "statement": "The worker model admits the prototype’s recorded retry after restart and its separate acceptance after snooze.",
+  "scope": "One recording. After reopening, the worker repeats the first submission, saves its reply and submits a second occurrence.",
+  "limits": [
+    "The observer measures only the worker and provider in the two-store prototype. It cannot establish which protocol the app uses.",
+    "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
+  ],
+  "digest": "b6043a3225233cb09d7721a10ec07d9462f48753e6d9c4f7e79499b82cecff5d"
+}

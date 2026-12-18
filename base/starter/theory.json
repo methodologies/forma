@@ -1,0 +1,13 @@
+{
+  "format": 3,
+  "title": "Duplicate changes after a lost reply",
+  "context": "A client retries a request after the server loses the reply. The team needs to decide how long the server must remember the request key.",
+  "models": [
+    {
+      "id": "service",
+      "file": "designs/delivery.spock",
+      "represents": "proposal",
+      "meaning": "The client retries one logical request. The server may lose the reply after it applies the change."
+    }
+  ]
+}

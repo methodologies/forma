@@ -1,0 +1,16 @@
+{
+  "statement": "After B takes over, A’s delayed request can neither succeed nor change the live index.",
+  "operation": "check",
+  "target": "safety",
+  "scope": "One catalogue entry, one handover from A to B and at most one request per worker. The catalogue compares the queued token with its fence at commit. A mismatch leaves the live index unchanged.",
+  "assumptions": [
+    "The store grants B the lease and advances the fence from 1 to 2 in one transaction.",
+    "Each request keeps the token its sender held at submission.",
+    "The store handles each delivery atomically with respect to grants and other deliveries."
+  ],
+  "limits": [
+    "The claim starts at B’s grant. It leaves the interval after expiry and before the grant open.",
+    "There are no renewals, retries, crashes or further grants."
+  ],
+  "model": "design"
+}

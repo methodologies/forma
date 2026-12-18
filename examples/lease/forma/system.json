@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "participants": [
+    {
+      "id": "publisher",
+      "kind": "component",
+      "name": "Search publisher"
+    },
+    {
+      "id": "lease",
+      "kind": "component",
+      "name": "Lease service"
+    },
+    {
+      "id": "catalogue",
+      "kind": "component",
+      "name": "Catalogue store"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "grant",
+      "from": "lease",
+      "to": "publisher",
+      "title": "A publisher acquires a lease"
+    },
+    {
+      "id": "write",
+      "from": "publisher",
+      "to": "catalogue",
+      "title": "A queued write reaches the catalogue"
+    },
+    {
+      "id": "fence",
+      "from": "lease",
+      "to": "catalogue",
+      "title": "A new lease advances the fence"
+    }
+  ]
+}

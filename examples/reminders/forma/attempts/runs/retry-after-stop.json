@@ -1,0 +1,1752 @@
+{
+  "format": 1,
+  "theory": "attempts",
+  "kind": "runs",
+  "id": "retry-after-stop",
+  "at": "2026-12-17T23:15:02.192Z",
+  "build": "0.3.0+74568a969656",
+  "answers": [
+    {
+      "id": "duplicate",
+      "basis": {
+        "execution": "228ae58f24d2cf41de5887ac13342d7a806384bedc0d5cc2d58be6e6613d0546",
+        "interpretation": "3a04c2dc4899e5eec40b2b57782bef8bc0e6265d2781451c946843e4d49a1a03",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "duplicate",
+          "entry": "implementations/queue.spock",
+          "sources": [
+            {
+              "file": "implementations/queue.spock",
+              "hash": "0b9276f25421993092808b0d60f7f55abb795b4c9e8a0a86d654d479948c21d6"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "6e7418b64a3b5b3567d88ab0684d24472aacf8a1e43b91518eb9b11a9dc256ce",
+          "structure": [
+            {
+              "ref": "app",
+              "hash": "79b54072e3323ace570a095ac9d6346a172420efc14c9eb8df4850287f2bb1d8"
+            },
+            {
+              "ref": "mark",
+              "hash": "52da2a9bec87ba720d16882b873ea9405f5bd0eb5e08a19aedc4f11a2dcdc178"
+            },
+            {
+              "ref": "notifier",
+              "hash": "452af207e0f77c36f59f9f6eb4789d9e2cc47c20e091653cdac776d1f3c96337"
+            },
+            {
+              "ref": "person",
+              "hash": "9b8736f824eb8c13fd32fba168c5237dab3e008efe9c42e29b617c75c7ff90ca"
+            },
+            {
+              "ref": "queue",
+              "hash": "21909b56adeea66e85f111d43973cc2de9d0d1d0bc19f678ecc677fdc7a46361"
+            },
+            {
+              "ref": "scheduler",
+              "hash": "11533ecb43631b468b5816263a0a22ab2738b7c8b61219352092fc833c2f5c46"
+            },
+            {
+              "ref": "send",
+              "hash": "ed2a1b4427ee3ba772824b94615f814fb64929ea69ccec2fb712276dd04114ed"
+            },
+            {
+              "ref": "snooze",
+              "hash": "80696384402a92952bc9515a36af5c2fdec03b99ceef08e429114aa799cc8922"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/attempts#queue",
+              "hash": "11ef79dea779e872cd2d9b83ca7607a9f048376b376a8b6e3b5434fec5cb3e3a"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/attempts#premise:after-send",
+              "hash": "443c9f4ebee040297f6c5b86c2ce2fb97394a988825c3f59e1d498d382e6549e"
+            }
+          ],
+          "watched": [
+            {
+              "path": "src/scheduler/scheduler.js",
+              "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "duplicate",
+          "statement": "The scheduler sends at most one request per occurrence.",
+          "operation": "check",
+          "model": "queue",
+          "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+          "limits": [
+            "A call is a request to the notifier. No operating system or person is observed."
+          ],
+          "target": "duplicate",
+          "expect": "counterexample"
+        },
+        "models": [
+          {
+            "id": "queue",
+            "file": "implementations/queue.spock",
+            "meaning": "A reminder is due at 09:00. The app sends it and then marks a persistent queue entry as fired.",
+            "uses": [
+              "premise:after-send"
+            ],
+            "about": [
+              "mark",
+              "send",
+              "snooze"
+            ],
+            "ref": "forma/attempts#queue",
+            "path": "forma/attempts/implementations/queue.spock",
+            "theory": "forma/attempts",
+            "represents": "existing",
+            "source": "// The queue's view of the same reminder. Time is in minutes after midnight.\nconst SUPPRESS_RETRY: Bool;\nstruct Queue { due: Nat, fired: Bool, calls: Nat, late: Bool, }\n\nimpl Queue {\n    action start() -> Queue {\n        Queue { due: 540, fired: false, calls: 0, late: false }\n    }\n    action finish(self) -> Queue {\n        require self.calls == 0;\n        Self { ..self, calls: 1, fired: true }\n    }\n    action stop_after_send(self) -> Queue {\n        require self.calls == 0;\n        Self { ..self, calls: 1 }\n    }\n    action snooze(self) -> Queue {\n        require self.fired && self.due == 540 && self.calls == 1;\n        Self { ..self, due: 552, fired: false }\n    }\n    action start_late(self) -> Queue {\n        require !self.fired && self.calls == 1;\n        if SUPPRESS_RETRY && self.due == 540 {\n            Self { ..self, fired: true }\n        } else {\n            Self { ..self, calls: 2, fired: true, late: true }\n        }\n    }\n    action next(self) -> Queue {\n        any { self.finish(), self.stop_after_send(), self.snooze(), self.start_late() }\n    }\n    fn one_call_per_occurrence(self) -> Bool {\n        self.due == 540 ==> self.calls <= 1\n    }\n    fn late_snooze() -> Temporal {\n        possibly(fn(s: Queue) { s.due == 552 && s.calls == 2 && s.late && s.fired })\n    }\n}\nmodel measured {\n    const SUPPRESS_RETRY = false;\n    init = Queue::start;\n    next = Queue::next;\n    deadlock = false;\n}\nmodel just_once {\n    ..measured;\n    const SUPPRESS_RETRY = true;\n}\nmodel duplicate {\n    ..measured;\n    invariants = [Queue::one_call_per_occurrence];\n}\nmodel return_visit {\n    ..measured;\n    properties = [Queue::late_snooze];\n}\ntest queue {\n    model = measured;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/attempts/conformance/driver.mjs\";\n    strategy = coverage;\n    seeds = 6;\n    steps = 5;\n    coverage = strict;\n}\ntest assumption {\n    ..queue;\n    model = just_once;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "app",
+            "kind": "component",
+            "name": "Reminders app"
+          },
+          {
+            "id": "mark",
+            "from": "scheduler",
+            "to": "queue",
+            "title": "The scheduler marks an occurrence as fired"
+          },
+          {
+            "id": "notifier",
+            "kind": "component",
+            "name": "Notifier",
+            "within": "app"
+          },
+          {
+            "id": "person",
+            "kind": "actor",
+            "name": "Reminder owner"
+          },
+          {
+            "id": "queue",
+            "kind": "component",
+            "name": "Persistent queue",
+            "within": "app"
+          },
+          {
+            "id": "scheduler",
+            "kind": "component",
+            "name": "Scheduler",
+            "within": "app"
+          },
+          {
+            "id": "send",
+            "from": "scheduler",
+            "to": "notifier",
+            "title": "The scheduler requests a notification"
+          },
+          {
+            "id": "snooze",
+            "from": "person",
+            "to": "queue",
+            "title": "A snooze schedules another occurrence"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "premise:after-send",
+            "meaning": "The notifier can accept the request before the queue is marked as fired.",
+            "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
+            "watch": [
+              "src/scheduler/scheduler.js"
+            ],
+            "bindings": [
+              {
+                "file": "implementations/queue.spock",
+                "term": "action stop_after_send",
+                "lines": [
+                  13
+                ]
+              }
+            ],
+            "theory": "forma/attempts"
+          }
+        ],
+        "watched": [
+          {
+            "path": "src/scheduler/scheduler.js",
+            "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+          }
+        ]
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "queue.spock",
+        "model": "duplicate",
+        "outcome": {
+          "kind": "invariant",
+          "name": "Queue::one_call_per_occurrence"
+        },
+        "distinct": 5,
+        "generated": 5,
+        "depth": 3,
+        "seconds": 0.000124334,
+        "unchecked": [],
+        "trace": [
+          {
+            "action": null,
+            "args": [],
+            "state": {
+              "due": 540,
+              "fired": false,
+              "calls": 0,
+              "late": false
+            }
+          },
+          {
+            "action": "Queue::stop_after_send",
+            "args": [],
+            "state": {
+              "due": 540,
+              "fired": false,
+              "calls": 1,
+              "late": false
+            }
+          },
+          {
+            "action": "Queue::start_late",
+            "args": [],
+            "state": {
+              "due": 540,
+              "fired": true,
+              "calls": 2,
+              "late": true
+            }
+          }
+        ],
+        "expected": "ok",
+        "expectation_matched": false,
+        "passed": false
+      },
+      "properties": [
+        {
+          "kind": "invariant",
+          "name": "Queue::one_call_per_occurrence"
+        }
+      ],
+      "fairness": [],
+      "outcome": "counterexample",
+      "detail": "Spock check found a run in model duplicate that violates invariant Queue::one_call_per_occurrence. 5 distinct states, 5 generated, depth 3.",
+      "steps": [
+        {
+          "label": "Initial state",
+          "values": {
+            "due": 540,
+            "fired": false,
+            "calls": 0,
+            "late": false
+          }
+        },
+        {
+          "label": "Queue::stop_after_send",
+          "values": {
+            "due": 540,
+            "fired": false,
+            "calls": 1,
+            "late": false
+          }
+        },
+        {
+          "label": "Queue::start_late",
+          "values": {
+            "due": 540,
+            "fired": true,
+            "calls": 2,
+            "late": true
+          }
+        }
+      ],
+      "expected": "counterexample",
+      "asExpected": true
+    },
+    {
+      "id": "snoozed",
+      "basis": {
+        "execution": "3cf9b48b6d683ce44d5123e1831edb114f679120d69e6045621770a43422c62c",
+        "interpretation": "309165bf8efd92267efab2c115e168903f183b6a532700e04431c7043cff7bdf",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "return_visit",
+          "entry": "implementations/queue.spock",
+          "sources": [
+            {
+              "file": "implementations/queue.spock",
+              "hash": "0b9276f25421993092808b0d60f7f55abb795b4c9e8a0a86d654d479948c21d6"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "38c5d0499117160ea29f7c9f8512af4976715be66c0d2ea42b25418b98793201",
+          "structure": [
+            {
+              "ref": "app",
+              "hash": "79b54072e3323ace570a095ac9d6346a172420efc14c9eb8df4850287f2bb1d8"
+            },
+            {
+              "ref": "mark",
+              "hash": "52da2a9bec87ba720d16882b873ea9405f5bd0eb5e08a19aedc4f11a2dcdc178"
+            },
+            {
+              "ref": "notifier",
+              "hash": "452af207e0f77c36f59f9f6eb4789d9e2cc47c20e091653cdac776d1f3c96337"
+            },
+            {
+              "ref": "person",
+              "hash": "9b8736f824eb8c13fd32fba168c5237dab3e008efe9c42e29b617c75c7ff90ca"
+            },
+            {
+              "ref": "queue",
+              "hash": "21909b56adeea66e85f111d43973cc2de9d0d1d0bc19f678ecc677fdc7a46361"
+            },
+            {
+              "ref": "scheduler",
+              "hash": "11533ecb43631b468b5816263a0a22ab2738b7c8b61219352092fc833c2f5c46"
+            },
+            {
+              "ref": "send",
+              "hash": "ed2a1b4427ee3ba772824b94615f814fb64929ea69ccec2fb712276dd04114ed"
+            },
+            {
+              "ref": "snooze",
+              "hash": "80696384402a92952bc9515a36af5c2fdec03b99ceef08e429114aa799cc8922"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/attempts#queue",
+              "hash": "11ef79dea779e872cd2d9b83ca7607a9f048376b376a8b6e3b5434fec5cb3e3a"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/attempts#premise:after-send",
+              "hash": "973e319e23c61c5008b571f075a5686b62d5461b4d93161f1c0540a0925003c8"
+            }
+          ],
+          "watched": [
+            {
+              "path": "src/scheduler/scheduler.js",
+              "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "snoozed",
+          "statement": "A snooze can produce a second late request for a new occurrence.",
+          "operation": "check",
+          "model": "queue",
+          "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+          "limits": [
+            "A call is a request to the notifier. No operating system or person is observed."
+          ],
+          "target": "return_visit",
+          "control": {
+            "for": "duplicate",
+            "kind": "witness",
+            "name": "Queue::late_snooze"
+          }
+        },
+        "models": [
+          {
+            "id": "queue",
+            "file": "implementations/queue.spock",
+            "meaning": "A reminder is due at 09:00. The app sends it and then marks a persistent queue entry as fired.",
+            "uses": [
+              "premise:after-send"
+            ],
+            "about": [
+              "mark",
+              "send",
+              "snooze"
+            ],
+            "ref": "forma/attempts#queue",
+            "path": "forma/attempts/implementations/queue.spock",
+            "theory": "forma/attempts",
+            "represents": "existing",
+            "source": "// The queue's view of the same reminder. Time is in minutes after midnight.\nconst SUPPRESS_RETRY: Bool;\nstruct Queue { due: Nat, fired: Bool, calls: Nat, late: Bool, }\n\nimpl Queue {\n    action start() -> Queue {\n        Queue { due: 540, fired: false, calls: 0, late: false }\n    }\n    action finish(self) -> Queue {\n        require self.calls == 0;\n        Self { ..self, calls: 1, fired: true }\n    }\n    action stop_after_send(self) -> Queue {\n        require self.calls == 0;\n        Self { ..self, calls: 1 }\n    }\n    action snooze(self) -> Queue {\n        require self.fired && self.due == 540 && self.calls == 1;\n        Self { ..self, due: 552, fired: false }\n    }\n    action start_late(self) -> Queue {\n        require !self.fired && self.calls == 1;\n        if SUPPRESS_RETRY && self.due == 540 {\n            Self { ..self, fired: true }\n        } else {\n            Self { ..self, calls: 2, fired: true, late: true }\n        }\n    }\n    action next(self) -> Queue {\n        any { self.finish(), self.stop_after_send(), self.snooze(), self.start_late() }\n    }\n    fn one_call_per_occurrence(self) -> Bool {\n        self.due == 540 ==> self.calls <= 1\n    }\n    fn late_snooze() -> Temporal {\n        possibly(fn(s: Queue) { s.due == 552 && s.calls == 2 && s.late && s.fired })\n    }\n}\nmodel measured {\n    const SUPPRESS_RETRY = false;\n    init = Queue::start;\n    next = Queue::next;\n    deadlock = false;\n}\nmodel just_once {\n    ..measured;\n    const SUPPRESS_RETRY = true;\n}\nmodel duplicate {\n    ..measured;\n    invariants = [Queue::one_call_per_occurrence];\n}\nmodel return_visit {\n    ..measured;\n    properties = [Queue::late_snooze];\n}\ntest queue {\n    model = measured;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/attempts/conformance/driver.mjs\";\n    strategy = coverage;\n    seeds = 6;\n    steps = 5;\n    coverage = strict;\n}\ntest assumption {\n    ..queue;\n    model = just_once;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "app",
+            "kind": "component",
+            "name": "Reminders app"
+          },
+          {
+            "id": "mark",
+            "from": "scheduler",
+            "to": "queue",
+            "title": "The scheduler marks an occurrence as fired"
+          },
+          {
+            "id": "notifier",
+            "kind": "component",
+            "name": "Notifier",
+            "within": "app"
+          },
+          {
+            "id": "person",
+            "kind": "actor",
+            "name": "Reminder owner"
+          },
+          {
+            "id": "queue",
+            "kind": "component",
+            "name": "Persistent queue",
+            "within": "app"
+          },
+          {
+            "id": "scheduler",
+            "kind": "component",
+            "name": "Scheduler",
+            "within": "app"
+          },
+          {
+            "id": "send",
+            "from": "scheduler",
+            "to": "notifier",
+            "title": "The scheduler requests a notification"
+          },
+          {
+            "id": "snooze",
+            "from": "person",
+            "to": "queue",
+            "title": "A snooze schedules another occurrence"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "premise:after-send",
+            "meaning": "The notifier can accept the request before the queue is marked as fired.",
+            "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
+            "watch": [
+              "src/scheduler/scheduler.js"
+            ],
+            "bindings": [],
+            "theory": "forma/attempts"
+          }
+        ],
+        "watched": [
+          {
+            "path": "src/scheduler/scheduler.js",
+            "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+          }
+        ]
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "queue.spock",
+        "model": "return_visit",
+        "outcome": {
+          "kind": "ok"
+        },
+        "distinct": 6,
+        "generated": 6,
+        "depth": 4,
+        "seconds": 0.000132625,
+        "unchecked": [],
+        "trace": [],
+        "witnesses": [
+          {
+            "name": "Queue::late_snooze",
+            "kind": "reachability",
+            "trace": [
+              {
+                "action": null,
+                "args": [],
+                "state": {
+                  "due": 540,
+                  "fired": false,
+                  "calls": 0,
+                  "late": false
+                }
+              },
+              {
+                "action": "Queue::finish",
+                "args": [],
+                "state": {
+                  "due": 540,
+                  "fired": true,
+                  "calls": 1,
+                  "late": false
+                }
+              },
+              {
+                "action": "Queue::snooze",
+                "args": [],
+                "state": {
+                  "due": 552,
+                  "fired": false,
+                  "calls": 1,
+                  "late": false
+                }
+              },
+              {
+                "action": "Queue::start_late",
+                "args": [],
+                "state": {
+                  "due": 552,
+                  "fired": true,
+                  "calls": 2,
+                  "late": true
+                }
+              }
+            ]
+          }
+        ],
+        "expected": "ok",
+        "expectation_matched": true,
+        "passed": true
+      },
+      "properties": [
+        {
+          "kind": "reachability",
+          "name": "Queue::late_snooze"
+        }
+      ],
+      "fairness": [],
+      "outcome": "witness",
+      "detail": "Spock check returned ok for return_visit. 6 distinct states, 6 generated, depth 4. A reachability witness reaches Queue::late_snooze in 4 states.",
+      "steps": [
+        {
+          "label": "Initial state",
+          "values": {
+            "due": 540,
+            "fired": false,
+            "calls": 0,
+            "late": false
+          }
+        },
+        {
+          "label": "Queue::finish",
+          "values": {
+            "due": 540,
+            "fired": true,
+            "calls": 1,
+            "late": false
+          }
+        },
+        {
+          "label": "Queue::snooze",
+          "values": {
+            "due": 552,
+            "fired": false,
+            "calls": 1,
+            "late": false
+          }
+        },
+        {
+          "label": "Queue::start_late",
+          "values": {
+            "due": 552,
+            "fired": true,
+            "calls": 2,
+            "late": true
+          }
+        }
+      ],
+      "expected": "witness",
+      "asExpected": true,
+      "required": "Queue::late_snooze"
+    },
+    {
+      "id": "driver",
+      "basis": {
+        "execution": "d18232d0d900a26ebc7b08f26caf56cfa60d202a3ed2215f7d22756a57dfd914",
+        "interpretation": "f044a7a020ad6fcc3d0fe1f614f9bfa12a03655e3855492b347ebcc8b1f5d862",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "test",
+          "target": "measured",
+          "entry": "implementations/queue.spock",
+          "sources": [
+            {
+              "file": "implementations/queue.spock",
+              "hash": "0b9276f25421993092808b0d60f7f55abb795b4c9e8a0a86d654d479948c21d6"
+            }
+          ],
+          "test": "queue",
+          "observes": [
+            "due",
+            "fired",
+            "calls",
+            "late"
+          ],
+          "driver": {
+            "path": "forma/attempts/conformance/driver.mjs",
+            "hash": "13a730abf9614cbdb480c20946df73b1cbdfcbad719527c7226942579f4d74fd"
+          },
+          "implementation": [
+            {
+              "path": "forma/attempts/conformance/session.mjs",
+              "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+            },
+            {
+              "path": "src/notify/notifier.js",
+              "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+            },
+            {
+              "path": "src/reminders/reminders.js",
+              "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+            },
+            {
+              "path": "src/reminders/snooze-times.js",
+              "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+            },
+            {
+              "path": "src/reminders/snooze.js",
+              "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+            },
+            {
+              "path": "src/scheduler/queue.js",
+              "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+            },
+            {
+              "path": "src/scheduler/scheduler.js",
+              "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            },
+            {
+              "path": "tests/support.js",
+              "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "a8e4b6237d662742ae6a01033d0803d5d0150a4339966339802647d0ab6c91ac",
+          "structure": [
+            {
+              "ref": "app",
+              "hash": "79b54072e3323ace570a095ac9d6346a172420efc14c9eb8df4850287f2bb1d8"
+            },
+            {
+              "ref": "mark",
+              "hash": "52da2a9bec87ba720d16882b873ea9405f5bd0eb5e08a19aedc4f11a2dcdc178"
+            },
+            {
+              "ref": "notifier",
+              "hash": "452af207e0f77c36f59f9f6eb4789d9e2cc47c20e091653cdac776d1f3c96337"
+            },
+            {
+              "ref": "person",
+              "hash": "9b8736f824eb8c13fd32fba168c5237dab3e008efe9c42e29b617c75c7ff90ca"
+            },
+            {
+              "ref": "queue",
+              "hash": "21909b56adeea66e85f111d43973cc2de9d0d1d0bc19f678ecc677fdc7a46361"
+            },
+            {
+              "ref": "scheduler",
+              "hash": "11533ecb43631b468b5816263a0a22ab2738b7c8b61219352092fc833c2f5c46"
+            },
+            {
+              "ref": "send",
+              "hash": "ed2a1b4427ee3ba772824b94615f814fb64929ea69ccec2fb712276dd04114ed"
+            },
+            {
+              "ref": "snooze",
+              "hash": "80696384402a92952bc9515a36af5c2fdec03b99ceef08e429114aa799cc8922"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/attempts#queue",
+              "hash": "11ef79dea779e872cd2d9b83ca7607a9f048376b376a8b6e3b5434fec5cb3e3a"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/attempts#premise:after-send",
+              "hash": "443c9f4ebee040297f6c5b86c2ce2fb97394a988825c3f59e1d498d382e6549e"
+            }
+          ],
+          "watched": [
+            {
+              "path": "forma/attempts/conformance/session.mjs",
+              "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+            },
+            {
+              "path": "src/notify/notifier.js",
+              "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+            },
+            {
+              "path": "src/reminders/reminders.js",
+              "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+            },
+            {
+              "path": "src/reminders/snooze-times.js",
+              "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+            },
+            {
+              "path": "src/reminders/snooze.js",
+              "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+            },
+            {
+              "path": "src/scheduler/queue.js",
+              "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+            },
+            {
+              "path": "src/scheduler/scheduler.js",
+              "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            },
+            {
+              "path": "tests/support.js",
+              "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "driver",
+          "statement": "The queue model admits the scheduler’s observed replies on the generated schedules.",
+          "operation": "test",
+          "model": "queue",
+          "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+          "limits": [
+            "A call is a request to the notifier. No operating system or person is observed.",
+            "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark. This leaves file-system durability outside the experiment."
+          ],
+          "driver": "forma/attempts/conformance/driver.mjs",
+          "watch": [
+            "src/scheduler/scheduler.js",
+            "src/scheduler/queue.js",
+            "src/store/store.js",
+            "src/notify/notifier.js",
+            "src/reminders/reminders.js",
+            "src/reminders/snooze.js",
+            "src/reminders/snooze-times.js",
+            "tests/support.js",
+            "forma/attempts/conformance/session.mjs"
+          ],
+          "observes": [
+            "due",
+            "fired",
+            "calls",
+            "late"
+          ],
+          "target": "measured",
+          "test": "queue",
+          "program": "scheduler"
+        },
+        "models": [
+          {
+            "id": "queue",
+            "file": "implementations/queue.spock",
+            "meaning": "A reminder is due at 09:00. The app sends it and then marks a persistent queue entry as fired.",
+            "uses": [
+              "premise:after-send"
+            ],
+            "about": [
+              "mark",
+              "send",
+              "snooze"
+            ],
+            "ref": "forma/attempts#queue",
+            "path": "forma/attempts/implementations/queue.spock",
+            "theory": "forma/attempts",
+            "represents": "existing",
+            "source": "// The queue's view of the same reminder. Time is in minutes after midnight.\nconst SUPPRESS_RETRY: Bool;\nstruct Queue { due: Nat, fired: Bool, calls: Nat, late: Bool, }\n\nimpl Queue {\n    action start() -> Queue {\n        Queue { due: 540, fired: false, calls: 0, late: false }\n    }\n    action finish(self) -> Queue {\n        require self.calls == 0;\n        Self { ..self, calls: 1, fired: true }\n    }\n    action stop_after_send(self) -> Queue {\n        require self.calls == 0;\n        Self { ..self, calls: 1 }\n    }\n    action snooze(self) -> Queue {\n        require self.fired && self.due == 540 && self.calls == 1;\n        Self { ..self, due: 552, fired: false }\n    }\n    action start_late(self) -> Queue {\n        require !self.fired && self.calls == 1;\n        if SUPPRESS_RETRY && self.due == 540 {\n            Self { ..self, fired: true }\n        } else {\n            Self { ..self, calls: 2, fired: true, late: true }\n        }\n    }\n    action next(self) -> Queue {\n        any { self.finish(), self.stop_after_send(), self.snooze(), self.start_late() }\n    }\n    fn one_call_per_occurrence(self) -> Bool {\n        self.due == 540 ==> self.calls <= 1\n    }\n    fn late_snooze() -> Temporal {\n        possibly(fn(s: Queue) { s.due == 552 && s.calls == 2 && s.late && s.fired })\n    }\n}\nmodel measured {\n    const SUPPRESS_RETRY = false;\n    init = Queue::start;\n    next = Queue::next;\n    deadlock = false;\n}\nmodel just_once {\n    ..measured;\n    const SUPPRESS_RETRY = true;\n}\nmodel duplicate {\n    ..measured;\n    invariants = [Queue::one_call_per_occurrence];\n}\nmodel return_visit {\n    ..measured;\n    properties = [Queue::late_snooze];\n}\ntest queue {\n    model = measured;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/attempts/conformance/driver.mjs\";\n    strategy = coverage;\n    seeds = 6;\n    steps = 5;\n    coverage = strict;\n}\ntest assumption {\n    ..queue;\n    model = just_once;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "app",
+            "kind": "component",
+            "name": "Reminders app"
+          },
+          {
+            "id": "mark",
+            "from": "scheduler",
+            "to": "queue",
+            "title": "The scheduler marks an occurrence as fired"
+          },
+          {
+            "id": "notifier",
+            "kind": "component",
+            "name": "Notifier",
+            "within": "app"
+          },
+          {
+            "id": "person",
+            "kind": "actor",
+            "name": "Reminder owner"
+          },
+          {
+            "id": "queue",
+            "kind": "component",
+            "name": "Persistent queue",
+            "within": "app"
+          },
+          {
+            "id": "scheduler",
+            "kind": "component",
+            "name": "Scheduler",
+            "within": "app"
+          },
+          {
+            "id": "send",
+            "from": "scheduler",
+            "to": "notifier",
+            "title": "The scheduler requests a notification"
+          },
+          {
+            "id": "snooze",
+            "from": "person",
+            "to": "queue",
+            "title": "A snooze schedules another occurrence"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "premise:after-send",
+            "meaning": "The notifier can accept the request before the queue is marked as fired.",
+            "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
+            "watch": [
+              "src/scheduler/scheduler.js"
+            ],
+            "bindings": [
+              {
+                "file": "implementations/queue.spock",
+                "term": "action stop_after_send",
+                "lines": [
+                  13
+                ]
+              }
+            ],
+            "theory": "forma/attempts"
+          }
+        ],
+        "watched": [
+          {
+            "path": "forma/attempts/conformance/session.mjs",
+            "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+          },
+          {
+            "path": "src/notify/notifier.js",
+            "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+          },
+          {
+            "path": "src/reminders/reminders.js",
+            "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+          },
+          {
+            "path": "src/reminders/snooze-times.js",
+            "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+          },
+          {
+            "path": "src/reminders/snooze.js",
+            "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+          },
+          {
+            "path": "src/scheduler/queue.js",
+            "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+          },
+          {
+            "path": "src/scheduler/scheduler.js",
+            "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+          },
+          {
+            "path": "src/store/store.js",
+            "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+          },
+          {
+            "path": "tests/support.js",
+            "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+          }
+        ],
+        "driver": {
+          "path": "forma/attempts/conformance/driver.mjs",
+          "hash": "13a730abf9614cbdb480c20946df73b1cbdfcbad719527c7226942579f4d74fd"
+        }
+      },
+      "version": "0.18.0",
+      "config": {
+        "spec": "queue.spock",
+        "name": "queue",
+        "line": 57,
+        "model": "measured",
+        "runtime": "js",
+        "entry": "forma/attempts/conformance/driver.mjs",
+        "args": [],
+        "mode": "drive",
+        "strategy": "coverage",
+        "shrink": true,
+        "seeds": 6,
+        "steps": 5,
+        "faults": {},
+        "coverage": "strict",
+        "expect": "ok"
+      },
+      "episodes": [
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 0,
+              "seed": 0
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 0,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::stop_after_send",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::start_late",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": true,
+                "calls": 2,
+                "late": true
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 1,
+              "seed": 1
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 0,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::finish",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": true,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 552,
+                "fired": false,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::start_late",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 552,
+                "fired": true,
+                "calls": 2,
+                "late": true
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 2,
+              "seed": 2
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 0,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::stop_after_send",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::start_late",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": true,
+                "calls": 2,
+                "late": true
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 3,
+              "seed": 3
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 0,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::finish",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": true,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 552,
+                "fired": false,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::start_late",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 552,
+                "fired": true,
+                "calls": 2,
+                "late": true
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 4,
+              "seed": 4
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 0,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::stop_after_send",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::start_late",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": true,
+                "calls": 2,
+                "late": true
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 5,
+              "seed": 5
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 0,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::finish",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": true,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 552,
+                "fired": false,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::start_late",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 552,
+                "fired": true,
+                "calls": 2,
+                "late": true
+              }
+            }
+          }
+        ]
+      ],
+      "native": {
+        "spec": "queue.spock",
+        "name": "queue",
+        "model": "measured",
+        "runtime": "js",
+        "entry": "forma/attempts/conformance/driver.mjs",
+        "mode": "drive",
+        "passed": true,
+        "expected": "ok",
+        "actual": "ok",
+        "seeds_run": 6,
+        "failed_seed": null,
+        "seconds": 0.270045792,
+        "seeds_per_sec": 22.2184539724285,
+        "actions_covered": 4,
+        "actions_total": 4,
+        "fields_covered": 4,
+        "fields_total": 4,
+        "missing_actions": [],
+        "missing_fields": []
+      },
+      "outcome": "matches",
+      "detail": "Spock test queue returned ok after 6 of 6 seeds. Covered 4/4 actions and 4/4 fields.",
+      "missing": [],
+      "expected": "matches",
+      "asExpected": true
+    },
+    {
+      "id": "one-call",
+      "basis": {
+        "execution": "dfca220a7e48934d6317c8c17ca8970be4cedf18afa4afa9c407086bbe619361",
+        "interpretation": "14ff403e013b49782a2f6210c61f798674289b24e75de8782dfa4f10bed7b1b4",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "test",
+          "target": "just_once",
+          "entry": "implementations/queue.spock",
+          "sources": [
+            {
+              "file": "implementations/queue.spock",
+              "hash": "0b9276f25421993092808b0d60f7f55abb795b4c9e8a0a86d654d479948c21d6"
+            }
+          ],
+          "test": "assumption",
+          "observes": [
+            "due",
+            "fired",
+            "calls",
+            "late"
+          ],
+          "driver": {
+            "path": "forma/attempts/conformance/driver.mjs",
+            "hash": "13a730abf9614cbdb480c20946df73b1cbdfcbad719527c7226942579f4d74fd"
+          },
+          "implementation": [
+            {
+              "path": "forma/attempts/conformance/session.mjs",
+              "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+            },
+            {
+              "path": "src/notify/notifier.js",
+              "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+            },
+            {
+              "path": "src/reminders/reminders.js",
+              "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+            },
+            {
+              "path": "src/reminders/snooze-times.js",
+              "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+            },
+            {
+              "path": "src/reminders/snooze.js",
+              "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+            },
+            {
+              "path": "src/scheduler/queue.js",
+              "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+            },
+            {
+              "path": "src/scheduler/scheduler.js",
+              "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            },
+            {
+              "path": "tests/support.js",
+              "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "f6e92895adc368581caedfff3e2bac849b04db8475b481a99576c230a3fbfb6c",
+          "structure": [
+            {
+              "ref": "app",
+              "hash": "79b54072e3323ace570a095ac9d6346a172420efc14c9eb8df4850287f2bb1d8"
+            },
+            {
+              "ref": "mark",
+              "hash": "52da2a9bec87ba720d16882b873ea9405f5bd0eb5e08a19aedc4f11a2dcdc178"
+            },
+            {
+              "ref": "notifier",
+              "hash": "452af207e0f77c36f59f9f6eb4789d9e2cc47c20e091653cdac776d1f3c96337"
+            },
+            {
+              "ref": "person",
+              "hash": "9b8736f824eb8c13fd32fba168c5237dab3e008efe9c42e29b617c75c7ff90ca"
+            },
+            {
+              "ref": "queue",
+              "hash": "21909b56adeea66e85f111d43973cc2de9d0d1d0bc19f678ecc677fdc7a46361"
+            },
+            {
+              "ref": "scheduler",
+              "hash": "11533ecb43631b468b5816263a0a22ab2738b7c8b61219352092fc833c2f5c46"
+            },
+            {
+              "ref": "send",
+              "hash": "ed2a1b4427ee3ba772824b94615f814fb64929ea69ccec2fb712276dd04114ed"
+            },
+            {
+              "ref": "snooze",
+              "hash": "80696384402a92952bc9515a36af5c2fdec03b99ceef08e429114aa799cc8922"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/attempts#queue",
+              "hash": "0815de6461f6e5894bfa8eed2704b5fd3e455c27fbf61ae6049a36f52b885a15"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/attempts#premise:after-send",
+              "hash": "443c9f4ebee040297f6c5b86c2ce2fb97394a988825c3f59e1d498d382e6549e"
+            }
+          ],
+          "watched": [
+            {
+              "path": "forma/attempts/conformance/session.mjs",
+              "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+            },
+            {
+              "path": "src/notify/notifier.js",
+              "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+            },
+            {
+              "path": "src/reminders/reminders.js",
+              "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+            },
+            {
+              "path": "src/reminders/snooze-times.js",
+              "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+            },
+            {
+              "path": "src/reminders/snooze.js",
+              "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+            },
+            {
+              "path": "src/scheduler/queue.js",
+              "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+            },
+            {
+              "path": "src/scheduler/scheduler.js",
+              "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            },
+            {
+              "path": "tests/support.js",
+              "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "one-call",
+          "statement": "After a stop between sending and marking, the scheduler suppresses a second request for the same occurrence.",
+          "operation": "test",
+          "model": "queue",
+          "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+          "limits": [
+            "A call is a request to the notifier. No operating system or person is observed.",
+            "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark. This leaves file-system durability outside the experiment."
+          ],
+          "driver": "forma/attempts/conformance/driver.mjs",
+          "watch": [
+            "src/scheduler/scheduler.js",
+            "src/scheduler/queue.js",
+            "src/store/store.js",
+            "src/notify/notifier.js",
+            "src/reminders/reminders.js",
+            "src/reminders/snooze.js",
+            "src/reminders/snooze-times.js",
+            "tests/support.js",
+            "forma/attempts/conformance/session.mjs"
+          ],
+          "observes": [
+            "due",
+            "fired",
+            "calls",
+            "late"
+          ],
+          "target": "just_once",
+          "test": "assumption",
+          "expect": "diverges",
+          "program": "scheduler"
+        },
+        "models": [
+          {
+            "id": "queue",
+            "file": "implementations/queue.spock",
+            "meaning": "A reminder is due at 09:00. The app sends it and then marks a persistent queue entry as fired.",
+            "uses": [
+              "premise:after-send"
+            ],
+            "about": [
+              "mark",
+              "send",
+              "snooze"
+            ],
+            "ref": "forma/attempts#queue",
+            "path": "forma/attempts/implementations/queue.spock",
+            "theory": "forma/attempts",
+            "represents": "alternative",
+            "source": "// The queue's view of the same reminder. Time is in minutes after midnight.\nconst SUPPRESS_RETRY: Bool;\nstruct Queue { due: Nat, fired: Bool, calls: Nat, late: Bool, }\n\nimpl Queue {\n    action start() -> Queue {\n        Queue { due: 540, fired: false, calls: 0, late: false }\n    }\n    action finish(self) -> Queue {\n        require self.calls == 0;\n        Self { ..self, calls: 1, fired: true }\n    }\n    action stop_after_send(self) -> Queue {\n        require self.calls == 0;\n        Self { ..self, calls: 1 }\n    }\n    action snooze(self) -> Queue {\n        require self.fired && self.due == 540 && self.calls == 1;\n        Self { ..self, due: 552, fired: false }\n    }\n    action start_late(self) -> Queue {\n        require !self.fired && self.calls == 1;\n        if SUPPRESS_RETRY && self.due == 540 {\n            Self { ..self, fired: true }\n        } else {\n            Self { ..self, calls: 2, fired: true, late: true }\n        }\n    }\n    action next(self) -> Queue {\n        any { self.finish(), self.stop_after_send(), self.snooze(), self.start_late() }\n    }\n    fn one_call_per_occurrence(self) -> Bool {\n        self.due == 540 ==> self.calls <= 1\n    }\n    fn late_snooze() -> Temporal {\n        possibly(fn(s: Queue) { s.due == 552 && s.calls == 2 && s.late && s.fired })\n    }\n}\nmodel measured {\n    const SUPPRESS_RETRY = false;\n    init = Queue::start;\n    next = Queue::next;\n    deadlock = false;\n}\nmodel just_once {\n    ..measured;\n    const SUPPRESS_RETRY = true;\n}\nmodel duplicate {\n    ..measured;\n    invariants = [Queue::one_call_per_occurrence];\n}\nmodel return_visit {\n    ..measured;\n    properties = [Queue::late_snooze];\n}\ntest queue {\n    model = measured;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/attempts/conformance/driver.mjs\";\n    strategy = coverage;\n    seeds = 6;\n    steps = 5;\n    coverage = strict;\n}\ntest assumption {\n    ..queue;\n    model = just_once;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "app",
+            "kind": "component",
+            "name": "Reminders app"
+          },
+          {
+            "id": "mark",
+            "from": "scheduler",
+            "to": "queue",
+            "title": "The scheduler marks an occurrence as fired"
+          },
+          {
+            "id": "notifier",
+            "kind": "component",
+            "name": "Notifier",
+            "within": "app"
+          },
+          {
+            "id": "person",
+            "kind": "actor",
+            "name": "Reminder owner"
+          },
+          {
+            "id": "queue",
+            "kind": "component",
+            "name": "Persistent queue",
+            "within": "app"
+          },
+          {
+            "id": "scheduler",
+            "kind": "component",
+            "name": "Scheduler",
+            "within": "app"
+          },
+          {
+            "id": "send",
+            "from": "scheduler",
+            "to": "notifier",
+            "title": "The scheduler requests a notification"
+          },
+          {
+            "id": "snooze",
+            "from": "person",
+            "to": "queue",
+            "title": "A snooze schedules another occurrence"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "premise:after-send",
+            "meaning": "The notifier can accept the request before the queue is marked as fired.",
+            "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
+            "watch": [
+              "src/scheduler/scheduler.js"
+            ],
+            "bindings": [
+              {
+                "file": "implementations/queue.spock",
+                "term": "action stop_after_send",
+                "lines": [
+                  13
+                ]
+              }
+            ],
+            "theory": "forma/attempts"
+          }
+        ],
+        "watched": [
+          {
+            "path": "forma/attempts/conformance/session.mjs",
+            "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+          },
+          {
+            "path": "src/notify/notifier.js",
+            "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+          },
+          {
+            "path": "src/reminders/reminders.js",
+            "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+          },
+          {
+            "path": "src/reminders/snooze-times.js",
+            "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+          },
+          {
+            "path": "src/reminders/snooze.js",
+            "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+          },
+          {
+            "path": "src/scheduler/queue.js",
+            "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+          },
+          {
+            "path": "src/scheduler/scheduler.js",
+            "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+          },
+          {
+            "path": "src/store/store.js",
+            "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+          },
+          {
+            "path": "tests/support.js",
+            "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+          }
+        ],
+        "driver": {
+          "path": "forma/attempts/conformance/driver.mjs",
+          "hash": "13a730abf9614cbdb480c20946df73b1cbdfcbad719527c7226942579f4d74fd"
+        }
+      },
+      "version": "0.18.0",
+      "config": {
+        "spec": "queue.spock",
+        "name": "assumption",
+        "line": 67,
+        "model": "just_once",
+        "runtime": "js",
+        "entry": "forma/attempts/conformance/driver.mjs",
+        "args": [],
+        "mode": "drive",
+        "strategy": "coverage",
+        "shrink": true,
+        "seeds": 6,
+        "steps": 5,
+        "faults": {},
+        "coverage": "strict",
+        "expect": "ok"
+      },
+      "episodes": [
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 0,
+              "seed": 0
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 0,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::stop_after_send",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 1,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::start_late",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": true,
+                "calls": 2,
+                "late": true
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 0,
+              "seed": 0
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 0,
+                "late": false
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Queue::stop_after_send",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 1,
+                "late": false
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 0,
+              "seed": 0
+            },
+            "response": {
+              "state": {
+                "due": 540,
+                "fired": false,
+                "calls": 0,
+                "late": false
+              }
+            }
+          }
+        ]
+      ],
+      "native": {
+        "spec": "queue.spock",
+        "name": "assumption",
+        "model": "just_once",
+        "runtime": "js",
+        "entry": "forma/attempts/conformance/driver.mjs",
+        "mode": "drive",
+        "passed": false,
+        "expected": "ok",
+        "actual": "diverges",
+        "seeds_run": 1,
+        "failed_seed": 0,
+        "seconds": 0.168839417,
+        "seeds_per_sec": 5.922787568023882,
+        "actions_covered": 1,
+        "actions_total": 4,
+        "fields_covered": 4,
+        "fields_total": 4,
+        "missing_actions": [
+          "Queue::finish",
+          "Queue::snooze",
+          "Queue::start_late"
+        ],
+        "missing_fields": [],
+        "replay": "spock test queue.spock --test assumption --local --seed 0 --steps 5 --entry-bin forma/attempts/conformance/driver.mjs=<adapter> --root .",
+        "detail": "error: no behavior of just_once matches line 3 of assumption#seed=0\n --> assumption#seed=0:3:1\n  |\n3 | {\"action\":\"Queue::start_late\",\"state\":{\"calls\":2,\"due\":540,\"fired\":true,\"late\":true}}\n  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's Queue::start_late differs from the line:\n  calls: the line says 2, the spec gives 1\n  late: the line says true, the spec gives false\na behavior that matches lines 1 to 2, 2 states:\n  1  Queue::start  // line 1\n       due = 540\n       fired = false\n       calls = 0\n       late = false\n  2  Queue::stop_after_send  // line 2\n       calls = 1\njust_once: a behavior matches 2 of 3 states of assumption#seed=0 (at most 1 candidate state, 4 generated in 0.00 s)\n🖖 \"It is curious how often reality fails to obey a logical specification.\" — Spock\n"
+      },
+      "outcome": "diverges",
+      "detail": "Spock test assumption returned diverges after 1 of 6 seeds. Failure at seed 0, episode 1 of 3. Covered 1/4 actions and 4/4 fields.",
+      "missing": [],
+      "failureEpisode": 1,
+      "expected": "diverges",
+      "asExpected": true
+    }
+  ],
+  "after": [],
+  "digest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1"
+}

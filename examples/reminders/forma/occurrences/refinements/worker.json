@@ -1,0 +1,23 @@
+{
+  "statement": "Splitting a send into preparation and submission preserves the provider’s receipt protocol.",
+  "operation": "refine",
+  "model": "worker",
+  "target": "worker",
+  "scope": "One worker, one reminder and one possible snooze. There can be any number of interruptions between calls.",
+  "limits": [
+    "The projection forgets the prepared number. File durability, concurrent writes, time and the device display are outside this check."
+  ],
+  "uses": [
+    "premise:receipt"
+  ],
+  "refinement": {
+    "against": "provider",
+    "spec": "provider",
+    "via": "Worker::service",
+    "preserves": "The occurrence number, accepted count, last receipt, pending reply and queue mark. The imported service keeps distinct keys and retains its receipt.",
+    "hides": "Preparing a request and losing it before submission make no visible change. A submitted reply corresponds to a waiting queue mark."
+  },
+  "claims": [
+    "prototype/one-acceptance"
+  ]
+}

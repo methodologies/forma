@@ -1,0 +1,305 @@
+// Northline's four cartons are picked from one released batch.
+// Shipment A contains cartons 1 and 2. Shipment B contains 3 and 4.
+// Each invoice therefore represents two cartons at £10 each.
+type Shipment =
+    | A
+    | B
+
+type Carton = 1..=4;
+
+type Reply =
+    | Ready
+    | InFlight
+    | Lost
+
+const USE_PENDING_AS_RECEIPT: Bool;
+
+fn cartons(s: Shipment) -> Set<Carton> {
+    if s == A { {1, 2} } else { {3, 4} }
+}
+
+struct Books {
+    released: Bool,
+    cancelled: Bool,
+    on_hand: Set<Carton>,
+    reserved: Set<Carton>,
+    receipts: Set<Shipment>,
+    pending: Set<Shipment>,
+    invoiced: Set<Shipment>,
+
+    // Count writes as they happen. The command never consults these totals.
+    movements: Map<Shipment, Nat>,
+    obligations: Map<Shipment, Nat>,
+}
+
+impl Books {
+    fn may_handover(self, s: Shipment) -> Bool {
+        !self.cancelled
+        && self.released
+        && cartons(s) <= self.on_hand
+        && cartons(s) <= self.reserved
+    }
+
+    fn handover(self, s: Shipment) -> Books {
+        Self {
+            ..self,
+            on_hand: self.on_hand - cartons(s),
+            reserved: self.reserved - cartons(s),
+            receipts: self.receipts | {s},
+            movements: self.movements.update(s, self.movements[s] + 1),
+        }
+    }
+
+    fn open_obligation(self, s: Shipment) -> Books {
+        Self {
+            ..self,
+            pending: self.pending | {s},
+            obligations: self.obligations.update(s, self.obligations[s] + 1),
+        }
+    }
+
+    // Dispatch and accounts read the same pre-commit records. The collection
+    // receipt survives invoice issue. Only the faulty accounts lookup varies.
+    fn collect(self, s: Shipment) -> Books {
+        let collected = s in self.receipts;
+        let posted = if USE_PENDING_AS_RECEIPT { s in self.pending } else { collected };
+        let dispatch = if collected { self } else { self.handover(s) };
+        if posted { dispatch } else { dispatch.open_obligation(s) }
+    }
+}
+
+// The caller can lose any number of replies. The two retry observations
+// record a history for the witness. Neither controls a business operation.
+struct State {
+    books: Books,
+    reply: Map<Shipment, Reply>,
+    retried_pending: Set<Shipment>,
+    pending_at_invoiced_retry: Set<Shipment>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            books:
+                Books {
+                    released: true,
+                    cancelled: false,
+                    on_hand: 1..=4,
+                    reserved: 1..=4,
+                    receipts: {},
+                    pending: {},
+                    invoiced: {},
+                    movements: {s -> 0 for s: Shipment},
+                    obligations: {s -> 0 for s: Shipment},
+                },
+            reply: {s -> Ready for s: Shipment},
+            retried_pending: {},
+            pending_at_invoiced_retry: {},
+        }
+    }
+
+    // A blocked first attempt has no effect. A receipt lets a retry return
+    // even when QA has since held the batch or the customer has cancelled.
+    action collect(self, s: Shipment) -> State {
+        require self.reply[s] == Ready;
+        require self.books.may_handover(s);
+        Self {
+            ..self,
+            books: self.books.collect(s),
+            reply: self.reply.update(s, InFlight),
+        }
+    }
+
+    action lose_reply(self, s: Shipment) -> State {
+        require self.reply[s] == InFlight;
+        Self {
+            ..self,
+            reply: self.reply.update(s, Lost),
+        }
+    }
+
+    action retry(self, s: Shipment) -> State {
+        require self.reply[s] == Lost;
+        require s in self.books.receipts || self.books.may_handover(s);
+        Self {
+            ..self,
+            books: self.books.collect(s),
+            reply: self.reply.update(s, InFlight),
+            retried_pending: self.retried_pending | (self.books.pending & {s}),
+            pending_at_invoiced_retry:
+                if s in self.books.invoiced {
+                    self.books.pending
+                } else {
+                    self.pending_at_invoiced_retry
+                },
+        }
+    }
+
+    action issue_invoice(self, s: Shipment) -> State {
+        require s in self.books.pending;
+        require !(s in self.books.invoiced);
+        Self {
+            ..self,
+            books:
+                Books {
+                    ..self.books,
+                    pending: self.books.pending - {s},
+                    invoiced: self.books.invoiced | {s},
+                },
+        }
+    }
+
+    action hold(self) -> State {
+        require self.books.released;
+        Self {
+            ..self,
+            books:
+                Books {
+                    ..self.books,
+                    released: false,
+                },
+        }
+    }
+
+    action release(self) -> State {
+        require !self.books.released;
+        Self {
+            ..self,
+            books:
+                Books {
+                    ..self.books,
+                    released: true,
+                },
+        }
+    }
+
+    action cancel_remainder(self) -> State {
+        require self.books.reserved != {};
+        Self {
+            ..self,
+            books:
+                Books {
+                    ..self.books,
+                    cancelled: true,
+                    reserved: {},
+                },
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            any s: Shipment {
+                self.collect(s),
+                self.lose_reply(s),
+                self.retry(s),
+                self.issue_invoice(s),
+            },
+            self.hold(),
+            self.release(),
+            self.cancel_remainder(),
+        }
+    }
+
+    // The two prepared shipments have entries in every per-shipment log.
+    fn logs_cover_both_shipments(self) -> Bool {
+        all s: Shipment {
+            s in self.reply.keys()
+            && s in self.books.movements.keys()
+            && s in self.books.obligations.keys()
+        }
+    }
+
+    // A success is observable when a reply is sent, even if it gets lost.
+    fn one_of_each(self) -> Bool {
+        all s: Shipment {
+            let expected = if self.reply[s] == Ready { 0 } else { 1 };
+            self.books.movements[s] == expected && self.books.obligations[s] == expected
+        }
+    }
+
+    fn finance_can_find_it(self) -> Bool {
+        all s: Shipment {
+            let pending = s in self.books.pending;
+            let issued = s in self.books.invoiced;
+            (pending || issued) == (self.reply[s] != Ready) && !(pending && issued)
+        }
+    }
+
+    fn stock_and_receipt_agree(self) -> Bool {
+        all s: Shipment {
+            let collected = self.reply[s] != Ready;
+            (s in self.books.receipts) == collected
+            && all c in cartons(s) {
+                (c in self.books.on_hand) == !collected
+                && (c in self.books.reserved) == (!collected && !self.books.cancelled)
+            }
+        }
+    }
+
+    fn receipts_and_invoices_persist(self, after: State) -> Bool {
+        self.books.receipts <= after.books.receipts && self.books.invoiced <= after.books.invoiced
+    }
+
+    fn first_collection_is_authorised(self, after: State) -> Bool {
+        all s: Shipment {
+            (self.reply[s] == Ready && after.reply[s] != Ready)
+            ==> (
+                self.books.released && !self.books.cancelled
+                && all c in cartons(s) {
+                    c in self.books.on_hand && c in self.books.reserved
+                }
+            )
+        }
+    }
+
+    fn retry_changes_no_records(self, after: State) -> Bool {
+        all s: Shipment {
+            (self.reply[s] == Lost && after.reply[s] == InFlight) ==> self.books == after.books
+        }
+    }
+
+    // With two shipments and no overlap between pending and invoiced,
+    // B can be pending at a retry of an invoiced shipment only if A is retried.
+    fn retry_on_both_sides() -> Temporal {
+        possibly(
+            fn(state: State) {
+                A in state.retried_pending && B in state.pending_at_invoiced_retry
+            }
+        )
+    }
+}
+
+model shipment_receipt {
+    const USE_PENDING_AS_RECEIPT = false;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::one_of_each,
+        State::finance_can_find_it,
+        State::stock_and_receipt_agree,
+    ];
+    // The prover checks these at init and across every action, including
+    // the coverage of map keys needed to read the per-shipment totals.
+    inductive = [
+        State::logs_cover_both_shipments,
+        State::one_of_each,
+        State::finance_can_find_it,
+        State::stock_and_receipt_agree,
+    ];
+    step_properties = [
+        State::retry_changes_no_records,
+        State::receipts_and_invoices_persist,
+        State::first_collection_is_authorised,
+    ];
+    deadlock = false;
+}
+
+model either_side_of_issue {
+    ..shipment_receipt;
+    properties = [State::retry_on_both_sides];
+}
+
+model pending_as_receipt {
+    ..shipment_receipt;
+    const USE_PENDING_AS_RECEIPT = true;
+}

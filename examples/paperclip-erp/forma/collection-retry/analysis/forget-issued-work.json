@@ -1,0 +1,20 @@
+{
+  "statement": "A pending obligation alone prevents a retry from creating a second obligation after invoicing.",
+  "operation": "check",
+  "target": "pending_as_receipt",
+  "scope": "Change only the accounts lookup in the two-shipment search. Dispatch still checks the permanent collection receipt. Compare the movement count and cumulative obligation count for the same identity across invoice issue and retry.",
+  "assumptions": [
+    "Each collection commits atomically. A lost reply allows the same shipment to be retried. Invoice issue clears its pending work and retains its invoice.",
+    "The faulty lookup reads pending work alone when deciding whether to open an obligation."
+  ],
+  "limits": [
+    "A duplicate obligation need not produce a second invoice. Invoice issue still refuses an already invoiced shipment.",
+    "This fault is a design alternative. Its trace says nothing about whether deployed software uses that lookup."
+  ],
+  "model": "collection",
+  "control": {
+    "for": "check-collection-receipts",
+    "kind": "fault",
+    "name": "State::one_of_each"
+  }
+}

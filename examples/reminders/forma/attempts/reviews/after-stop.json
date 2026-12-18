@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "theory": "attempts",
+  "kind": "reviews",
+  "id": "after-stop",
+  "at": "2026-12-18T13:55:34.838Z",
+  "because": "The retry sends reminder 7 at 09:00 and 09:13. The recorder counts the calls. Neither message carries an occurrence number.",
+  "run": "same-requests",
+  "runDigest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+  "interpretation": "e7e272e01bb54809d5001f15485b68d2d32e419a935025866e37402f3c208108",
+  "changes": [
+    "experiment",
+    "system mark",
+    "system queue",
+    "component behaviour scheduler/retry",
+    "component subject scheduler/action:record",
+    "component subject scheduler/action:request",
+    "component subject scheduler/action:restart",
+    "component subject scheduler/entity:occurrence",
+    "component subject scheduler/state:due",
+    "component subject scheduler/state:recorded",
+    "component subject scheduler/state:sent",
+    "model forma/attempts#requests",
+    "subject forma/attempts#premise:observer"
+  ],
+  "statement": "The notifier model admits the two requests recorded across a stop and restart.",
+  "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+  "limits": [
+    "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+  ],
+  "digest": "b29b879b287793a124a912d5e05954bc8d8f8555d1e3b5e44fef5bd69ac3522d"
+}

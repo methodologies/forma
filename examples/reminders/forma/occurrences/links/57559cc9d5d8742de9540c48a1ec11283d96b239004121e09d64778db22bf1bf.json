@@ -1,0 +1,759 @@
+{
+  "format": 1,
+  "theory": "occurrences",
+  "kind": "links",
+  "id": "57559cc9d5d8742de9540c48a1ec11283d96b239004121e09d64778db22bf1bf",
+  "at": "2026-12-18T13:55:35.297Z",
+  "root": ".",
+  "check": "behavior:snoozed-reminder-comes-back-once:once-after-ten-minutes",
+  "claim": "A snoozed reminder notifies exactly once more, ten minutes after the snooze.",
+  "context": {
+    "check": {
+      "id": "behavior:snoozed-reminder-comes-back-once:once-after-ten-minutes",
+      "slug": "once-after-ten-minutes",
+      "line": 16,
+      "claim": "A snoozed reminder notifies exactly once more, ten minutes after the snooze.",
+      "failsWhen": "It comes back twice, once from the snooze timer and once from the original schedule. It never comes back, because snoozing deleted it. It comes back at once. Or it comes back on every phone the person is signed in on.",
+      "holdsWhen": "One notification for that reminder arrives between ten minutes and ten minutes five seconds after the snooze, and none follows in the next hour. The count, one, comes from this record.",
+      "evidence": "A test that fires a reminder, snoozes it, advances the clock by an hour, and counts the notifications for that reminder with their times.",
+      "limits": "Says nothing about a snooze taken while the phone is offline.",
+      "appliedBy": "test",
+      "hash": "9cffa6f0d4d6abfb",
+      "record": "behavior:snoozed-reminder-comes-back-once"
+    },
+    "owner": {
+      "id": "behavior:snoozed-reminder-comes-back-once",
+      "file": "intent/behavior/snoozed-reminder-comes-back-once.md",
+      "title": "A snoozed reminder comes back once, ten minutes later",
+      "summary": "A person who snoozes a reminder is notified of it again ten minutes later, on the same phone, and only once.",
+      "meaningHash": "f2387f78d5e7740a"
+    },
+    "section": {
+      "name": "Outcome",
+      "number": 1,
+      "line": 9,
+      "prose": "\nSnoozing dismisses the notification and schedules it again for ten minutes\nafter the moment of snoozing. The second notification can itself be snoozed.\nIf the app is closed when the ten minutes end, the notification arrives when\nthe app next starts, marked as late.\n"
+    },
+    "method": "test",
+    "tests": [
+      {
+        "check": "behavior:snoozed-reminder-comes-back-once:once-after-ten-minutes",
+        "path": "tests/reminders/snooze.test.js",
+        "test": "comes back once",
+        "by": "description:tests.reminders.snooze-test-js"
+      }
+    ],
+    "records": []
+  },
+  "because": "A new key makes a second acceptance possible after a snooze. The prototype keeps the first receipt through a restart and records the second acceptance separately.",
+  "limits": "One snooze and a separate prototype. The checks omit the ten-minute interval, the following hour, repeated snoozes, the current scheduler and the phone display.",
+  "relies": [],
+  "pins": [
+    {
+      "id": "stable",
+      "basis": {
+        "execution": "00fc2719807eacfc99369559bd8e152c5fc2ea170a122045593372c715fccbc1",
+        "interpretation": "55dc36edbdb06ed608c6fe7dd33fe0c1f03f5ecc1f5353c621c0ae8cb7b40377",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "refine",
+          "target": "conforms",
+          "entry": "designs/receipt.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "mapping": "refines promise::delivery via Service::visible"
+        },
+        "meaning": {
+          "experiment": "a3da54928598ee8c129039bd65d86148835a7b8f54d76955bdf41cb9184e4cd9",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#entity:occurrence",
+              "hash": "0de56028d506ed484c1cf9091dea078dc8df651f73129a3f0c14b612c16e8a4a"
+            }
+          ],
+          "watched": []
+        }
+      }
+    },
+    {
+      "id": "reused",
+      "basis": {
+        "execution": "c1ed30ef91da57d4108fd075ede130527a784b344b56ceed33f3188986272fdd",
+        "interpretation": "7dcb2a5e7f0cbf41b4960903c27b5dfbd64875072108d92393c0af9fc26354ce",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "refine",
+          "target": "same_key",
+          "entry": "designs/receipt.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "mapping": "refines promise::delivery via Service::visible"
+        },
+        "meaning": {
+          "experiment": "8e5fc1e58de8436988dc9c0da0710c250c5c302320887c11ebfd14644d628588",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "7099df772806a2f1a0a62cef0dbbbeae4140a2d0645f417d6f3109886e17213c"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#entity:occurrence",
+              "hash": "0de56028d506ed484c1cf9091dea078dc8df651f73129a3f0c14b612c16e8a4a"
+            }
+          ],
+          "watched": []
+        }
+      }
+    },
+    {
+      "id": "second",
+      "basis": {
+        "execution": "2790a42b6c08157aa49e646316fbd754fe28dedc673bd5feacffdd5d00b59455",
+        "interpretation": "d1162327f108215b80596c2ff635fbca210de8df2ef582e992eeb9ada0e3fbf5",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "second",
+          "entry": "designs/receipt.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "63f54adeac5e3932871ba86ebb468f9e9e9c0bc61d23e3bf95b5107f575e6ccf",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            }
+          ],
+          "watched": []
+        }
+      }
+    },
+    {
+      "id": "progress",
+      "basis": {
+        "execution": "cbeabae1aaa8a633fba4b4ada557612defe6185fc4300abefc1b375686062bbc",
+        "interpretation": "82d25f02edd270855e8d9d3d657daa5eeaa10e3689c57a8631cdc3bc24d2913f",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "recovers",
+          "entry": "designs/receipt.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "f4747fe53841d76c4d4bde69759cfdef247225199f1e7ee60d60929fc7437004",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#premise:mark-progress",
+              "hash": "7871633ca2826319d4c0ec9b4d4583712e3e7abb66ca1764dd26ffa69abf5a1e"
+            }
+          ],
+          "watched": []
+        }
+      }
+    },
+    {
+      "id": "worker",
+      "basis": {
+        "execution": "e13bbbcdf669a988b2e84d6d2d4793a91bb2798e026635d5586bd2ef2f865f26",
+        "interpretation": "cbd05b6b714a3d5733383b996b1b5494ccbf8978f05eb75acd3b2cae68586161",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "refine",
+          "target": "worker",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "mapping": "refines receipt::provider via Worker::service"
+        },
+        "meaning": {
+          "experiment": "1a9238a0b659c82ea93b640e4e15a74a4eb61d9905c4f8866042fa8e2a34c031",
+          "account": [
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "claim prototype/one-acceptance",
+              "hash": "a242f9ef20485de1bea528062b872e3947fe93a0ea8a8543619151f99b54a1af"
+            }
+          ],
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#premise:sequential",
+              "hash": "30fa62d93e8d5ce05e3e759e078ad7a11b1699b17f7e4c49db2a5e4f57387444"
+            }
+          ],
+          "watched": []
+        }
+      }
+    },
+    {
+      "id": "end-to-end",
+      "basis": {
+        "execution": "c670f64480b7006f312ef6cb304c1c9b1fc8147734a405335628b069601c1ca9",
+        "interpretation": "509116871745b28ccccbb5daa519f2bdb278fb552a1006b3104df5f976c481e2",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "refine",
+          "target": "delivery",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "mapping": "refines promise::delivery via Worker::visible"
+        },
+        "meaning": {
+          "experiment": "b8e8622ec250f2cef8cb3fbb4c52787f869d749226183f7bf52cefabbf2374f5",
+          "account": [
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "claim prototype/one-acceptance",
+              "hash": "a242f9ef20485de1bea528062b872e3947fe93a0ea8a8543619151f99b54a1af"
+            }
+          ],
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#premise:sequential",
+              "hash": "ebfb5e8ff041c2b315d203d3f800ecc189510c81976825e3458a151394120277"
+            }
+          ],
+          "watched": []
+        }
+      }
+    },
+    {
+      "id": "restart",
+      "basis": {
+        "execution": "f9281ad4bd26fa4a9e65afe3571c84f5bbc98b2f960a1d7ddcadd6e0152b52c9",
+        "interpretation": "c2ce07d44babd90f5a647b2c8da56bde2d906220fd30bacee2e9692a8f8a19d2",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "trace",
+          "target": "worker",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "observes": [
+            "number",
+            "finished",
+            "pending",
+            "replied",
+            "last",
+            "count"
+          ],
+          "trace": "022f924880c686daa9979411c8135eebf275cd4b6909967796da31192e7270d3"
+        },
+        "meaning": {
+          "experiment": "45d5c78884361345792f8025860d693b6e37485c2b271f683ea33da12e9473c2",
+          "account": [
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "claim prototype/one-acceptance",
+              "hash": "a242f9ef20485de1bea528062b872e3947fe93a0ea8a8543619151f99b54a1af"
+            }
+          ],
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#premise:sequential",
+              "hash": "ebfb5e8ff041c2b315d203d3f800ecc189510c81976825e3458a151394120277"
+            }
+          ],
+          "watched": [
+            {
+              "path": "forma/occurrences/conformance/observe.mjs",
+              "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
+            },
+            {
+              "path": "forma/occurrences/conformance/record.mjs",
+              "hash": "19d80b6c3e5abd7ef4a950d56aced914e9245cdb7ac18721481db11f66fbee1e"
+            },
+            {
+              "path": "prototype/delivery.mjs",
+              "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "drive",
+      "basis": {
+        "execution": "fc5b9854b7bdd669f10861b7fc67ebe0d8509b0787d82f04ca5d7c01223b446b",
+        "interpretation": "63aa013cbefab6c04cf83438a7ee058f56b37f447656b387c6a52fbbb0589666",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "test",
+          "target": "worker",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "test": "store",
+          "observes": [
+            "number",
+            "finished",
+            "pending",
+            "replied",
+            "last",
+            "count"
+          ],
+          "driver": {
+            "path": "forma/occurrences/conformance/drive.mjs",
+            "hash": "5ea9d0eab2fcf3b619646753a30e7fa0b9cbdaf697c806e608fe011b85a08e33"
+          },
+          "implementation": [
+            {
+              "path": "forma/occurrences/conformance/observe.mjs",
+              "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
+            },
+            {
+              "path": "prototype/delivery.mjs",
+              "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "e3869dbe96e07856967af172e7b0d58296d4d9e84c69a69bc7f298b06f7a7a9a",
+          "account": [
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "claim prototype/one-acceptance",
+              "hash": "a242f9ef20485de1bea528062b872e3947fe93a0ea8a8543619151f99b54a1af"
+            }
+          ],
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#premise:sequential",
+              "hash": "ebfb5e8ff041c2b315d203d3f800ecc189510c81976825e3458a151394120277"
+            }
+          ],
+          "watched": [
+            {
+              "path": "forma/occurrences/conformance/observe.mjs",
+              "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
+            },
+            {
+              "path": "prototype/delivery.mjs",
+              "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "confirmation": {
+    "because": "The acceptance count and key survive the sampled worker restarts. The prototype still omits the timing promise and the app.",
+    "previous": "8ad60f654fa4b07ff0397b531cb8825fa147438cc897182e674f785b6b2cafd0",
+    "changes": [
+      "worker, end-to-end, restart, drive changed — experiment, component behaviour prototype/resubmission, component claim prototype/one-acceptance"
+    ]
+  },
+  "digest": "6e236b01523bad3cb87b7185b8a8acc2e752b1d1fe6742dca6c2fab4c90b41a0"
+}

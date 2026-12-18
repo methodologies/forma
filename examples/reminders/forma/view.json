@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "title": "Reminders",
+  "groupBy": {
+    "checks": "layer",
+    "subjects": "kind",
+    "files": "role",
+    "review": "kind"
+  },
+  "views": {
+    "Components": {
+      "groups": {
+        "Scheduler": [
+          "attempts"
+        ],
+        "Receipt prototype": [
+          "occurrences"
+        ]
+      }
+    },
+    "Domains": {
+      "groups": {
+        "Delivery": {
+          "Retries": [
+            "attempts",
+            "occurrences"
+          ],
+          "Progress": [
+            "occurrences"
+          ]
+        },
+        "Observation": [
+          "attempts"
+        ]
+      }
+    },
+    "Models": {
+      "by": [
+        "stage"
+      ]
+    },
+    "Participants": {
+      "by": [
+        "participant"
+      ]
+    },
+    "Interactions": {
+      "by": [
+        "interaction"
+      ]
+    }
+  }
+}

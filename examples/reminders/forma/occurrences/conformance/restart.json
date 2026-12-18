@@ -1,0 +1,36 @@
+{
+  "statement": "The worker model admits the prototype’s recorded retry after restart and its separate acceptance after snooze.",
+  "operation": "trace",
+  "model": "worker",
+  "target": "worker",
+  "observes": [
+    "number",
+    "finished",
+    "pending",
+    "replied",
+    "last",
+    "count"
+  ],
+  "uses": [
+    "premise:receipt"
+  ],
+  "limits": [
+    "The observer measures only the worker and provider in the two-store prototype. It cannot establish which protocol the app uses.",
+    "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
+  ],
+  "trace": "conformance/restart.ndjson",
+  "scope": "One recording. After reopening, the worker repeats the first submission, saves its reply and submits a second occurrence.",
+  "watch": [
+    "prototype/delivery.mjs",
+    "src/store/store.js",
+    "forma/occurrences/conformance/observe.mjs"
+  ],
+  "recorder": {
+    "runtime": "node",
+    "entry": "forma/occurrences/conformance/record.mjs"
+  },
+  "program": "prototype",
+  "claims": [
+    "prototype/one-acceptance"
+  ]
+}

@@ -1,0 +1,4637 @@
+{
+  "format": 1,
+  "theory": "occurrences",
+  "kind": "runs",
+  "id": "worker-restart",
+  "at": "2026-12-17T23:15:03.074Z",
+  "build": "0.3.0+74568a969656",
+  "answers": [
+    {
+      "id": "worker",
+      "basis": {
+        "execution": "e13bbbcdf669a988b2e84d6d2d4793a91bb2798e026635d5586bd2ef2f865f26",
+        "interpretation": "aa4d54dd16e374a3fcc03215efe86b686c1718461d69e0dfbbe0e12ca959b656",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "refine",
+          "target": "worker",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "mapping": "refines receipt::provider via Worker::service"
+        },
+        "meaning": {
+          "experiment": "10c9609be2285c335bb34f8a851415e1d317ffbc41e1b62709a1f25b3a38be0b",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#premise:sequential",
+              "hash": "30fa62d93e8d5ce05e3e759e078ad7a11b1699b17f7e4c49db2a5e4f57387444"
+            }
+          ],
+          "watched": []
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "worker",
+          "statement": "Splitting a send into preparation and submission preserves the provider’s receipt protocol.",
+          "operation": "refine",
+          "model": "worker",
+          "target": "worker",
+          "scope": "One worker, one reminder and one possible snooze. There can be any number of interruptions between calls.",
+          "limits": [
+            "The projection forgets the prepared number. File durability, concurrent writes, time and the device display are outside this check."
+          ],
+          "uses": [
+            "premise:receipt"
+          ],
+          "refinement": {
+            "against": "provider",
+            "spec": "provider",
+            "via": "Worker::service",
+            "preserves": "The occurrence number, accepted count, last receipt, pending reply and queue mark. The imported service keeps distinct keys and retains its receipt.",
+            "hides": "Preparing a request and losing it before submission make no visible change. A submitted reply corresponds to a waiting queue mark."
+          }
+        },
+        "models": [
+          {
+            "id": "worker",
+            "file": "implementations/worker.spock",
+            "meaning": "A worker prepares a request in memory, submits it to the provider and saves the reply in a separate queue store. A restart discards its memory.",
+            "imports": [
+              "provider",
+              "promise"
+            ],
+            "uses": [
+              "premise:sequential"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#worker",
+            "path": "forma/occurrences/implementations/worker.spock",
+            "theory": "forma/occurrences",
+            "represents": "prototype",
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+          },
+          {
+            "id": "provider",
+            "file": "designs/receipt.spock",
+            "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
+            "imports": [
+              "promise"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#provider",
+            "path": "forma/occurrences/designs/receipt.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "use promise {}\nconst DISTINCT_KEYS: Bool;\nconst KEEP_RECEIPT: Bool;\n\n// An acceptance and its receipt commit together at the provider.\n// Queue completion can be interrupted independently.\nstruct Service {\n    occurrence: Nat,\n    accepted: Nat,\n    complete: Bool,\n    remembered: Nat,\n    waiting: Bool,\n}\n\nimpl Service {\n    action start() -> Service {\n        Service { occurrence: 1, accepted: 0, complete: false, remembered: 0, waiting: false }\n    }\n    action send(self) -> Service {\n        require !self.complete && !self.waiting;\n        let key = if DISTINCT_KEYS { self.occurrence } else { 1 };\n        let count = if key == self.remembered { self.accepted } else { self.accepted + 1 };\n        Self { ..self, waiting: true, accepted: count, remembered: key }\n    }\n    action interrupt(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, remembered: if KEEP_RECEIPT { self.remembered } else { 0 } }\n    }\n    action mark(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, complete: true }\n    }\n    action snooze(self) -> Service {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Service {\n        any { self.send(), self.interrupt(), self.mark(), self.snooze() }\n    }\n\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.occurrence, accepted: self.accepted, complete: self.complete }\n    }\n    fn finishes() -> Temporal {\n        always(eventually(fn(s: Service) { s.complete }))\n    }\n    fn delivered_again() -> Temporal {\n        possibly(fn(s: Service) { s.occurrence == 2 && s.complete && s.accepted == 2 })\n    }\n}\n\nmodel protocol {\n    const DISTINCT_KEYS = true;\n    const KEEP_RECEIPT = true;\n    init = Service::start;\n    next = Service::next;\n    deadlock = false;\n}\nmodel conforms {\n    ..protocol;\n    refines = [promise::delivery via Service::visible];\n}\nmodel expires {\n    ..conforms;\n    const KEEP_RECEIPT = false;\n}\nmodel same_key {\n    ..conforms;\n    const DISTINCT_KEYS = false;\n}\nmodel second {\n    ..protocol;\n    properties = [Service::delivered_again];\n}\nmodel can_starve {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), weakly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\nmodel recovers {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), strongly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\n\n// The service boundary viewed from the worker.\nspec provider {\n    init = Service::start;\n    next = Service::next;\n}\n"
+          },
+          {
+            "id": "promise",
+            "file": "specifications/promise.spock",
+            "meaning": "Each occurrence permits one acceptance. An occurrence can finish only after that acceptance.",
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#promise",
+            "path": "forma/occurrences/specifications/promise.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "prototype",
+            "kind": "component",
+            "name": "Receipt prototype"
+          },
+          {
+            "id": "provider",
+            "kind": "component",
+            "name": "Receipt provider",
+            "within": "prototype"
+          },
+          {
+            "id": "receipt",
+            "from": "provider",
+            "to": "worker",
+            "title": "The provider returns the receipt for that key"
+          },
+          {
+            "id": "submit",
+            "from": "worker",
+            "to": "provider",
+            "title": "The worker submits an occurrence key"
+          },
+          {
+            "id": "worker",
+            "kind": "component",
+            "name": "Delivery worker",
+            "within": "prototype"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "premise:receipt",
+            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+            "theory": "forma/occurrences",
+            "bindings": []
+          },
+          {
+            "id": "premise:sequential",
+            "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
+            "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+            "bindings": [
+              {
+                "file": "implementations/worker.spock",
+                "term": "fn service(self)",
+                "lines": [
+                  48
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          }
+        ],
+        "watched": [],
+        "mapping": "refines receipt::provider via Worker::service"
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "worker.spock",
+        "model": "worker",
+        "outcome": {
+          "kind": "ok"
+        },
+        "distinct": 12,
+        "generated": 18,
+        "depth": 9,
+        "seconds": 0.000199792,
+        "unchecked": [],
+        "trace": [],
+        "expected": "ok",
+        "expectation_matched": true,
+        "passed": true
+      },
+      "properties": [
+        {
+          "kind": "step property",
+          "name": "refines receipt::provider via Worker::service"
+        },
+        {
+          "kind": "initial state",
+          "name": "refines receipt::provider via Worker::service: initial states"
+        }
+      ],
+      "fairness": [],
+      "outcome": "no-counterexample",
+      "detail": "Spock check returned ok for worker. 12 distinct states, 18 generated, depth 9.",
+      "steps": [],
+      "expected": "no-counterexample",
+      "asExpected": true
+    },
+    {
+      "id": "end-to-end",
+      "basis": {
+        "execution": "c670f64480b7006f312ef6cb304c1c9b1fc8147734a405335628b069601c1ca9",
+        "interpretation": "5a418d69a95d3d69ab132adc3412f5fdf7896adb268a2ba13aba92247518b06d",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "refine",
+          "target": "delivery",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "mapping": "refines promise::delivery via Worker::visible"
+        },
+        "meaning": {
+          "experiment": "a79cbaf15ca052e7b481c137a9ecc04d1333b2626b2a1d39abbd04aa6c092ea0",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#premise:sequential",
+              "hash": "ebfb5e8ff041c2b315d203d3f800ecc189510c81976825e3458a151394120277"
+            }
+          ],
+          "watched": []
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "end-to-end",
+          "statement": "The worker preserves the visible delivery contract across retries, restarts and a snooze.",
+          "operation": "refine",
+          "model": "worker",
+          "target": "delivery",
+          "scope": "One sequential worker, one reminder and at most one snooze. The worker can restart between steps.",
+          "limits": [
+            "This checks the worker model. It leaves progress, time, device display and failures within a store write open."
+          ],
+          "uses": [
+            "premise:receipt"
+          ],
+          "refinement": {
+            "against": "promise",
+            "spec": "delivery",
+            "via": "Worker::visible",
+            "preserves": "The occurrence, total acceptances and completion flag directly from worker state.",
+            "hides": "Local preparation, the receipt key and the reply between submission and the queue mark."
+          }
+        },
+        "models": [
+          {
+            "id": "worker",
+            "file": "implementations/worker.spock",
+            "meaning": "A worker prepares a request in memory, submits it to the provider and saves the reply in a separate queue store. A restart discards its memory.",
+            "imports": [
+              "provider",
+              "promise"
+            ],
+            "uses": [
+              "premise:sequential"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#worker",
+            "path": "forma/occurrences/implementations/worker.spock",
+            "theory": "forma/occurrences",
+            "represents": "prototype",
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+          },
+          {
+            "id": "provider",
+            "file": "designs/receipt.spock",
+            "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
+            "imports": [
+              "promise"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#provider",
+            "path": "forma/occurrences/designs/receipt.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "use promise {}\nconst DISTINCT_KEYS: Bool;\nconst KEEP_RECEIPT: Bool;\n\n// An acceptance and its receipt commit together at the provider.\n// Queue completion can be interrupted independently.\nstruct Service {\n    occurrence: Nat,\n    accepted: Nat,\n    complete: Bool,\n    remembered: Nat,\n    waiting: Bool,\n}\n\nimpl Service {\n    action start() -> Service {\n        Service { occurrence: 1, accepted: 0, complete: false, remembered: 0, waiting: false }\n    }\n    action send(self) -> Service {\n        require !self.complete && !self.waiting;\n        let key = if DISTINCT_KEYS { self.occurrence } else { 1 };\n        let count = if key == self.remembered { self.accepted } else { self.accepted + 1 };\n        Self { ..self, waiting: true, accepted: count, remembered: key }\n    }\n    action interrupt(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, remembered: if KEEP_RECEIPT { self.remembered } else { 0 } }\n    }\n    action mark(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, complete: true }\n    }\n    action snooze(self) -> Service {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Service {\n        any { self.send(), self.interrupt(), self.mark(), self.snooze() }\n    }\n\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.occurrence, accepted: self.accepted, complete: self.complete }\n    }\n    fn finishes() -> Temporal {\n        always(eventually(fn(s: Service) { s.complete }))\n    }\n    fn delivered_again() -> Temporal {\n        possibly(fn(s: Service) { s.occurrence == 2 && s.complete && s.accepted == 2 })\n    }\n}\n\nmodel protocol {\n    const DISTINCT_KEYS = true;\n    const KEEP_RECEIPT = true;\n    init = Service::start;\n    next = Service::next;\n    deadlock = false;\n}\nmodel conforms {\n    ..protocol;\n    refines = [promise::delivery via Service::visible];\n}\nmodel expires {\n    ..conforms;\n    const KEEP_RECEIPT = false;\n}\nmodel same_key {\n    ..conforms;\n    const DISTINCT_KEYS = false;\n}\nmodel second {\n    ..protocol;\n    properties = [Service::delivered_again];\n}\nmodel can_starve {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), weakly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\nmodel recovers {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), strongly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\n\n// The service boundary viewed from the worker.\nspec provider {\n    init = Service::start;\n    next = Service::next;\n}\n"
+          },
+          {
+            "id": "promise",
+            "file": "specifications/promise.spock",
+            "meaning": "Each occurrence permits one acceptance. An occurrence can finish only after that acceptance.",
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#promise",
+            "path": "forma/occurrences/specifications/promise.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "prototype",
+            "kind": "component",
+            "name": "Receipt prototype"
+          },
+          {
+            "id": "provider",
+            "kind": "component",
+            "name": "Receipt provider",
+            "within": "prototype"
+          },
+          {
+            "id": "receipt",
+            "from": "provider",
+            "to": "worker",
+            "title": "The provider returns the receipt for that key"
+          },
+          {
+            "id": "submit",
+            "from": "worker",
+            "to": "provider",
+            "title": "The worker submits an occurrence key"
+          },
+          {
+            "id": "worker",
+            "kind": "component",
+            "name": "Delivery worker",
+            "within": "prototype"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "premise:receipt",
+            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+            "theory": "forma/occurrences",
+            "bindings": []
+          },
+          {
+            "id": "premise:sequential",
+            "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
+            "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+            "bindings": [],
+            "theory": "forma/occurrences"
+          }
+        ],
+        "watched": [],
+        "mapping": "refines promise::delivery via Worker::visible"
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "worker.spock",
+        "model": "delivery",
+        "outcome": {
+          "kind": "ok"
+        },
+        "distinct": 12,
+        "generated": 18,
+        "depth": 9,
+        "seconds": 0.000172458,
+        "unchecked": [],
+        "trace": [],
+        "expected": "ok",
+        "expectation_matched": true,
+        "passed": true
+      },
+      "properties": [
+        {
+          "kind": "step property",
+          "name": "refines promise::delivery via Worker::visible"
+        },
+        {
+          "kind": "initial state",
+          "name": "refines promise::delivery via Worker::visible: initial states"
+        }
+      ],
+      "fairness": [],
+      "outcome": "no-counterexample",
+      "detail": "Spock check returned ok for delivery. 12 distinct states, 18 generated, depth 9.",
+      "steps": [],
+      "expected": "no-counterexample",
+      "asExpected": true
+    },
+    {
+      "id": "volatile-key",
+      "basis": {
+        "execution": "f3749b4748fd81c33b92576c8ba5646b0c617e8478c87880b75ca2e9841572ab",
+        "interpretation": "f98d1c3b128459f8d244359f8c6b09df69d30af9f97ffd152c9447f16ba95ef3",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "refine",
+          "target": "volatile_key",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "mapping": "refines receipt::provider via Worker::service"
+        },
+        "meaning": {
+          "experiment": "1db4fbcda9f5a1bb95df5d3eca75edf610f9064e9abda056304fda6feb9ca832",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "ddc605afbdc7e216bdbc9d48e4119c3111227d2748236503707c4b257df5531c"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:sequential",
+              "hash": "30fa62d93e8d5ce05e3e759e078ad7a11b1699b17f7e4c49db2a5e4f57387444"
+            }
+          ],
+          "watched": []
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "volatile-key",
+          "statement": "The worker preserves the receipt protocol even if a restart erases the last receipt.",
+          "operation": "refine",
+          "model": "worker",
+          "target": "volatile_key",
+          "scope": "One worker, one reminder and one possible snooze. There can be any number of interruptions between calls.",
+          "limits": [
+            "The projection forgets the prepared number. File durability, concurrent writes, time and the device display are outside this check."
+          ],
+          "refinement": {
+            "against": "provider",
+            "spec": "provider",
+            "via": "Worker::service",
+            "preserves": "The occurrence number, accepted count, last receipt, pending reply and queue mark. The imported service keeps distinct keys and retains its receipt.",
+            "hides": "Preparing a request and losing it before submission make no visible change. A submitted reply corresponds to a waiting queue mark."
+          },
+          "expect": "counterexample"
+        },
+        "models": [
+          {
+            "id": "worker",
+            "file": "implementations/worker.spock",
+            "meaning": "A worker prepares a request in memory, submits it to the provider and saves the reply in a separate queue store. A restart discards its memory.",
+            "imports": [
+              "provider",
+              "promise"
+            ],
+            "uses": [
+              "premise:sequential"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#worker",
+            "path": "forma/occurrences/implementations/worker.spock",
+            "theory": "forma/occurrences",
+            "represents": "fault",
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+          },
+          {
+            "id": "provider",
+            "file": "designs/receipt.spock",
+            "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
+            "imports": [
+              "promise"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#provider",
+            "path": "forma/occurrences/designs/receipt.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "use promise {}\nconst DISTINCT_KEYS: Bool;\nconst KEEP_RECEIPT: Bool;\n\n// An acceptance and its receipt commit together at the provider.\n// Queue completion can be interrupted independently.\nstruct Service {\n    occurrence: Nat,\n    accepted: Nat,\n    complete: Bool,\n    remembered: Nat,\n    waiting: Bool,\n}\n\nimpl Service {\n    action start() -> Service {\n        Service { occurrence: 1, accepted: 0, complete: false, remembered: 0, waiting: false }\n    }\n    action send(self) -> Service {\n        require !self.complete && !self.waiting;\n        let key = if DISTINCT_KEYS { self.occurrence } else { 1 };\n        let count = if key == self.remembered { self.accepted } else { self.accepted + 1 };\n        Self { ..self, waiting: true, accepted: count, remembered: key }\n    }\n    action interrupt(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, remembered: if KEEP_RECEIPT { self.remembered } else { 0 } }\n    }\n    action mark(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, complete: true }\n    }\n    action snooze(self) -> Service {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Service {\n        any { self.send(), self.interrupt(), self.mark(), self.snooze() }\n    }\n\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.occurrence, accepted: self.accepted, complete: self.complete }\n    }\n    fn finishes() -> Temporal {\n        always(eventually(fn(s: Service) { s.complete }))\n    }\n    fn delivered_again() -> Temporal {\n        possibly(fn(s: Service) { s.occurrence == 2 && s.complete && s.accepted == 2 })\n    }\n}\n\nmodel protocol {\n    const DISTINCT_KEYS = true;\n    const KEEP_RECEIPT = true;\n    init = Service::start;\n    next = Service::next;\n    deadlock = false;\n}\nmodel conforms {\n    ..protocol;\n    refines = [promise::delivery via Service::visible];\n}\nmodel expires {\n    ..conforms;\n    const KEEP_RECEIPT = false;\n}\nmodel same_key {\n    ..conforms;\n    const DISTINCT_KEYS = false;\n}\nmodel second {\n    ..protocol;\n    properties = [Service::delivered_again];\n}\nmodel can_starve {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), weakly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\nmodel recovers {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), strongly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\n\n// The service boundary viewed from the worker.\nspec provider {\n    init = Service::start;\n    next = Service::next;\n}\n"
+          },
+          {
+            "id": "promise",
+            "file": "specifications/promise.spock",
+            "meaning": "Each occurrence permits one acceptance. An occurrence can finish only after that acceptance.",
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#promise",
+            "path": "forma/occurrences/specifications/promise.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "prototype",
+            "kind": "component",
+            "name": "Receipt prototype"
+          },
+          {
+            "id": "provider",
+            "kind": "component",
+            "name": "Receipt provider",
+            "within": "prototype"
+          },
+          {
+            "id": "receipt",
+            "from": "provider",
+            "to": "worker",
+            "title": "The provider returns the receipt for that key"
+          },
+          {
+            "id": "submit",
+            "from": "worker",
+            "to": "provider",
+            "title": "The worker submits an occurrence key"
+          },
+          {
+            "id": "worker",
+            "kind": "component",
+            "name": "Delivery worker",
+            "within": "prototype"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "premise:sequential",
+            "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
+            "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+            "bindings": [
+              {
+                "file": "implementations/worker.spock",
+                "term": "fn service(self)",
+                "lines": [
+                  48
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          }
+        ],
+        "watched": [],
+        "mapping": "refines receipt::provider via Worker::service"
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "worker.spock",
+        "model": "volatile_key",
+        "outcome": {
+          "kind": "step_property",
+          "name": "refines receipt::provider via Worker::service"
+        },
+        "distinct": 4,
+        "generated": 5,
+        "depth": 4,
+        "seconds": 0.00016275,
+        "unchecked": [],
+        "trace": [
+          {
+            "action": null,
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 0,
+              "replied": false,
+              "last": 0,
+              "count": 0
+            }
+          },
+          {
+            "action": "Worker::prepare",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": false,
+              "last": 0,
+              "count": 0
+            }
+          },
+          {
+            "action": "Worker::submit",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": true,
+              "last": 1,
+              "count": 1
+            }
+          },
+          {
+            "action": "Worker::restart",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 0,
+              "replied": false,
+              "last": 0,
+              "count": 1
+            }
+          }
+        ],
+        "expected": "ok",
+        "expectation_matched": false,
+        "passed": false
+      },
+      "properties": [
+        {
+          "kind": "step property",
+          "name": "refines receipt::provider via Worker::service"
+        },
+        {
+          "kind": "initial state",
+          "name": "refines receipt::provider via Worker::service: initial states"
+        }
+      ],
+      "fairness": [],
+      "outcome": "counterexample",
+      "detail": "Spock check found a run in model volatile_key that violates step property refines receipt::provider via Worker::service. 4 distinct states, 5 generated, depth 4.",
+      "steps": [
+        {
+          "label": "Initial state",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 0,
+            "replied": false,
+            "last": 0,
+            "count": 0
+          }
+        },
+        {
+          "label": "Worker::prepare",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 1,
+            "replied": false,
+            "last": 0,
+            "count": 0
+          }
+        },
+        {
+          "label": "Worker::submit",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 1,
+            "replied": true,
+            "last": 1,
+            "count": 1
+          }
+        },
+        {
+          "label": "Worker::restart",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 0,
+            "replied": false,
+            "last": 0,
+            "count": 1
+          }
+        }
+      ],
+      "expected": "counterexample",
+      "asExpected": true
+    },
+    {
+      "id": "restart",
+      "basis": {
+        "execution": "f9281ad4bd26fa4a9e65afe3571c84f5bbc98b2f960a1d7ddcadd6e0152b52c9",
+        "interpretation": "a837b9d5e57904a48ca75ce5c67cf34afe1add81c34fc9f28aebf8c72e369641",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "trace",
+          "target": "worker",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "observes": [
+            "number",
+            "finished",
+            "pending",
+            "replied",
+            "last",
+            "count"
+          ],
+          "trace": "022f924880c686daa9979411c8135eebf275cd4b6909967796da31192e7270d3"
+        },
+        "meaning": {
+          "experiment": "d3bb80b7c57d1607966b5ee6b5a9f0310d9602b45b1a5fe6b26c0a1f653244e0",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#premise:sequential",
+              "hash": "ebfb5e8ff041c2b315d203d3f800ecc189510c81976825e3458a151394120277"
+            }
+          ],
+          "watched": [
+            {
+              "path": "forma/occurrences/conformance/observe.mjs",
+              "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
+            },
+            {
+              "path": "forma/occurrences/conformance/record.mjs",
+              "hash": "19d80b6c3e5abd7ef4a950d56aced914e9245cdb7ac18721481db11f66fbee1e"
+            },
+            {
+              "path": "prototype/delivery.mjs",
+              "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "restart",
+          "statement": "The worker model admits the prototype’s recorded retry after restart and its separate acceptance after snooze.",
+          "operation": "trace",
+          "model": "worker",
+          "target": "worker",
+          "observes": [
+            "number",
+            "finished",
+            "pending",
+            "replied",
+            "last",
+            "count"
+          ],
+          "uses": [
+            "premise:receipt"
+          ],
+          "limits": [
+            "This is the two-store prototype. The scheduler in the app still sends the old request.",
+            "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
+          ],
+          "trace": "conformance/restart.ndjson",
+          "scope": "One recording. After reopening, the worker repeats the first submission, saves its reply and submits a second occurrence.",
+          "watch": [
+            "prototype/delivery.mjs",
+            "src/store/store.js",
+            "forma/occurrences/conformance/observe.mjs"
+          ],
+          "recorder": {
+            "runtime": "node",
+            "entry": "forma/occurrences/conformance/record.mjs"
+          },
+          "program": "prototype"
+        },
+        "models": [
+          {
+            "id": "worker",
+            "file": "implementations/worker.spock",
+            "meaning": "A worker prepares a request in memory, submits it to the provider and saves the reply in a separate queue store. A restart discards its memory.",
+            "imports": [
+              "provider",
+              "promise"
+            ],
+            "uses": [
+              "premise:sequential"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#worker",
+            "path": "forma/occurrences/implementations/worker.spock",
+            "theory": "forma/occurrences",
+            "represents": "prototype",
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+          },
+          {
+            "id": "provider",
+            "file": "designs/receipt.spock",
+            "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
+            "imports": [
+              "promise"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#provider",
+            "path": "forma/occurrences/designs/receipt.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "use promise {}\nconst DISTINCT_KEYS: Bool;\nconst KEEP_RECEIPT: Bool;\n\n// An acceptance and its receipt commit together at the provider.\n// Queue completion can be interrupted independently.\nstruct Service {\n    occurrence: Nat,\n    accepted: Nat,\n    complete: Bool,\n    remembered: Nat,\n    waiting: Bool,\n}\n\nimpl Service {\n    action start() -> Service {\n        Service { occurrence: 1, accepted: 0, complete: false, remembered: 0, waiting: false }\n    }\n    action send(self) -> Service {\n        require !self.complete && !self.waiting;\n        let key = if DISTINCT_KEYS { self.occurrence } else { 1 };\n        let count = if key == self.remembered { self.accepted } else { self.accepted + 1 };\n        Self { ..self, waiting: true, accepted: count, remembered: key }\n    }\n    action interrupt(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, remembered: if KEEP_RECEIPT { self.remembered } else { 0 } }\n    }\n    action mark(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, complete: true }\n    }\n    action snooze(self) -> Service {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Service {\n        any { self.send(), self.interrupt(), self.mark(), self.snooze() }\n    }\n\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.occurrence, accepted: self.accepted, complete: self.complete }\n    }\n    fn finishes() -> Temporal {\n        always(eventually(fn(s: Service) { s.complete }))\n    }\n    fn delivered_again() -> Temporal {\n        possibly(fn(s: Service) { s.occurrence == 2 && s.complete && s.accepted == 2 })\n    }\n}\n\nmodel protocol {\n    const DISTINCT_KEYS = true;\n    const KEEP_RECEIPT = true;\n    init = Service::start;\n    next = Service::next;\n    deadlock = false;\n}\nmodel conforms {\n    ..protocol;\n    refines = [promise::delivery via Service::visible];\n}\nmodel expires {\n    ..conforms;\n    const KEEP_RECEIPT = false;\n}\nmodel same_key {\n    ..conforms;\n    const DISTINCT_KEYS = false;\n}\nmodel second {\n    ..protocol;\n    properties = [Service::delivered_again];\n}\nmodel can_starve {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), weakly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\nmodel recovers {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), strongly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\n\n// The service boundary viewed from the worker.\nspec provider {\n    init = Service::start;\n    next = Service::next;\n}\n"
+          },
+          {
+            "id": "promise",
+            "file": "specifications/promise.spock",
+            "meaning": "Each occurrence permits one acceptance. An occurrence can finish only after that acceptance.",
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#promise",
+            "path": "forma/occurrences/specifications/promise.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "prototype",
+            "kind": "component",
+            "name": "Receipt prototype"
+          },
+          {
+            "id": "provider",
+            "kind": "component",
+            "name": "Receipt provider",
+            "within": "prototype"
+          },
+          {
+            "id": "receipt",
+            "from": "provider",
+            "to": "worker",
+            "title": "The provider returns the receipt for that key"
+          },
+          {
+            "id": "submit",
+            "from": "worker",
+            "to": "provider",
+            "title": "The worker submits an occurrence key"
+          },
+          {
+            "id": "worker",
+            "kind": "component",
+            "name": "Delivery worker",
+            "within": "prototype"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "premise:receipt",
+            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+            "theory": "forma/occurrences",
+            "bindings": []
+          },
+          {
+            "id": "premise:sequential",
+            "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
+            "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+            "bindings": [],
+            "theory": "forma/occurrences"
+          }
+        ],
+        "watched": [
+          {
+            "path": "forma/occurrences/conformance/observe.mjs",
+            "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
+          },
+          {
+            "path": "forma/occurrences/conformance/record.mjs",
+            "hash": "19d80b6c3e5abd7ef4a950d56aced914e9245cdb7ac18721481db11f66fbee1e"
+          },
+          {
+            "path": "prototype/delivery.mjs",
+            "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
+          },
+          {
+            "path": "src/store/store.js",
+            "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+          }
+        ],
+        "trace": {
+          "path": "forma/occurrences/conformance/restart.ndjson",
+          "source": "{\"state\":{\"number\":1,\"finished\":false,\"pending\":0,\"replied\":false,\"last\":0,\"count\":0}}\n{\"action\":\"prepare\",\"args\":[],\"state\":{\"number\":1,\"finished\":false,\"pending\":1,\"replied\":false,\"last\":0,\"count\":0}}\n{\"action\":\"submit\",\"args\":[],\"state\":{\"number\":1,\"finished\":false,\"pending\":1,\"replied\":true,\"last\":1,\"count\":1}}\n{\"action\":\"restart\",\"args\":[],\"state\":{\"number\":1,\"finished\":false,\"pending\":0,\"replied\":false,\"last\":1,\"count\":1}}\n{\"action\":\"prepare\",\"args\":[],\"state\":{\"number\":1,\"finished\":false,\"pending\":1,\"replied\":false,\"last\":1,\"count\":1}}\n{\"action\":\"submit\",\"args\":[],\"state\":{\"number\":1,\"finished\":false,\"pending\":1,\"replied\":true,\"last\":1,\"count\":1}}\n{\"action\":\"save\",\"args\":[],\"state\":{\"number\":1,\"finished\":true,\"pending\":0,\"replied\":false,\"last\":1,\"count\":1}}\n{\"action\":\"snooze\",\"args\":[],\"state\":{\"number\":2,\"finished\":false,\"pending\":0,\"replied\":false,\"last\":1,\"count\":1}}\n{\"action\":\"prepare\",\"args\":[],\"state\":{\"number\":2,\"finished\":false,\"pending\":2,\"replied\":false,\"last\":1,\"count\":1}}\n{\"action\":\"submit\",\"args\":[],\"state\":{\"number\":2,\"finished\":false,\"pending\":2,\"replied\":true,\"last\":2,\"count\":2}}\n{\"action\":\"save\",\"args\":[],\"state\":{\"number\":2,\"finished\":true,\"pending\":0,\"replied\":false,\"last\":2,\"count\":2}}\n"
+        }
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "worker.spock",
+        "model": "worker",
+        "trace": "restart.ndjson",
+        "outcome": {
+          "kind": "matches"
+        },
+        "states": 11,
+        "matched": 11,
+        "most": 1,
+        "generated": 17,
+        "seconds": 0.002185834,
+        "behavior": [
+          {
+            "line": 1,
+            "action": null,
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 0,
+              "replied": false,
+              "last": 0,
+              "count": 0
+            }
+          },
+          {
+            "line": 2,
+            "action": "Worker::prepare",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": false,
+              "last": 0,
+              "count": 0
+            }
+          },
+          {
+            "line": 3,
+            "action": "Worker::submit",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": true,
+              "last": 1,
+              "count": 1
+            }
+          },
+          {
+            "line": 4,
+            "action": "Worker::restart",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 0,
+              "replied": false,
+              "last": 1,
+              "count": 1
+            }
+          },
+          {
+            "line": 5,
+            "action": "Worker::prepare",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": false,
+              "last": 1,
+              "count": 1
+            }
+          },
+          {
+            "line": 6,
+            "action": "Worker::submit",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": true,
+              "last": 1,
+              "count": 1
+            }
+          },
+          {
+            "line": 7,
+            "action": "Worker::save",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": true,
+              "pending": 0,
+              "replied": false,
+              "last": 1,
+              "count": 1
+            }
+          },
+          {
+            "line": 8,
+            "action": "Worker::snooze",
+            "args": [],
+            "state": {
+              "number": 2,
+              "finished": false,
+              "pending": 0,
+              "replied": false,
+              "last": 1,
+              "count": 1
+            }
+          },
+          {
+            "line": 9,
+            "action": "Worker::prepare",
+            "args": [],
+            "state": {
+              "number": 2,
+              "finished": false,
+              "pending": 2,
+              "replied": false,
+              "last": 1,
+              "count": 1
+            }
+          },
+          {
+            "line": 10,
+            "action": "Worker::submit",
+            "args": [],
+            "state": {
+              "number": 2,
+              "finished": false,
+              "pending": 2,
+              "replied": true,
+              "last": 2,
+              "count": 2
+            }
+          },
+          {
+            "line": 11,
+            "action": "Worker::save",
+            "args": [],
+            "state": {
+              "number": 2,
+              "finished": true,
+              "pending": 0,
+              "replied": false,
+              "last": 2,
+              "count": 2
+            }
+          }
+        ],
+        "coverage": {
+          "actions": [
+            "Worker::prepare",
+            "Worker::restart",
+            "Worker::save",
+            "Worker::snooze",
+            "Worker::submit"
+          ],
+          "leaf_actions": [
+            "Worker::prepare",
+            "Worker::submit",
+            "Worker::restart",
+            "Worker::save",
+            "Worker::snooze"
+          ],
+          "missing_actions": [],
+          "observed_fields": [
+            "count",
+            "finished",
+            "last",
+            "number",
+            "pending",
+            "replied"
+          ],
+          "spec_fields": [
+            "number",
+            "finished",
+            "pending",
+            "replied",
+            "last",
+            "count"
+          ],
+          "missing_fields": [],
+          "stutters": 0
+        }
+      },
+      "outcome": "matches",
+      "detail": "11 of 11 observations match worker.",
+      "missing": [],
+      "expected": "matches",
+      "asExpected": true
+    },
+    {
+      "id": "drive",
+      "basis": {
+        "execution": "fc5b9854b7bdd669f10861b7fc67ebe0d8509b0787d82f04ca5d7c01223b446b",
+        "interpretation": "8cab4d6d13f425a57982947078aceffa3d4532f72312464bab2d44a5126e450b",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "test",
+          "target": "worker",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+            }
+          ],
+          "test": "store",
+          "observes": [
+            "number",
+            "finished",
+            "pending",
+            "replied",
+            "last",
+            "count"
+          ],
+          "driver": {
+            "path": "forma/occurrences/conformance/drive.mjs",
+            "hash": "5ea9d0eab2fcf3b619646753a30e7fa0b9cbdaf697c806e608fe011b85a08e33"
+          },
+          "implementation": [
+            {
+              "path": "forma/occurrences/conformance/observe.mjs",
+              "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
+            },
+            {
+              "path": "prototype/delivery.mjs",
+              "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "15f53f2419d342cc66ca52fa866b2a1d49d9f6e59139a55c0f78fb4720b68584",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#premise:receipt",
+              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+            },
+            {
+              "ref": "forma/occurrences#premise:sequential",
+              "hash": "ebfb5e8ff041c2b315d203d3f800ecc189510c81976825e3458a151394120277"
+            }
+          ],
+          "watched": [
+            {
+              "path": "forma/occurrences/conformance/observe.mjs",
+              "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
+            },
+            {
+              "path": "prototype/delivery.mjs",
+              "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "drive",
+          "statement": "The worker model admits the prototype’s replies across the generated restarts.",
+          "operation": "test",
+          "model": "worker",
+          "target": "worker",
+          "observes": [
+            "number",
+            "finished",
+            "pending",
+            "replied",
+            "last",
+            "count"
+          ],
+          "uses": [
+            "premise:receipt"
+          ],
+          "limits": [
+            "This is the two-store prototype. The scheduler in the app still sends the old request.",
+            "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
+          ],
+          "test": "store",
+          "driver": "forma/occurrences/conformance/drive.mjs",
+          "scope": "Twelve seeds, each with up to sixteen calls. Reopening both stores simulates restarting between completed calls.",
+          "watch": [
+            "prototype/delivery.mjs",
+            "src/store/store.js",
+            "forma/occurrences/conformance/observe.mjs"
+          ],
+          "program": "prototype"
+        },
+        "models": [
+          {
+            "id": "worker",
+            "file": "implementations/worker.spock",
+            "meaning": "A worker prepares a request in memory, submits it to the provider and saves the reply in a separate queue store. A restart discards its memory.",
+            "imports": [
+              "provider",
+              "promise"
+            ],
+            "uses": [
+              "premise:sequential"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#worker",
+            "path": "forma/occurrences/implementations/worker.spock",
+            "theory": "forma/occurrences",
+            "represents": "prototype",
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+          },
+          {
+            "id": "provider",
+            "file": "designs/receipt.spock",
+            "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
+            "imports": [
+              "promise"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#provider",
+            "path": "forma/occurrences/designs/receipt.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "use promise {}\nconst DISTINCT_KEYS: Bool;\nconst KEEP_RECEIPT: Bool;\n\n// An acceptance and its receipt commit together at the provider.\n// Queue completion can be interrupted independently.\nstruct Service {\n    occurrence: Nat,\n    accepted: Nat,\n    complete: Bool,\n    remembered: Nat,\n    waiting: Bool,\n}\n\nimpl Service {\n    action start() -> Service {\n        Service { occurrence: 1, accepted: 0, complete: false, remembered: 0, waiting: false }\n    }\n    action send(self) -> Service {\n        require !self.complete && !self.waiting;\n        let key = if DISTINCT_KEYS { self.occurrence } else { 1 };\n        let count = if key == self.remembered { self.accepted } else { self.accepted + 1 };\n        Self { ..self, waiting: true, accepted: count, remembered: key }\n    }\n    action interrupt(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, remembered: if KEEP_RECEIPT { self.remembered } else { 0 } }\n    }\n    action mark(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, complete: true }\n    }\n    action snooze(self) -> Service {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Service {\n        any { self.send(), self.interrupt(), self.mark(), self.snooze() }\n    }\n\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.occurrence, accepted: self.accepted, complete: self.complete }\n    }\n    fn finishes() -> Temporal {\n        always(eventually(fn(s: Service) { s.complete }))\n    }\n    fn delivered_again() -> Temporal {\n        possibly(fn(s: Service) { s.occurrence == 2 && s.complete && s.accepted == 2 })\n    }\n}\n\nmodel protocol {\n    const DISTINCT_KEYS = true;\n    const KEEP_RECEIPT = true;\n    init = Service::start;\n    next = Service::next;\n    deadlock = false;\n}\nmodel conforms {\n    ..protocol;\n    refines = [promise::delivery via Service::visible];\n}\nmodel expires {\n    ..conforms;\n    const KEEP_RECEIPT = false;\n}\nmodel same_key {\n    ..conforms;\n    const DISTINCT_KEYS = false;\n}\nmodel second {\n    ..protocol;\n    properties = [Service::delivered_again];\n}\nmodel can_starve {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), weakly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\nmodel recovers {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), strongly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\n\n// The service boundary viewed from the worker.\nspec provider {\n    init = Service::start;\n    next = Service::next;\n}\n"
+          },
+          {
+            "id": "promise",
+            "file": "specifications/promise.spock",
+            "meaning": "Each occurrence permits one acceptance. An occurrence can finish only after that acceptance.",
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#promise",
+            "path": "forma/occurrences/specifications/promise.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "prototype",
+            "kind": "component",
+            "name": "Receipt prototype"
+          },
+          {
+            "id": "provider",
+            "kind": "component",
+            "name": "Receipt provider",
+            "within": "prototype"
+          },
+          {
+            "id": "receipt",
+            "from": "provider",
+            "to": "worker",
+            "title": "The provider returns the receipt for that key"
+          },
+          {
+            "id": "submit",
+            "from": "worker",
+            "to": "provider",
+            "title": "The worker submits an occurrence key"
+          },
+          {
+            "id": "worker",
+            "kind": "component",
+            "name": "Delivery worker",
+            "within": "prototype"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "premise:receipt",
+            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+            "theory": "forma/occurrences",
+            "bindings": []
+          },
+          {
+            "id": "premise:sequential",
+            "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
+            "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+            "bindings": [],
+            "theory": "forma/occurrences"
+          }
+        ],
+        "watched": [
+          {
+            "path": "forma/occurrences/conformance/observe.mjs",
+            "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
+          },
+          {
+            "path": "prototype/delivery.mjs",
+            "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
+          },
+          {
+            "path": "src/store/store.js",
+            "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+          }
+        ],
+        "driver": {
+          "path": "forma/occurrences/conformance/drive.mjs",
+          "hash": "5ea9d0eab2fcf3b619646753a30e7fa0b9cbdaf697c806e608fe011b85a08e33"
+        }
+      },
+      "version": "0.18.0",
+      "config": {
+        "spec": "worker.spock",
+        "name": "store",
+        "line": 69,
+        "model": "worker",
+        "runtime": "js",
+        "entry": "forma/occurrences/conformance/drive.mjs",
+        "args": [],
+        "mode": "drive",
+        "strategy": "coverage",
+        "shrink": true,
+        "seeds": 12,
+        "steps": 16,
+        "faults": {},
+        "coverage": "strict",
+        "expect": "ok"
+      },
+      "episodes": [
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 0,
+              "seed": 0
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 1,
+              "seed": 1
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 2,
+              "seed": 2
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 3,
+              "seed": 3
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 4,
+              "seed": 4
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 5,
+              "seed": 5
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 6,
+              "seed": 6
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 7,
+              "seed": 7
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 8,
+              "seed": 8
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 9,
+              "seed": 9
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 10,
+              "seed": 10
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          }
+        ],
+        [
+          {
+            "request": {
+              "faults": {},
+              "op": "reset",
+              "run": 11,
+              "seed": 11
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::restart",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": false,
+                "last": 0,
+                "count": 0
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": false,
+                "pending": 1,
+                "replied": true,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 1,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::snooze",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 0,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::prepare",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": false,
+                "last": 1,
+                "count": 1
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::submit",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": false,
+                "pending": 2,
+                "replied": true,
+                "last": 2,
+                "count": 2
+              }
+            }
+          },
+          {
+            "request": {
+              "action": "Worker::save",
+              "args": [],
+              "op": "step"
+            },
+            "response": {
+              "state": {
+                "number": 2,
+                "finished": true,
+                "pending": 0,
+                "replied": false,
+                "last": 2,
+                "count": 2
+              }
+            }
+          }
+        ]
+      ],
+      "native": {
+        "spec": "worker.spock",
+        "name": "store",
+        "model": "worker",
+        "runtime": "js",
+        "entry": "forma/occurrences/conformance/drive.mjs",
+        "mode": "drive",
+        "passed": true,
+        "expected": "ok",
+        "actual": "ok",
+        "seeds_run": 12,
+        "failed_seed": null,
+        "seconds": 0.231145625,
+        "seeds_per_sec": 51.91532394350964,
+        "actions_covered": 5,
+        "actions_total": 5,
+        "fields_covered": 6,
+        "fields_total": 6,
+        "missing_actions": [],
+        "missing_fields": []
+      },
+      "outcome": "matches",
+      "detail": "Spock test store returned ok after 12 of 12 seeds. Covered 5/5 actions and 6/6 fields.",
+      "missing": [],
+      "expected": "matches",
+      "asExpected": true
+    }
+  ],
+  "after": [
+    "52e8bd088f19217d2993ab802a57035c100128fd9f39d3981c9d2996ac6e70ac",
+    "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596"
+  ],
+  "digest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8"
+}

@@ -1,0 +1,21 @@
+/* Drawing roles shared by Atlas, Intent and Forma.
+   Values only. Each reading sets its own measure, scale and layout. */
+:root {
+  --sheet-paper: #ffffff;
+  --sheet-ink: #15191e;
+  --sheet-annotation: #1f3a5a;
+  --sheet-structure: #3d6288;
+
+  /* Both have been called blue-5. Only the darker one carries text. */
+  --sheet-secondary: #4f6e8f;
+  --sheet-line: #5a7a9b;
+  --sheet-hairline: #b9cadb;
+
+  --sheet-selection: #edf2f7;
+  --sheet-wash: #f6f8fb;
+  --sheet-pencil: #b0412a;
+  --sheet-pencil-wash: #f9ece8;
+
+  --sheet-sans: -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", system-ui, sans-serif;
+  --sheet-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}

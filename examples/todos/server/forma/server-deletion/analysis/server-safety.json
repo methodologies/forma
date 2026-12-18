@@ -1,0 +1,14 @@
+{
+  "statement": "After the server commits the deletion, the ID stays absent and the deletion marker persists.",
+  "operation": "prove",
+  "target": "safety",
+  "scope": "One initially live task ID. A delete can commit once. Any number of writes can follow.",
+  "assumptions": [
+    "Commit removes the live task and sets a permanent marker atomically.",
+    "Every write checks the marker."
+  ],
+  "limits": [
+    "No device state, ID reuse or undo."
+  ],
+  "model": "design"
+}

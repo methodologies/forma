@@ -1,63 +1,51 @@
 #!/usr/bin/env node
-// `forma-explorer` (project.md §explore): serves a project's reading, or exports it to one file. It
-// exits 0 when it did what was asked, and 1 when it refused, printing every reason. The project and the
-// export folder are relative to the folder the command is run from: pnpm's INIT_CWD when pnpm runs it.
 import { realpathSync } from 'node:fs';
-import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as NodeRuntime from '@effect/platform-node/NodeRuntime';
+import * as Effect from 'effect/Effect';
+import { FileSystem } from 'effect/FileSystem';
+import * as Redacted from 'effect/Redacted';
+import { projectBoundary } from '@forma/library';
 import { parseLine } from './args.ts';
 import { exportReading } from './export.ts';
 import { messageOf } from './message.ts';
+import { runtime } from './runtime.ts';
 import { serve } from './serve.ts';
 
-const CHECK = 'project.md §explore';
-
 interface Io {
-  /** The folder the command is run from. */
-  from: string;
-  write(text: string): void;
+  readonly from: string;
+  readonly write: (text: string) => void;
 }
 
-const isFolder = (path: string) => stat(path).then((found) => found.isDirectory(), () => false);
-
-/** Resolves on the first SIGINT or SIGTERM. */
-const stopped = () =>
-  new Promise<void>((resolve) => {
-    const stop = () => {
-      process.off('SIGINT', stop);
-      process.off('SIGTERM', stop);
-      resolve();
-    };
-    process.on('SIGINT', stop);
-    process.on('SIGTERM', stop);
-  });
-
-export async function main(args: readonly string[], { from, write }: Io): Promise<number> {
-  const refuse = (reasons: string[]) => {
-    write(reasons.map((says) => `${says} (${CHECK})\n`).join(''));
+export const main = Effect.fn('Explorer.command')(function* (args: readonly string[], { from, write }: Io) {
+  const refuse = (reasons: readonly string[]) => Effect.sync(() => {
+    write(reasons.map((reason) => `${reason} (project.md §explore)\n`).join(''));
     return 1;
-  };
+  });
   const line = parseLine(args);
-  if ('refused' in line) return refuse(line.refused);
-  const project = resolve(from, line.project ?? '.');
-  if (!(await isFolder(project)))
-    return refuse([`--project names ${project}, which is no folder: name the project folder, or run forma-explorer inside it`]);
-  try {
+  if ('refused' in line) return yield* refuse(line.refused);
+
+  return yield* Effect.gen(function* () {
+    const fs = yield* FileSystem;
+    const project = yield* Effect.try(() => line.project ? resolve(from, line.project) : projectBoundary(from));
+    const directory = yield* fs.stat(project).pipe(
+      Effect.map((entry) => entry.type === 'Directory'),
+      Effect.catch(() => Effect.succeed(false)),
+    );
+    if (!directory) return yield* refuse([`--project names ${project}, which is no folder. Name the project folder or run forma-explorer inside it.`]);
+
     if (line.command === 'export') {
-      write(`Exported ${await exportReading({ project, destination: resolve(from, line.destination) })}\n`);
+      const path = yield* exportReading({ project, destination: resolve(from, line.destination) });
+      write(`Exported ${path}\n`);
       return 0;
     }
-    const serving = await serve({ project, port: line.port, onListen: (url) => write(`Forma explorer: ${url}\n`) });
-    await stopped();
-    await serving.close();
-    return 0;
-  } catch (error) {
-    return refuse([messageOf(error)]);
-  }
-}
+    const { origin, token } = yield* serve({ project, port: line.port });
+    write(`Forma explorer: ${origin}/#token=${Redacted.value(token)}\n`);
+    return yield* Effect.never;
+  }).pipe(Effect.scoped, Effect.catch((error) => refuse([messageOf(error)])));
+});
 
-/** Whether this file is the program being run, as `node src/server/cli.ts` or through the `forma-explorer` link. */
 function isEntry(): boolean {
   if (!process.argv[1]) return false;
   try {
@@ -67,8 +55,12 @@ function isEntry(): boolean {
   }
 }
 
-if (isEntry())
-  process.exitCode = await main(process.argv.slice(2), {
+if (isEntry()) {
+  NodeRuntime.runMain(main(process.argv.slice(2), {
     from: process.env.INIT_CWD ?? process.cwd(),
     write: (text) => process.stdout.write(text),
-  });
+  }).pipe(
+    Effect.provide(runtime),
+    Effect.tap((code) => Effect.sync(() => { process.exitCode = code; })),
+  ));
+}

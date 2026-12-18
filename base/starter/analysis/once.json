@@ -1,0 +1,10 @@
+{
+  "statement": "The server applies the change at most once across both attempts.",
+  "operation": "check",
+  "model": "service",
+  "target": "delivery",
+  "scope": "One request, one lost reply and at most two attempts.",
+  "limits": [
+    "No distinct client requests, timeouts or concurrent writers."
+  ]
+}

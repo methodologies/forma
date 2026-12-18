@@ -1,0 +1,17 @@
+{
+  "statement": "Under weak fairness for sending and marking, the service eventually marks each occurrence complete.",
+  "operation": "check",
+  "model": "provider",
+  "scope": "One reminder, one snooze, repeated interruptions and sequential sends. Each provider acceptance and its receipt commit together.",
+  "limits": [
+    "Completion is a queue mark. This says nothing about elapsed time or delivery to a person."
+  ],
+  "uses": [
+    "premise:receipt"
+  ],
+  "target": "can_starve",
+  "assumptions": [
+    "Weak fairness for send and mark."
+  ],
+  "expect": "counterexample"
+}

@@ -1,133 +1,96 @@
 # Forma Explorer
 
-Forma connects a software design to its formal models. Explorer puts each
-design concern beside its specifications, the operations performed on them
-and the limits of the evidence. It reads the project without changing it,
-running an engine or deciding whether the software meets a claim.
+Build with `pnpm build` at the repository root. Start a loopback
+reading with `pnpm explorer --project examples/reminders`. The installed
+commands are `forma-explorer serve --project DIR` and
+`forma-explorer export --project DIR OUT`. Keep the launch URL private.
 
-## Open a project
+Follow [the Reminders reading](../../docs/how-to/explore-a-project.md).
+When a project declares its [system](../../spec/system.md), **System**
+opens on its components. Open **Notifier** in Reminders. The finding
+about identical requests leads to a named run. Open the **after-stop**
+recording and advance to the second observation. The model can supply an
+occurrence number that the notifier never received. **Back** returns to
+the finding and then to the component.
 
-Use Node.js 24 or later and the repository's version of pnpm. From the
-repository root, install the dependencies and give the absolute path to your
-project.
+**Theories** opens the project's classifications. It is the starting
+page for projects without a declared system. Each level of the selected
+branch has its own row. The short label on a theory narrows the directory
+to that theory. Its title opens **Map**, where a finding leads to its
+evidence. Open **Theory paths** to reach other branches and related parts
+of the system. The project's classifications and the declared
+[participants and interactions](src/client/System.tsx) describe different
+relationships. Sharing either one gives no reason to combine two results.
 
-```sh
-pnpm install
-pnpm explorer --project /path/to/project
-```
+The [reader contract](../../spec/reader.md) distinguishes a measured
+field from a possible explanation. The project sheet contains the same
+[map](../../spec/map.md) consumed by `forma map`. Its links select
+the view, branch, theory, experiment, run and position.
+The [directory](src/client/Directory.tsx) uses the same paths as
+`forma view --tree`. [Search](src/client/ProjectSearch.tsx) covers
+the full project even inside a branch. [History](src/client/History.tsx)
+and [comparison](src/client/Compare.tsx) read the
+[same frames](src/domain/histories.ts).
 
-Open the complete launch URL. Its fragment authorises the tab to read the
-project from the local server on `127.0.0.1`. Keep that URL private. When the
-project changes, select **new reading** to take the next complete reading.
-Stop the server with Control-C.
+## The application
 
-## Read an examination
+The Explorer uses TypeScript, Effect, React and React Aria Components.
+The [entry point](src/client/main.tsx) mounts one atom registry for the
+tab. [App](src/client/app/App.tsx) handles startup and recovery.
+[Workspace](src/client/app/Workspace.tsx) follows the address and
+restores focus after the selected page and its data arrive.
+[ProjectFrame](src/client/app/ProjectFrame.tsx) keeps navigation, search,
+help and refresh available across visits.
 
-**Examinations** opens first when the project has a saved examination.
-A design with a brief and no examinations opens at **Brief**. A new
-examination can hold a design concern alone. It needs neither a native
-operation nor an Intent project.
+System and the project directory use the project sheet. A
+[theory page](src/client/app/TheoryPage.tsx) asks for one theory.
+Comparing it with another can request a second. Keep a feature's controls
+with its page. Share the [reading controls](src/client/primitives.tsx),
+[component links](src/client/components/links.tsx) and
+[design tokens](src/client/tokens.css) when the interaction is the same.
+Put a shareable selection in the [address](src/domain/address.ts).
+Keep temporary control state in the component that owns it.
 
-- Search by name, design concern, subject ID or meaning, bound term,
-  question, tool, operation, file, target or linked Check ID.
-  Open a question under **Findings**. Read the outcome with its scope,
-  assumptions and limits. Follow the filename to the source bindings
-  and inputs. Open **native result** for the tool’s report.
-- The header identifies the Forma build that produced the reading.
-  Each recorded run names its tool and the Forma build used to run it.
-  A changed build calls for another run. An inconclusive run has a result
-  and leaves the question open.
-- Select a saved revision to see its wording, files, declarations and runs.
-  **Run from revision** identifies the execution behind an answer, including
-  one that still applies after a change of wording. **Earlier runs** shows
-  other executions recorded in that revision.
-- In **Declared transitions**, select a state or action to see the moves
-  involving it and any conditions the author gave. The diagram describes the
-  model as the author understands it. A recorded trace shows the states a
-  tool reported. The declaration alone cannot establish reachability.
+## The reading
 
-## Follow a subject across models
+[ReadingSource](src/client/reading/source.ts) supplies a sheet, a theory
+and the status of the reading. The [live layer](src/client/reading/live.ts)
+uses Effect's HTTP client. The offline layer checks the embedded reading
+once. Both use the same [Effect schemas](src/domain/reading.ts). Pages
+obtain data through [hooks](src/client/reading/hooks.ts). A new data
+source belongs behind the service, where it can be tested independently
+of a browser.
 
-**Subjects** groups current declarations by kind and full ID. Select
-a kind, an examination or **Shared subjects** to narrow the list.
-**Clear filters** restores the list and keeps the selected subject open.
+Each launch has its own [atoms](src/client/reading/atoms.ts).
+An open theory keeps its generation while project lists can follow a
+newer one. The detail key includes the generation and full theory path.
+An expired generation requires an explicit refresh. Leaving a reading
+releases its subscriptions and interrupts pending work.
 
-A claim lists the outcomes of the questions bound to it. **No bound
-questions** marks a gap in the record. **Compare findings** draws
-attention to results that could pull in different directions. Open the
-claim and check what each model assumes and each operation examined.
-Different wordings appear together. Follow **Depends on** or **Used by** for direct
-neighbours. Each examination retains its own interpretation, design
-citations and bindings. A binding gives a literal term in a file. Step
-through its matching lines, open the full source or follow the questions
-the author associated with that term.
+The [project contract](../../spec/project.md#explore) describes the
+read boundary and offline export. The [server](src/server/serve.ts)
+opens a loopback socket. Each command owns a scoped
+[project reader](src/server/compute.ts). Its [worker](src/server/reading-worker.ts)
+reads the same graph as `forma explore --json`. Live readings share one
+worker and an in-memory cache of verified run records. The CLI,
+live reader and exporter share the [navigation index](../../spec/project.md#navigation-index)
+in `forma/.index/`. Every refresh checks the bytes and the owning paths.
+The [server keeps](src/server/store.ts) two complete generations.
+A failed refresh leaves the previous reading intact.
 
-**Compare bound questions** restricts the choices to current questions
-bound to that subject. **Compare** includes earlier revisions, even when
-a question has since been removed. **Compare this question** opens a
-matching ID from another revision when one exists. Each selection names
-the revision. Links to Intent belong to the current revision alone.
+## Build and check
 
-Choose each question, path, step and value independently. The same name
-or step number can carry different meanings. Compare the assumptions,
-bindings and scope on both sides. Two revisions can draw on one run.
-When they do, the comparison identifies it. Follow the question above
-either history to read it in its revision. **Back** restores both
-positions. Reloading the page keeps the selected questions and starts
-each history at its last step.
+`pnpm build` makes three outputs. The [live client](vite.config.ts)
+loads page modules on demand. The portable build packages the same
+components together so an exported file opens without a network.
+The [Node build](vite.server.config.ts) produces the command and its
+worker for the installed package. Every build includes dependency
+notices. The client and its export load no external resources.
 
-**Brief** keeps the design account beside the developer's words. Use
-**as recorded** and **here** to inspect its two standings. Both show the same
-formal evidence. An examination gives a design claim no standing.
-
-**Intent Checks** appears when Intent or a saved link supplies context.
-Follow a link in either direction to read its reason, the original claim
-and any review warnings. A saved link remains readable when Intent is
-unavailable. Applying the Check to the software requires separate evidence.
-
-## Export an offline reading
-
-Choose a new or empty destination outside the project. Run these commands
-from the repository root.
-
-```sh
-pnpm --filter @forma/explorer build
-pnpm --filter @forma/explorer export --project /path/to/project /path/to/export
-```
-
-Open `index.html` directly. This one file contains both standings, the saved
-revisions, native sources and reports, including folded material. Review
-the contents before sharing it. Addresses for examinations, revisions,
-subjects, comparisons and Checks work in the exported file and survive
-a reload in the authorised tab.
-
-## Implementation
-
-- `src/domain/graph.ts` checks the [Explorer graph](../../spec/account.md#explorer-graph).
-  `src/domain/intent.ts` describes its [formal reading](../../spec/checks.md#reading).
-  The `formal` field is the project reading from `forma read --json`.
-- `src/domain/derive/` builds one [sheet and its details](../../spec/presentation.md#explorer)
-  per standing. `src/domain/reading.ts` defines the data shared by the worker,
-  server and client.
-- `src/server/` computes and caches complete generations, serves the local
-  page and writes [self-contained exports](../../spec/project.md#explore).
-  Node runs the server's TypeScript directly.
-- `src/client/` renders the design, examinations, subjects, comparisons and
-  linked Checks. Served and exported pages use the same components.
-
-## Verify the Explorer
-
-Run these commands from the repository root. The browser installation is
-needed once per Playwright version.
-
-```sh
-pnpm --filter @forma/explorer typecheck
-pnpm --filter @forma/explorer test
-pnpm --filter @forma/explorer exec playwright install chromium --only-shell
-pnpm --filter @forma/explorer test:browser
-```
-
-The domain and server tests check graph preservation, derivation, live reads
-and exports. The browser tests build the client and exercise Export Ticket,
-Paperclip ERP, Reminders, Lease and small independent examinations in Chromium.
-Example graphs are cached under `node_modules/.cache/` by input fingerprint.
+`pnpm typecheck` checks the TypeScript sources, build and tests.
+`pnpm --filter @forma/explorer test` exercises addresses, the reading
+layers, cancellation and the loopback server.
+For `pnpm --filter @forma/explorer test:browser` set `FORMA_SPOCK`
+to Spock 0.18.0 and install Playwright Chromium or set `FORMA_CHROMIUM` to
+a local Chromium executable. The browser suite runs the starter in a
+temporary project and checks both live and offline readings.

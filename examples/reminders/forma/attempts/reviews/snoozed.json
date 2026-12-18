@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "theory": "attempts",
+  "kind": "reviews",
+  "id": "snoozed",
+  "at": "2026-12-18T13:55:34.767Z",
+  "because": "The queue moves the due time to 09:12. The late request at 09:13 belongs to a new occurrence.",
+  "run": "retry-after-stop",
+  "runDigest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1",
+  "interpretation": "c79856e60da1138318e59a64370b801e7ff408ed5fe4d8e08bcef83f1dc72589",
+  "changes": [
+    "experiment",
+    "component behaviour scheduler/snooze",
+    "component subject scheduler/entity:occurrence"
+  ],
+  "statement": "A snooze can produce a second late request for a new occurrence.",
+  "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+  "limits": [
+    "A call is a request to the notifier. No operating system or person is observed."
+  ],
+  "digest": "10d5d5981699f4d9066ff6c36610ea753d2458e6485331063a78a1b07fe3d15b"
+}

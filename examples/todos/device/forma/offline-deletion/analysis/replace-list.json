@@ -1,0 +1,20 @@
+{
+  "statement": "The deleted task stays hidden even when a server reply replaces the local list.",
+  "operation": "check",
+  "target": "replace",
+  "scope": "One device, one initially visible task ID, at most one list request and one offline deletion.",
+  "assumptions": [
+    "A reply retains the server snapshot taken at request time and may arrive after reconnect.",
+    "Deleting offline immediately hides the task. Reconnecting commits the delete before any delayed reply arrives.",
+    "A reply replaces the local list without consulting local deletions."
+  ],
+  "limits": [
+    "No retries, undo, ID reuse or other devices."
+  ],
+  "model": "design",
+  "control": {
+    "for": "filter-list",
+    "kind": "fault",
+    "name": "State::never_reappears"
+  }
+}

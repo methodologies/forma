@@ -1,0 +1,21 @@
+{
+  "format": 3,
+  "title": "Offline deletion on a device",
+  "context": "The screen can accept an old reply after a local deletion. Replacing the list and filtering locally deleted IDs give different results for the same reply.",
+  "models": [
+    {
+      "id": "design",
+      "file": "designs/device.spock",
+      "meaning": "A device receives a reply after the user deletes the task.",
+      "represents": "proposal",
+      "variants": {
+        "replace": "fault"
+      }
+    }
+  ],
+  "about": [
+    "delete",
+    "commit",
+    "list"
+  ]
+}

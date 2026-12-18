@@ -1,0 +1,144 @@
+// One catalogue entry selects the index that serves search queries.
+
+type Worker =
+    | A
+    | B
+
+type Lease =
+    | Held(Worker)
+    | Vacant
+
+type Request =
+    | Unsent
+    | Queued(Nat)
+    | Applied
+    | Rejected
+
+type Index =
+    | Original
+    | IndexA
+    | IndexB
+
+struct State {
+    lease: Lease,
+    fence: Nat,
+    request: Map<Worker, Request>,
+    live: Index,
+    // Observe the last delivery in each lease phase, including the vacancy.
+    last_delivery: Option<Worker>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            lease: Held(A),
+            fence: 1,
+            request: {w -> Unsent for w: Worker},
+            live: Original,
+            last_delivery: None,
+        }
+    }
+
+    action submit(self, w: Worker) -> State {
+        require self.lease == Held(w);
+        require self.request[w] == Unsent;
+        Self {
+            ..self,
+            request: self.request.update(w, Queued(self.fence)),
+        }
+    }
+
+    action expire(self) -> State {
+        require self.lease == Held(A);
+        Self {
+            ..self,
+            lease: Vacant,
+            last_delivery: None,
+        }
+    }
+
+    // The grant and the new fence take effect in one transaction.
+    action acquire_b(self) -> State {
+        require self.lease == Vacant;
+        Self {
+            ..self,
+            lease: Held(B),
+            fence: self.fence + 1,
+            last_delivery: None,
+        }
+    }
+
+    action deliver(self, w: Worker) -> State {
+        require let Queued(token) = self.request[w];
+        if token == self.fence {
+            Self {
+                ..self,
+                live: if w == A { IndexA } else { IndexB },
+                request: self.request.update(w, Applied),
+                last_delivery: Some(w),
+            }
+        } else {
+            Self {
+                ..self,
+                request: self.request.update(w, Rejected),
+                last_delivery: Some(w),
+            }
+        }
+    }
+
+    action next(self) -> State {
+        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }
+    }
+
+    // Induction relates the fence to the token already in flight.
+    fn grant_numbers(self) -> Bool {
+        self.fence == (if self.lease == Held(B) { 2 } else { 1 })
+        && match self.request[A] {
+            Queued(token) => token == 1,
+            _ => true,
+        }
+    }
+
+    fn reject_stale(self, next: State) -> Bool {
+        self.lease == Held(B)
+        && steps_to(self.deliver(A), next)
+        ==> next.request[A] == Rejected && next.live == self.live
+    }
+
+    fn b_then_a() -> Temporal {
+        possibly(
+            fn(s: State) {
+                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)
+            }
+        )
+    }
+
+    fn between_leases() -> Temporal {
+        possibly(
+            fn(s: State) {
+                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA
+            }
+        )
+    }
+}
+
+model safety {
+    init = State::init;
+    next = State::next;
+    inductive = [State::grant_numbers];
+    step_properties = [State::reject_stale];
+    deadlock = false;
+}
+
+// Search for delivery orders independently of the safety property.
+model delayed {
+    init = State::init;
+    next = State::next;
+    properties = [State::b_then_a];
+    deadlock = false;
+}
+
+model gap {
+    ..delayed;
+    properties = [State::between_leases];
+}

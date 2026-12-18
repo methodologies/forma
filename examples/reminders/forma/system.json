@@ -1,0 +1,118 @@
+{
+  "format": 1,
+  "participants": [
+    {
+      "id": "person",
+      "kind": "actor",
+      "name": "Reminder owner"
+    },
+    {
+      "id": "app",
+      "kind": "component",
+      "name": "Reminders app"
+    },
+    {
+      "id": "scheduler",
+      "kind": "component",
+      "name": "Scheduler",
+      "within": "app",
+      "files": [
+        "src/scheduler/scheduler.js"
+      ],
+      "intent": [
+        {
+          "root": ".",
+          "record": "description:src.scheduler.scheduler-js"
+        }
+      ]
+    },
+    {
+      "id": "queue",
+      "kind": "component",
+      "name": "Persistent queue",
+      "within": "app",
+      "files": [
+        "src/scheduler/queue.js"
+      ],
+      "intent": [
+        {
+          "root": ".",
+          "record": "description:src.scheduler.queue-js"
+        }
+      ]
+    },
+    {
+      "id": "notifier",
+      "kind": "component",
+      "name": "Notifier",
+      "within": "app",
+      "files": [
+        "src/notify/notifier.js"
+      ],
+      "intent": [
+        {
+          "root": ".",
+          "record": "description:src.notify.notifier-js"
+        }
+      ]
+    },
+    {
+      "id": "prototype",
+      "kind": "component",
+      "name": "Receipt prototype",
+      "files": [
+        "prototype/delivery.mjs"
+      ]
+    },
+    {
+      "id": "worker",
+      "kind": "component",
+      "name": "Delivery worker",
+      "within": "prototype"
+    },
+    {
+      "id": "provider",
+      "kind": "component",
+      "name": "Receipt provider",
+      "within": "prototype"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "snooze",
+      "from": "person",
+      "to": "queue",
+      "title": "A snooze schedules another occurrence"
+    },
+    {
+      "id": "send",
+      "from": "scheduler",
+      "to": "notifier",
+      "title": "The scheduler requests a notification",
+      "intent": [
+        {
+          "root": ".",
+          "record": "blueprint:only-scheduler-fires-reminders"
+        }
+      ]
+    },
+    {
+      "id": "mark",
+      "from": "scheduler",
+      "to": "queue",
+      "title": "The scheduler marks an occurrence as fired"
+    },
+    {
+      "id": "submit",
+      "from": "worker",
+      "to": "provider",
+      "title": "The worker submits an occurrence key"
+    },
+    {
+      "id": "receipt",
+      "from": "provider",
+      "to": "worker",
+      "title": "The provider returns the receipt for that key"
+    }
+  ]
+}

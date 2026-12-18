@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "theory": "attempts",
+  "kind": "reviews",
+  "id": "after-snooze",
+  "at": "2026-12-18T13:55:34.803Z",
+  "because": "The script schedules a new occurrence. The same messages still fit occurrence 1 because the model supplies the number. The notifier never receives it.",
+  "run": "same-requests",
+  "runDigest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
+  "interpretation": "71b83932d5594e412d9fc9fd044fadba32f5bad039794650bac5836718968c1b",
+  "changes": [
+    "experiment",
+    "system person",
+    "system queue",
+    "system snooze",
+    "component behaviour scheduler/snooze",
+    "component subject scheduler/entity:occurrence",
+    "model forma/attempts#requests",
+    "subject forma/attempts#premise:observer"
+  ],
+  "statement": "The notifier model admits the two requests recorded after a snooze.",
+  "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+  "limits": [
+    "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+  ],
+  "digest": "463f079685b4ae3bf152d22a83690bfd87cbaf53f01a59e2e76b2f2e0d722369"
+}

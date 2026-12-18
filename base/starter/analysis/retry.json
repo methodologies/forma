@@ -1,0 +1,15 @@
+{
+  "statement": "The server can receive the same request again after losing the reply and still apply the change only once.",
+  "operation": "check",
+  "model": "service",
+  "target": "retry",
+  "scope": "One request, one lost reply and at most two attempts.",
+  "limits": [
+    "No distinct client requests, timeouts or concurrent writers."
+  ],
+  "control": {
+    "kind": "witness",
+    "for": "once",
+    "name": "Server::after_loss"
+  }
+}

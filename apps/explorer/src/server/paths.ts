@@ -1,30 +1,35 @@
-// Where a path really is, for the rules that keep the explorer's writes outside the project.
-import { lstat, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import * as Data from 'effect/Data';
+import * as Effect from 'effect/Effect';
+import { FileSystem } from 'effect/FileSystem';
 
-/** Whether `child` is `parent` or within it. */
-export function inside(parent: string, child: string): boolean {
+export class ExportError extends Data.TaggedError('ExportError')<{ message: string }> {}
+
+function inside(parent: string, child: string) {
   const path = relative(parent, child);
   return path === '' || (path.split(sep)[0] !== '..' && !isAbsolute(path));
 }
 
-const exists = (path: string) => lstat(path).then(() => true, () => false);
-
-/**
- * `path` with every symbolic link resolved, through its nearest existing ancestor; the part that does
- * not exist yet is appended as written. A broken link is not a part that does not exist: it throws.
- */
-export async function canonical(path: string): Promise<string> {
+// A missing child can be created. A broken link to a missing child must
+// never be mistaken for a new folder.
+export const destinationFor = Effect.fn('Explorer.destination')(function* (root: string, destination: string) {
+  const fs = yield* FileSystem;
+  let ancestor = resolve(destination);
   const missing: string[] = [];
-  let at = resolve(path);
-  for (;;) {
-    try {
-      return join(await realpath(at), ...missing);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT' || dirname(at) === at) throw error;
-      if (await exists(at)) throw new Error(`${at} is a symbolic link to a path that does not exist.`);
-      missing.unshift(basename(at));
-      at = dirname(at);
-    }
+  while (!(yield* fs.exists(ancestor)) && dirname(ancestor) !== ancestor) {
+    const link = yield* fs.readLink(ancestor).pipe(
+      Effect.catch((e) => e.reason._tag === 'NotFound' ? Effect.succeed(undefined) : Effect.fail(e)),
+    );
+    if (link !== undefined) return yield* new ExportError({ message: ancestor + ' is a symbolic link to a path that does not exist.' });
+    missing.unshift(basename(ancestor));
+    ancestor = dirname(ancestor);
   }
-}
+  const parent = yield* fs.realPath(ancestor);
+  const folder = join(parent, ...missing);
+  if (inside(root, folder)) return yield* new ExportError({ message: 'Export to a new or empty folder outside the project.' });
+  if ((yield* fs.stat(parent)).type !== 'Directory' || (!missing.length && (yield* fs.readDirectory(folder)).length)) {
+    return yield* new ExportError({ message: 'The export folder must be new or empty. No file is overwritten.' });
+  }
+  yield* fs.access(parent, { writable: true });
+  return folder;
+});

@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "theory": "lease",
+  "kind": "findings",
+  "id": "grant-boundary",
+  "at": "2026-12-17T23:15:01.101Z",
+  "conclusion": "The fence stops an old write once the next grant commits. Expiry alone leaves a gap.",
+  "because": "The stored token changes on grant. An old delivery between expiry and grant still carries the token the store accepts. The later handover rejects that delivery.",
+  "reopen": "The store starts checking expiry itself, or a grant and its fence can become visible separately.",
+  "pins": [
+    {
+      "id": "stale-write",
+      "run": "late-writes",
+      "digest": "20e478dffb4192e654b5cffb31f854e9975d007b8ee34ee7e48084054eb75a8b",
+      "outcome": "no-counterexample"
+    },
+    {
+      "id": "induction",
+      "run": "late-writes",
+      "digest": "20e478dffb4192e654b5cffb31f854e9975d007b8ee34ee7e48084054eb75a8b",
+      "outcome": "proved"
+    },
+    {
+      "id": "late-delivery",
+      "run": "late-writes",
+      "digest": "20e478dffb4192e654b5cffb31f854e9975d007b8ee34ee7e48084054eb75a8b",
+      "outcome": "witness"
+    },
+    {
+      "id": "expiry-gap",
+      "run": "late-writes",
+      "digest": "20e478dffb4192e654b5cffb31f854e9975d007b8ee34ee7e48084054eb75a8b",
+      "outcome": "witness"
+    }
+  ],
+  "digest": "46494440a8903d6398f54866fae642b76d5cd719ce99cef79164f0cd5ec83d8d"
+}

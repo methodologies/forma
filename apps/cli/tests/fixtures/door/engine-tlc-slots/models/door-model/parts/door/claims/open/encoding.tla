@@ -1,1 +1,0 @@
-Invariant == phase = "open"

@@ -1,0 +1,423 @@
+{
+  "format": 1,
+  "theory": "server-deletion",
+  "kind": "runs",
+  "id": "stale-write",
+  "at": "2026-12-17T23:15:03.816Z",
+  "build": "0.3.0+74568a969656",
+  "answers": [
+    {
+      "id": "server-safety",
+      "basis": {
+        "execution": "25f2658001a7d4e04311d44a4e0039bd69eebcbf66f32aca4d3b44afcc3ff459",
+        "interpretation": "2390dac790dcc2e9b03cbb25b7705a9146fd27e6a6623cb9bc3003fccd67863d",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "solver": "z3",
+          "operation": "prove",
+          "target": "safety",
+          "entry": "designs/server.spock",
+          "sources": [
+            {
+              "file": "designs/server.spock",
+              "hash": "c396f4b212f1da70b93c2a3da30003bbea75b89d2db3df34cb0c0b6c1b0f1b3d"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "2102210ab24bd3cc9692d2a865b8e84fd3fb684f54cdf56acd71dab5214d81a7",
+          "structure": [
+            {
+              "ref": "commit",
+              "hash": "12fdb8710eb6879871751b1d7066e22e7b3507c5a7851599c33a25c9c707040c"
+            },
+            {
+              "ref": "device",
+              "hash": "17ec7a5753c16329f4b47157ca4ed3bf916a54fb303b5162caf88f1eec5d5b0e"
+            },
+            {
+              "ref": "server",
+              "hash": "17632157ca15e540ae1faa57188eba4de0c4e5884fc91654b8daf3e81973156c"
+            },
+            {
+              "ref": "write",
+              "hash": "764221a8e1aecb4d182e2b9a1900d0fa22d2a49387d2f9e54c01a555722eaee4"
+            }
+          ],
+          "models": [
+            {
+              "ref": "server/forma/server-deletion#design",
+              "hash": "f8c824a065d970d8a18bfc2e698eead32eeb3da451a2906c14c2e5eb3b6a106e"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "server/forma/server-deletion#state:deleted",
+              "hash": "64edb02dd7cecdf32332f2f0993292609a053fdd527034c86ca8dfe1e3317973"
+            },
+            {
+              "ref": "server/forma/server-deletion#claim:never-reappears",
+              "hash": "b37a4d86555af640a340bfcc8f57335b1aa5d5ffde4d7c26030e595fa4bdc1f0"
+            }
+          ],
+          "watched": []
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "server-safety",
+          "statement": "After the server commits the deletion, the ID stays absent and the deletion marker persists.",
+          "operation": "prove",
+          "target": "safety",
+          "scope": "One initially live task ID. A delete can commit once. Any number of writes can follow.",
+          "assumptions": [
+            "Commit removes the live task and sets a permanent marker atomically.",
+            "Every write checks the marker."
+          ],
+          "limits": [
+            "No device state, ID reuse or undo."
+          ],
+          "model": "design"
+        },
+        "models": [
+          {
+            "id": "design",
+            "file": "designs/server.spock",
+            "meaning": "A deletion marker prevents later writes from restoring a server entry.",
+            "about": [
+              "commit",
+              "write"
+            ],
+            "ref": "server/forma/server-deletion#design",
+            "path": "server/forma/server-deletion/designs/server.spock",
+            "theory": "server/forma/server-deletion",
+            "represents": "proposal",
+            "source": "struct State {\n    server_live: Bool,\n    committed: Bool,\n    write_after_commit: Bool,\n}\n\nimpl State {\n    action init() -> State {\n        State { server_live: true, committed: false, write_after_commit: false }\n    }\n\n    action commit_delete(self) -> State {\n        require !self.committed;\n        Self { ..self, server_live: false, committed: true }\n    }\n\n    action write(self) -> State {\n        Self {\n            ..self,\n            server_live: !self.committed,\n            write_after_commit: self.committed,\n        }\n    }\n\n    action next(self) -> State {\n        any { self.commit_delete(), self.write() }\n    }\n\n    fn never_reappears(self) -> Bool {\n        self.committed ==> !self.server_live\n    }\n\n    fn marker_persists(self, after: State) -> Bool {\n        self.committed ==> after.committed\n    }\n\n    fn write_reached() -> Temporal {\n        possibly(fn(s: State) { s.committed && s.write_after_commit })\n    }\n}\n\nmodel safety {\n    init = State::init;\n    next = State::next;\n    invariants = [State::never_reappears];\n    inductive = [State::never_reappears];\n    step_properties = [State::marker_persists];\n    deadlock = false;\n}\n\nmodel later_write {\n    init = State::init;\n    next = State::next;\n    properties = [State::write_reached];\n    deadlock = false;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "commit",
+            "from": "device",
+            "to": "server",
+            "title": "The device sends the deletion after reconnecting"
+          },
+          {
+            "id": "device",
+            "kind": "component",
+            "name": "Offline device"
+          },
+          {
+            "id": "server",
+            "kind": "component",
+            "name": "Task server"
+          },
+          {
+            "id": "write",
+            "from": "device",
+            "to": "server",
+            "title": "An earlier edit reaches the server"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "state:deleted",
+            "meaning": "The server has committed the deletion of this task ID.",
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "committed: true",
+                "lines": [
+                  14
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          },
+          {
+            "id": "claim:never-reappears",
+            "meaning": "After commit the same ID never becomes live again on the server.",
+            "dependsOn": [
+              "state:deleted"
+            ],
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "self.committed ==> !self.server_live",
+                "lines": [
+                  30
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          }
+        ],
+        "watched": []
+      },
+      "version": "0.18.0 (Z3 5.5.0)",
+      "native": {
+        "version": 1,
+        "spec": "server.spock",
+        "model": "safety",
+        "outcome": {
+          "kind": "proved"
+        },
+        "obligations": 6,
+        "proved": 6,
+        "failed": 0,
+        "unknown": 0,
+        "seconds": 0.000047708,
+        "unchecked": [],
+        "expected": "ok",
+        "expectation_matched": true,
+        "passed": true
+      },
+      "properties": [
+        {
+          "kind": "invariant",
+          "name": "State::never_reappears"
+        },
+        {
+          "kind": "inductive",
+          "name": "State::never_reappears"
+        },
+        {
+          "kind": "step property",
+          "name": "State::marker_persists"
+        }
+      ],
+      "fairness": [],
+      "outcome": "proved",
+      "detail": "Spock prove checked safety. 6 of 6 obligations proved, 0 failed, 0 unknown.",
+      "steps": [],
+      "expected": "proved",
+      "asExpected": true
+    },
+    {
+      "id": "later-write",
+      "basis": {
+        "execution": "3b7ef48e2aab7b7b01818acac91d78bccca986c1de3c078f38d69795eb6be84f",
+        "interpretation": "8ca11409d7fb0a4fc6a8a126f8bb5ab037fe11c1fe0df5501a5739e016b9c21b",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "later_write",
+          "entry": "designs/server.spock",
+          "sources": [
+            {
+              "file": "designs/server.spock",
+              "hash": "c396f4b212f1da70b93c2a3da30003bbea75b89d2db3df34cb0c0b6c1b0f1b3d"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "aa2dad54ca30d495d7024bb9c3ca11d032da4964bb9a70b7623ef7143f7d87ba",
+          "structure": [
+            {
+              "ref": "commit",
+              "hash": "12fdb8710eb6879871751b1d7066e22e7b3507c5a7851599c33a25c9c707040c"
+            },
+            {
+              "ref": "device",
+              "hash": "17ec7a5753c16329f4b47157ca4ed3bf916a54fb303b5162caf88f1eec5d5b0e"
+            },
+            {
+              "ref": "server",
+              "hash": "17632157ca15e540ae1faa57188eba4de0c4e5884fc91654b8daf3e81973156c"
+            },
+            {
+              "ref": "write",
+              "hash": "764221a8e1aecb4d182e2b9a1900d0fa22d2a49387d2f9e54c01a555722eaee4"
+            }
+          ],
+          "models": [
+            {
+              "ref": "server/forma/server-deletion#design",
+              "hash": "f8c824a065d970d8a18bfc2e698eead32eeb3da451a2906c14c2e5eb3b6a106e"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "server/forma/server-deletion#state:deleted",
+              "hash": "64edb02dd7cecdf32332f2f0993292609a053fdd527034c86ca8dfe1e3317973"
+            }
+          ],
+          "watched": []
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "later-write",
+          "statement": "A write attempt can follow a committed deletion.",
+          "operation": "check",
+          "target": "later_write",
+          "scope": "One initially live task ID and a write after deletion.",
+          "assumptions": [
+            "The server can receive a write even after marking an ID deleted."
+          ],
+          "limits": [
+            "One possible order gives no progress guarantee."
+          ],
+          "model": "design",
+          "control": {
+            "for": "server-safety",
+            "kind": "witness",
+            "name": "State::write_reached"
+          }
+        },
+        "models": [
+          {
+            "id": "design",
+            "file": "designs/server.spock",
+            "meaning": "A deletion marker prevents later writes from restoring a server entry.",
+            "about": [
+              "commit",
+              "write"
+            ],
+            "ref": "server/forma/server-deletion#design",
+            "path": "server/forma/server-deletion/designs/server.spock",
+            "theory": "server/forma/server-deletion",
+            "represents": "proposal",
+            "source": "struct State {\n    server_live: Bool,\n    committed: Bool,\n    write_after_commit: Bool,\n}\n\nimpl State {\n    action init() -> State {\n        State { server_live: true, committed: false, write_after_commit: false }\n    }\n\n    action commit_delete(self) -> State {\n        require !self.committed;\n        Self { ..self, server_live: false, committed: true }\n    }\n\n    action write(self) -> State {\n        Self {\n            ..self,\n            server_live: !self.committed,\n            write_after_commit: self.committed,\n        }\n    }\n\n    action next(self) -> State {\n        any { self.commit_delete(), self.write() }\n    }\n\n    fn never_reappears(self) -> Bool {\n        self.committed ==> !self.server_live\n    }\n\n    fn marker_persists(self, after: State) -> Bool {\n        self.committed ==> after.committed\n    }\n\n    fn write_reached() -> Temporal {\n        possibly(fn(s: State) { s.committed && s.write_after_commit })\n    }\n}\n\nmodel safety {\n    init = State::init;\n    next = State::next;\n    invariants = [State::never_reappears];\n    inductive = [State::never_reappears];\n    step_properties = [State::marker_persists];\n    deadlock = false;\n}\n\nmodel later_write {\n    init = State::init;\n    next = State::next;\n    properties = [State::write_reached];\n    deadlock = false;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "commit",
+            "from": "device",
+            "to": "server",
+            "title": "The device sends the deletion after reconnecting"
+          },
+          {
+            "id": "device",
+            "kind": "component",
+            "name": "Offline device"
+          },
+          {
+            "id": "server",
+            "kind": "component",
+            "name": "Task server"
+          },
+          {
+            "id": "write",
+            "from": "device",
+            "to": "server",
+            "title": "An earlier edit reaches the server"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "state:deleted",
+            "meaning": "The server has committed the deletion of this task ID.",
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "committed: true",
+                "lines": [
+                  14
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          }
+        ],
+        "watched": []
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "server.spock",
+        "model": "later_write",
+        "outcome": {
+          "kind": "ok"
+        },
+        "distinct": 3,
+        "generated": 5,
+        "depth": 3,
+        "seconds": 0.000114542,
+        "unchecked": [],
+        "trace": [],
+        "witnesses": [
+          {
+            "name": "State::write_reached",
+            "kind": "reachability",
+            "trace": [
+              {
+                "action": null,
+                "args": [],
+                "state": {
+                  "server_live": true,
+                  "committed": false,
+                  "write_after_commit": false
+                }
+              },
+              {
+                "action": "State::commit_delete",
+                "args": [],
+                "state": {
+                  "server_live": false,
+                  "committed": true,
+                  "write_after_commit": false
+                }
+              },
+              {
+                "action": "State::write",
+                "args": [],
+                "state": {
+                  "server_live": false,
+                  "committed": true,
+                  "write_after_commit": true
+                }
+              }
+            ]
+          }
+        ],
+        "expected": "ok",
+        "expectation_matched": true,
+        "passed": true
+      },
+      "properties": [
+        {
+          "kind": "reachability",
+          "name": "State::write_reached"
+        }
+      ],
+      "fairness": [],
+      "outcome": "witness",
+      "detail": "Spock check returned ok for later_write. 3 distinct states, 5 generated, depth 3. A reachability witness reaches State::write_reached in 3 states.",
+      "steps": [
+        {
+          "label": "Initial state",
+          "values": {
+            "server_live": true,
+            "committed": false,
+            "write_after_commit": false
+          }
+        },
+        {
+          "label": "State::commit_delete",
+          "values": {
+            "server_live": false,
+            "committed": true,
+            "write_after_commit": false
+          }
+        },
+        {
+          "label": "State::write",
+          "values": {
+            "server_live": false,
+            "committed": true,
+            "write_after_commit": true
+          }
+        }
+      ],
+      "expected": "witness",
+      "asExpected": true,
+      "required": "State::write_reached"
+    }
+  ],
+  "after": [],
+  "digest": "dca177f1def52dc7d09c77428ee48f6fbaa2e5c53673f1bcf861602c50ebb023"
+}

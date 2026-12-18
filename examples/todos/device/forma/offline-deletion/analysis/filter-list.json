@@ -1,0 +1,15 @@
+{
+  "statement": "Filtering locally deleted IDs keeps the task hidden on this device.",
+  "operation": "check",
+  "target": "filtered",
+  "scope": "One device, one initially visible task ID, at most one list request and one offline deletion.",
+  "assumptions": [
+    "A reply retains the server snapshot taken at request time and may arrive after reconnect.",
+    "Deleting offline immediately hides the task. Reconnecting commits the delete before any delayed reply arrives.",
+    "The device retains its local deletion marker through commit and filters that ID from every reply."
+  ],
+  "limits": [
+    "No retries, undo, ID reuse, marker expiry or other devices."
+  ],
+  "model": "design"
+}

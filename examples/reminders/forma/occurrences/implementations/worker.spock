@@ -1,0 +1,78 @@
+use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }
+use promise {}
+const LOSE_KEY: Bool;
+
+// Slots in two independent stores. The worker's prepared request and
+// successful reply are volatile. A restart drops both.
+struct Worker {
+    number: Nat,
+    finished: Bool,
+    pending: Nat,
+    replied: Bool,
+    last: Nat,
+    count: Nat,
+}
+
+impl Worker {
+    action start() -> Worker {
+        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }
+    }
+    action prepare(self) -> Worker {
+        require !self.finished && self.pending == 0;
+        Self { ..self, pending: self.number }
+    }
+    action submit(self) -> Worker {
+        require self.pending > 0 && !self.replied;
+        let n = if self.pending == self.last { self.count } else { self.count + 1 };
+        Self { ..self, last: self.pending, count: n, replied: true }
+    }
+    action restart(self) -> Worker {
+        require self.pending > 0;
+        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }
+    }
+    action save(self) -> Worker {
+        require self.replied;
+        Self { ..self, pending: 0, replied: false, finished: true }
+    }
+    action snooze(self) -> Worker {
+        require self.finished && self.number == 1;
+        Self { ..self, number: 2, finished: false }
+    }
+    action next(self) -> Worker {
+        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }
+    }
+    // Read the externally visible contract directly from the worker.
+    fn visible(self) -> promise::Visible {
+        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }
+    }
+    fn service(self) -> receipt::Service {
+        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,
+            remembered: self.last, waiting: self.replied }
+    }
+}
+model worker {
+    const LOSE_KEY = false;
+    init = Worker::start;
+    next = Worker::next;
+    deadlock = false;
+    refines = [receipt::provider via Worker::service];
+}
+model delivery {
+    ..worker;
+    refines = [promise::delivery via Worker::visible];
+}
+model volatile_key {
+    ..worker;
+    const LOSE_KEY = true;
+}
+
+test store {
+    model = worker;
+    mode = drive;
+    runtime = js;
+    entry = "forma/occurrences/conformance/drive.mjs";
+    strategy = coverage;
+    seeds = 12;
+    steps = 16;
+    coverage = strict;
+}

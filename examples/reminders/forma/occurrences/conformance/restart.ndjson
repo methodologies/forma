@@ -1,0 +1,11 @@
+{"state":{"number":1,"finished":false,"pending":0,"replied":false,"last":0,"count":0}}
+{"action":"prepare","args":[],"state":{"number":1,"finished":false,"pending":1,"replied":false,"last":0,"count":0}}
+{"action":"submit","args":[],"state":{"number":1,"finished":false,"pending":1,"replied":true,"last":1,"count":1}}
+{"action":"restart","args":[],"state":{"number":1,"finished":false,"pending":0,"replied":false,"last":1,"count":1}}
+{"action":"prepare","args":[],"state":{"number":1,"finished":false,"pending":1,"replied":false,"last":1,"count":1}}
+{"action":"submit","args":[],"state":{"number":1,"finished":false,"pending":1,"replied":true,"last":1,"count":1}}
+{"action":"save","args":[],"state":{"number":1,"finished":true,"pending":0,"replied":false,"last":1,"count":1}}
+{"action":"snooze","args":[],"state":{"number":2,"finished":false,"pending":0,"replied":false,"last":1,"count":1}}
+{"action":"prepare","args":[],"state":{"number":2,"finished":false,"pending":2,"replied":false,"last":1,"count":1}}
+{"action":"submit","args":[],"state":{"number":2,"finished":false,"pending":2,"replied":true,"last":2,"count":2}}
+{"action":"save","args":[],"state":{"number":2,"finished":true,"pending":0,"replied":false,"last":2,"count":2}}

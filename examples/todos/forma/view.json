@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "title": "Todos",
+  "groupBy": {
+    "checks": "layer",
+    "subjects": "kind",
+    "files": "role",
+    "review": "kind"
+  },
+  "views": {
+    "Areas": {
+      "by": [
+        "area"
+      ]
+    },
+    "Models": {
+      "by": [
+        "stage"
+      ]
+    },
+    "Participants": {
+      "by": [
+        "participant"
+      ]
+    },
+    "Interactions": {
+      "by": [
+        "interaction"
+      ]
+    }
+  }
+}

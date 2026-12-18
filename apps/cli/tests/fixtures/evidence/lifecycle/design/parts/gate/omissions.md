@@ -1,4 +1,0 @@
-# Omissions
-
-| Passage | Reason |
-| --- | --- |

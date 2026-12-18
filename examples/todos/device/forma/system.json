@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "participants": [
+    {
+      "id": "person",
+      "kind": "actor",
+      "name": "Task owner"
+    },
+    {
+      "id": "device",
+      "kind": "component",
+      "name": "Offline device"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "delete",
+      "from": "person",
+      "to": "device",
+      "title": "The owner deletes a task while offline"
+    },
+    {
+      "id": "commit",
+      "from": "device",
+      "to": "server",
+      "title": "The device sends the deletion after reconnecting"
+    }
+  ]
+}

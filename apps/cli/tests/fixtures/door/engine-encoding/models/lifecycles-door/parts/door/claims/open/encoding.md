@@ -1,3 +1,0 @@
-| Lifecycle | Phase |
-| --- | --- |
-| state | closed |

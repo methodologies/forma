@@ -1,0 +1,90 @@
+use promise {}
+const DISTINCT_KEYS: Bool;
+const KEEP_RECEIPT: Bool;
+
+// An acceptance and its receipt commit together at the provider.
+// Queue completion can be interrupted independently.
+struct Service {
+    occurrence: Nat,
+    accepted: Nat,
+    complete: Bool,
+    remembered: Nat,
+    waiting: Bool,
+}
+
+impl Service {
+    action start() -> Service {
+        Service { occurrence: 1, accepted: 0, complete: false, remembered: 0, waiting: false }
+    }
+    action send(self) -> Service {
+        require !self.complete && !self.waiting;
+        let key = if DISTINCT_KEYS { self.occurrence } else { 1 };
+        let count = if key == self.remembered { self.accepted } else { self.accepted + 1 };
+        Self { ..self, waiting: true, accepted: count, remembered: key }
+    }
+    action interrupt(self) -> Service {
+        require self.waiting;
+        Self { ..self, waiting: false, remembered: if KEEP_RECEIPT { self.remembered } else { 0 } }
+    }
+    action mark(self) -> Service {
+        require self.waiting;
+        Self { ..self, waiting: false, complete: true }
+    }
+    action snooze(self) -> Service {
+        require self.complete && self.occurrence == 1;
+        Self { ..self, occurrence: 2, complete: false }
+    }
+    action next(self) -> Service {
+        any { self.send(), self.interrupt(), self.mark(), self.snooze() }
+    }
+
+    fn visible(self) -> promise::Visible {
+        promise::Visible { occurrence: self.occurrence, accepted: self.accepted, complete: self.complete }
+    }
+    fn finishes() -> Temporal {
+        always(eventually(fn(s: Service) { s.complete }))
+    }
+    fn delivered_again() -> Temporal {
+        possibly(fn(s: Service) { s.occurrence == 2 && s.complete && s.accepted == 2 })
+    }
+}
+
+model protocol {
+    const DISTINCT_KEYS = true;
+    const KEEP_RECEIPT = true;
+    init = Service::start;
+    next = Service::next;
+    deadlock = false;
+}
+model conforms {
+    ..protocol;
+    refines = [promise::delivery via Service::visible];
+}
+model expires {
+    ..conforms;
+    const KEEP_RECEIPT = false;
+}
+model same_key {
+    ..conforms;
+    const DISTINCT_KEYS = false;
+}
+model second {
+    ..protocol;
+    properties = [Service::delivered_again];
+}
+model can_starve {
+    ..protocol;
+    fairness = [weakly_fair(Service::send), weakly_fair(Service::mark)];
+    properties = [Service::finishes];
+}
+model recovers {
+    ..protocol;
+    fairness = [weakly_fair(Service::send), strongly_fair(Service::mark)];
+    properties = [Service::finishes];
+}
+
+// The service boundary viewed from the worker.
+spec provider {
+    init = Service::start;
+    next = Service::next;
+}

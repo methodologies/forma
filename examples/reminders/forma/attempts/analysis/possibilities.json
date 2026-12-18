@@ -1,0 +1,15 @@
+{
+  "statement": "A late request at 09:13 can represent either a retry or a snooze.",
+  "model": "requests",
+  "target": "possibilities",
+  "scope": "Reminder 7 is due at 09:00. A snooze moves it to 09:12. A restart can occur at 09:01, 09:12 or 09:13. Both witnesses select 09:13.",
+  "limits": [
+    "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+  ],
+  "operation": "check",
+  "expect": "witness",
+  "behaviours": [
+    "scheduler/retry",
+    "scheduler/snooze"
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "name": "@forma/explorer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Explore formal specifications, recorded evidence and the software design they describe.",
+  "description": "Explore a software theory, its history and the conclusions that depend on it.",
   "license": "CC0-1.0 OR 0BSD",
   "repository": "github:methodologies/forma",
   "type": "module",
@@ -13,31 +13,27 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && vite build --mode snapshot && vite build --config vite.server.config.ts",
     "start": "node src/server/cli.ts serve",
     "export": "node src/server/cli.ts export",
     "dev": "vite",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test \"tests/**/*.test.ts\"",
-    "test:browser": "vite build && playwright test"
+    "test:browser": "pnpm build && playwright test"
   },
   "dependencies": {
-    "@forma/cli": "workspace:*",
-    "@xstate/react": "6.1.0",
-    "@xyflow/react": "12.12.1",
-    "elkjs": "0.12.1",
-    "markdown-it": "14.3.3",
+    "@effect/atom-react": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "@forma/library": "workspace:*",
+    "effect": "4.2.1",
     "react": "19.3.1",
     "react-aria-components": "1.22.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.1",
-    "xstate": "5.33.3",
-    "zod": "4.6.7"
+    "scheduler": "0.28.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.65.0",
-    "@types/markdown-it": "14.2.0",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

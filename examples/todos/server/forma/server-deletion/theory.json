@@ -1,0 +1,17 @@
+{
+  "format": 3,
+  "title": "Deletion and stale writes on the server",
+  "context": "A server that remembers a deletion can reject a stale write. The result stops at the server. A device can still display a reply it received earlier.",
+  "models": [
+    {
+      "id": "design",
+      "file": "designs/server.spock",
+      "meaning": "A deletion marker prevents later writes from restoring a server entry.",
+      "represents": "proposal"
+    }
+  ],
+  "about": [
+    "write",
+    "commit"
+  ]
+}

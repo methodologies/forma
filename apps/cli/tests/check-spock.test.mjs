@@ -3,16 +3,22 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { readSpock, runSpock, spockPaths, spockRunViolation, validateSpock } from '../src/checks/spock.mjs';
+import { readSpock, spockPaths, spockRunViolation } from '../../../library/src/checks/report.mjs';
+import { inspect, runSpock as run } from '../../../library/src/checks/spock.mjs';
+
+function runSpock(experiment, sources, root) {
+  const models = Object.entries(sources).map(([file, source]) => ({ file, source }));
+  return run(root, root, { experiment, models });
+}
 
 const file = 'refunds.spock';
 const source = readFileSync(new URL('./fixtures/spock/refunds.spock', import.meta.url), 'utf8');
-const files = { [file]: source, 'other.als': 'sig Other {}' };
-const question = {
-  id: 'refund', ask: 'Can a retry refund one order twice?', engine: 'spock', operation: 'check',
+const files = { [file]: source };
+const experiment = {
+  id: 'refund', statement: 'A retry refunds the order at most once.', operation: 'check',
   file, target: 'once', scope: 'One order', assumptions: [], limits: ['No partial refunds.'],
 };
-const prove = { ...question, operation: 'prove' };
+const prove = { ...experiment, operation: 'prove' };
 const large = '9007199254740993';
 
 function assertReread(q, { native, outcome, detail, steps }) {
@@ -39,30 +45,7 @@ function sandbox(t) {
   return { dir, root };
 }
 
-test('checks.md §attachment reads a mixed packet without starting a tool and refuses unsafe or weak questions', (t) => {
-  t.mock.property(process, 'env', {});
-  validateSpock(question, files);
-  validateSpock(prove, files);
-  const comment = '/* outer /* inner */ model once {} */';
-  validateSpock(question, { [file]: source.replace('model once', 'model' + comment + 'once') });
-  for (const invalid of [comment, '// model once {}', '"model once {}"', 'model once_other {}', source + 'model once {}']) {
-    assert.throws(() => validateSpock(question, { [file]: invalid }), /exactly one model named once/);
-  }
-  for (const change of [
-    { engine: 'alloy' }, { operation: 'trace' }, { executable: 'spock' }, { id: 'Bad' }, { ask: '' },
-    { target: '--quiet' }, { target: 'once retry' }, { target: 'once; echo' }, { scope: ' ' }, { assumptions: [1] },
-    { limits: [] }, { limits: [''] }, { file: 'other.als' }, { file: 'missing.spock' },
-  ]) assert.throws(() => validateSpock({ ...question, ...change }, files), Error, JSON.stringify(change));
-  for (const name of ['../out.spock', '/tmp/out.spock', 'dir\\out.spock', '-q.spock', 'REFUNDS.spock', 'a\0.spock']) {
-    assert.throws(() => validateSpock(question, { ...files, [name]: 'model other {}' }), /basename/);
-  }
-  for (const content of [' ', 0, '\ud800', '\0', Buffer.from(source)]) {
-    assert.throws(() => validateSpock(question, { [file]: content }), /\.spock file/);
-  }
-  assert.throws(() => validateSpock(question, { ...files, 'lib.spock': '🖖'.repeat(262145) }), /1 MiB/);
-});
-
-test('checks.md §tools needs explicit executables outside the project, even through links', async (t) => {
+test('evidence.md · needs explicit executables outside the project, even through links', async (t) => {
   const { dir, root } = sandbox(t);
   const local = join(root, 'spock');
   const alias = join(dir, 'link');
@@ -70,22 +53,21 @@ test('checks.md §tools needs explicit executables outside the project, even thr
   symlinkSync(local, alias);
   process.env.PATH = root;
   delete process.env.FORMA_SPOCK;
-  await assert.rejects(runSpock(question, files, root), /FORMA_SPOCK/);
+  await assert.rejects(runSpock(experiment, files, root), /FORMA_SPOCK/);
   for (const path of ['./spock', local, alias, dir, join(dir, 'missing')]) {
     process.env.FORMA_SPOCK = path;
-    await assert.rejects(runSpock(question, files, root), /FORMA_SPOCK/);
+    await assert.rejects(runSpock(experiment, files, root), /FORMA_SPOCK/);
   }
   process.env.FORMA_SPOCK = process.execPath;
   delete process.env.FORMA_Z3;
   await assert.rejects(runSpock(prove, files, root), /FORMA_Z3/);
   process.env.FORMA_Z3 = alias;
   await assert.rejects(runSpock(prove, files, root), /FORMA_Z3/);
-  await assert.rejects(runSpock(question, files, root), /0\.17\.0/);
-  await assert.rejects(runSpock({ ...question, operation: 'fmt' }, files, root), /check or spock prove/);
+  await assert.rejects(runSpock(experiment, files, root), /0\.18\.0/);
   const linked = join(root, 'link-to-tool');
   symlinkSync(process.execPath, linked);
   process.env.FORMA_SPOCK = linked;
-  await assert.rejects(runSpock(question, files, root), /outside the project/);
+  await assert.rejects(runSpock(experiment, files, root), /outside the project/);
 });
 
 // A temporary protocol double exercises reports a real tool need never produce. It also checks the
@@ -94,8 +76,22 @@ const model = `Program {
     files: [
         "refunds.spock",
     ],
+    fns: [
+        Function {
+            name: "State::at_most_once",
+        },
+    ],
+    actions: [
+        Action {
+            name: "State::refund",
+        },
+    ],
     model: Model {
         name: "once",
+        inductive: [],
+        step_properties: [],
+        properties: [],
+        fairness: [],
         invariants: [
             FnId(
                 0,
@@ -135,31 +131,31 @@ function protocol(t) {
     assert.equal(process.env.TMPDIR, work);
     assert.equal(process.env.SPOCK_CACHE_DIR, undefined);
     assert.equal(fs.realpathSync('bin/node'), fs.realpathSync(process.execPath));
-    if (args[0] === '--version') { console.log('spock 0.17.0'); process.exit(0); }
+    if (args[0] === '--version') { console.log('spock 0.18.0'); process.exit(0); }
     assert.deepEqual(fs.readdirSync('.').sort(), ['bin', 'refunds.spock']);
     assert.equal(fs.readFileSync('refunds.spock', 'utf8'), ${JSON.stringify(source)});
     const selected = ['--model', 'once', '--root', '.', '--workers', '1', '--no-cache', '--', 'refunds.spock'];
     const proof = operation === 'prove';
     if (proof) assert.equal(fs.realpathSync('bin/z3'), __dirname + '/chosen solver');
     else assert.deepEqual(fs.readdirSync('bin'), ['node']);
-    if (args.includes('--ir')) {
-      assert.deepEqual(args, ['check', '--ir', '--no-config', ...(proof ? ['--symbolic'] : []), ...selected]);
+    if (args[0] === 'x') {
+      assert.deepEqual(args, ['x', 'ir', ...(proof ? ['--symbolic'] : []), ...selected]);
       process.stdout.write(ir);
     } else {
       const flags = proof ? ['--solver', 'z3', '--timeout', '10'] : ['--no-config', '--exact', '--max-distinct', '1000000'];
-      assert.deepEqual(args, [operation, '--json', '--ignore-expect', ...flags, ...selected]);
+      assert.deepEqual(args, [operation, '--local', '--json', '--ignore-expect', ...flags, ...selected]);
       process.stdout.write(output);
       process.exitCode = code;
     }
   `, { mode: 0o700 });
-  return (report, q = question, code = 0, ir = model) => {
+  return (report, q = experiment, code = 0, ir = model) => {
     const output = typeof report === 'string' ? report : JSON.stringify(report);
     writeFileSync(join(dir, 'reply.json'), JSON.stringify({ output, code, ir, operation: q.operation }));
     return runSpock(q, files, root);
   };
 }
 
-test('checks.md §tools reads the actual fact despite the exit, expectation or suite grade', async (t) => {
+test('evidence.md · reads the actual fact despite the exit, expectation or suite grade', async (t) => {
   const run = protocol(t);
   const counterexample = { ...ok, outcome: { kind: 'invariant', name: 'State::at_most_once' }, trace: path };
   const answer = await run(counterexample);
@@ -173,20 +169,20 @@ test('checks.md §tools reads the actual fact despite the exit, expectation or s
   assert.equal((await run({ ...ok, unchecked: ['State::eventually'] })).outcome, 'inconclusive');
   for (const trace_kind of ['branching_prefix', 'probability_initial']) {
     const trace = trace_kind === 'probability_initial' ? [path[0]] : path;
-    const partial = await run({ ...ok, outcome: { kind: 'property', name: 'State::can_refund' }, trace, trace_kind }, question, 13);
+    const partial = await run({ ...ok, outcome: { kind: 'property', name: 'State::can_refund' }, trace, trace_kind }, experiment, 13);
     assert.equal(partial.outcome, 'inconclusive');
     assert.equal(spockRunViolation(partial.native), undefined);
     assert.match(partial.detail, /alone cannot show a violating run/);
   }
   const loop = { ...ok, outcome: { kind: 'property', name: 'State::eventually' }, trace: path,
     back_to: 0, back_step: { action: 'State::cancel', args: [] } };
-  const temporal = await run(loop, question, 13);
+  const temporal = await run(loop, experiment, 13);
   assert.equal(temporal.outcome, 'counterexample');
   assert.equal(spockRunViolation(temporal.native), 'property State::eventually');
   assert.match(temporal.detail, /State::cancel returns to state 1/);
   await assert.rejects(run({ ...loop, back_to: 2 }), /mismatched loop/);
   const assumption = { ...ok, outcome: { kind: 'assumption', name: 'one_order' }, generated: 0, distinct: 0, depth: 0 };
-  assert.equal((await run(assumption, question, 10)).outcome, 'inconclusive');
+  assert.equal((await run(assumption, experiment, 10)).outcome, 'inconclusive');
   assert.equal(spockRunViolation(assumption), undefined);
 });
 
@@ -196,7 +192,7 @@ test('Spock identifies a step property violation or a deadlock while another req
     [{ kind: 'deadlock' }, 'deadlock'],
   ]) {
     const report = { ...ok, outcome, trace: path, unchecked: ['State::can_refund'] };
-    assert.equal(readSpock(question, report).outcome, 'inconclusive');
+    assert.equal(readSpock(experiment, report).outcome, 'inconclusive');
     assert.equal(spockRunViolation(report), finding);
   }
 });
@@ -207,17 +203,17 @@ test('Spock retains exact integers in nested states and action arguments on rere
   const trace = [path[0], { ...path[1], args: [JSON.rawJSON(negative)], state: {
     refunds: [Number.MAX_SAFE_INTEGER, { amount: JSON.rawJSON(large) }],
   } }];
-  const result = await run({ ...ok, outcome: { kind: 'invariant', name: 'State::at_most_once' }, trace }, question, 12);
+  const result = await run({ ...ok, outcome: { kind: 'invariant', name: 'State::at_most_once' }, trace }, experiment, 12);
   assert.deepEqual(result.native.trace[1].args, [{ '#bigint': negative }]);
   assert.deepEqual(result.steps[1].values.refunds, [Number.MAX_SAFE_INTEGER, { amount: { '#bigint': large } }]);
   assert.equal(result.steps[1].label, `State::refund(${negative})`);
-  assertReread(question, result);
+  assertReread(experiment, result);
   const step = result.native.trace[1];
   step.args = [Number.MAX_SAFE_INTEGER + 1];
-  assert.throws(() => readSpock(question, result.native), /action/);
+  assert.throws(() => readSpock(experiment, result.native), /action/);
   step.args = [];
   step.state.refunds[1].amount = { '#bigint': '9e19' };
-  assert.throws(() => readSpock(question, result.native), /trace step/);
+  assert.throws(() => readSpock(experiment, result.native), /trace step/);
 });
 
 test('Spock keeps alternative witnesses separate from one another and from a branching prefix', async (t) => {
@@ -232,7 +228,7 @@ test('Spock keeps alternative witnesses separate from one another and from a bra
   assert.match(reached.detail, /State::empty.*State::paid/);
   assert.deepEqual(spockPaths(reached.native).map((p) => p.steps.length), [1, 2]);
   const mixed = await run({ ...ok, outcome: { kind: 'property', name: 'State::settled' },
-    trace_kind: 'branching_prefix', trace: path, witnesses }, question, 13);
+    trace_kind: 'branching_prefix', trace: path, witnesses }, experiment, 13);
   assert.equal(mixed.outcome, 'inconclusive');
   assert.match(mixed.detail, /branching_prefix.*State::empty.*State::paid/);
   assert.deepEqual(spockPaths(mixed.native).map((p) => p.label), [
@@ -240,7 +236,7 @@ test('Spock keeps alternative witnesses separate from one another and from a bra
   ]);
 });
 
-test('checks.md §tools refuses malformed, ambiguous, misdirected and wrong-stage answers', async (t) => {
+test('evidence.md · refuses malformed, ambiguous, misdirected and wrong-stage answers', async (t) => {
   const run = protocol(t);
   for (const bad of [
     '', 'no JSON', JSON.stringify(ok) + '\n' + JSON.stringify(ok), { ...ok, spec: 'other.spock' }, { ...ok, version: 2 },
@@ -256,13 +252,48 @@ test('checks.md §tools refuses malformed, ambiguous, misdirected and wrong-stag
   const excess = { ...proved, obligations: JSON.rawJSON(large), proved: JSON.rawJSON(large) };
   await assert.rejects(run(excess, prove), /count Forma cannot keep exactly/);
   await assert.rejects(run({ ...ok, seconds: JSON.rawJSON('1e400') }), /cannot keep exactly/);
-  await assert.rejects(run(ok, question, 150), /could not finish/);
-  await assert.rejects(run({ ...ok, outcome: { kind: 'error', message: 'limit reached' } }, question, 150), /limit reached/);
-  await assert.rejects(run(ok, question, 0, model + model), /did not select/);
-  await assert.rejects(run(ok, question, 0, model.replace('invariants:', 'constraints:')), /no property/);
+  await assert.rejects(run(ok, experiment, 150), /could not finish/);
+  await assert.rejects(run({ ...ok, outcome: { kind: 'error', message: 'limit reached' } }, experiment, 150), /limit reached/);
+  await assert.rejects(run(ok, experiment, 0, model + model), /did not select/);
+  await assert.rejects(run(ok, experiment, 0, model.replace('invariants:', 'invariants: [],\n        constraints:')), /no property/);
 });
 
-test('checks.md §tools requires complete, nonempty, consistent proof obligations', async (t) => {
+test('a missing lowered property, shifted index or malformed fairness list stops the reading', () => {
+  const read = (ir) => inspect(ir, { experiment, models: [{ file }] });
+  const fair = model.replace('fairness: [],', `fairness: [
+            Fairness {
+                strong: true,
+                action: ActionId(
+                    0,
+                ),
+            },
+        ],`);
+  assert.deepEqual(read(fair), {
+    properties: [{ kind: 'invariant', name: 'State::at_most_once' }],
+    fairness: [{ kind: 'strong', action: 'State::refund' }],
+  });
+  // The valid invariant must not hide a problem with another obligation.
+  for (const malformed of [
+    fair.replace('fairness:', 'scheduling:'),
+    fair.replace('step_properties: [],', ''),
+    fair.replace('invariants:', 'invariants: [],\n        invariants:'),
+    fair.replace('properties: [],\n        fairness', 'properties: [unrecognised],\n        fairness'),
+    fair.replace('strong: true', 'strong: maybe'),
+    fair.replace('ActionId(', 'UnknownId('),
+    fair.replace('Fairness {', 'Restriction {'),
+    fair.replace('FnId(', 'FnId(1,),\n            FnId('),
+    fair.replace('Function {', 'Other {\n            name: "unread",\n        },\n        Function {'),
+    fair.replace('Action {', 'Action {\n            args: [],\n        },\n        Action {'),
+    fair.replace('Function {', 'Function {\n            name: "extra",'),
+    fair.replace('deadlock: false', 'deadlock: automatic'),
+    fair.replace('},\n}\n', ''),
+  ]) {
+    assert.notEqual(malformed, fair);
+    assert.throws(() => read(malformed), /lowered Spock/);
+  }
+});
+
+test('evidence.md · requires complete, nonempty, consistent proof obligations', async (t) => {
   const run = protocol(t);
   assert.equal((await run(proved, prove)).outcome, 'proved');
   assert.equal((await run({ ...proved, unchecked: ['deadlock'] }, prove)).outcome, 'inconclusive');
@@ -287,14 +318,26 @@ test('checks.md §tools requires complete, nonempty, consistent proof obligation
   await assert.rejects(run(proved, prove), /Z3 version/);
 });
 
-const native = { skip: !process.env.FORMA_SPOCK && 'Set FORMA_SPOCK to run Spock 0.17.0.' };
+const native = { skip: !process.env.FORMA_SPOCK && 'Set FORMA_SPOCK to run Spock 0.18.0.' };
 const solver = { skip: native.skip || (!process.env.FORMA_Z3 && 'Set FORMA_Z3 to run proofs.') };
+test('a branching witness needs a finite model without state or step constraints', native, async (t) => {
+  const { root } = sandbox(t);
+  const q = { ...experiment, target: 'reachable' };
+  for (const clause of ['constraints = [State::at_most_once];', 'step_constraints = [State::limit];']) {
+    const text = source.replace('impl State {', 'impl State {\n    fn limit(self, next: State) -> Bool { next.refunds <= 1 }')
+      .replace('model reachable {\n    ..once;', 'model reachable {\n    ..once;\n    ' + clause);
+    assert.ok(text.includes(clause));
+    await assert.rejects(runSpock(q, { [file]: text }, root), /branching properties.*finite model.*guide model/);
+  }
+  assert.equal((await runSpock(q, files, root)).outcome, 'witness');
+});
+
 const bare = source.split('model retry')[0].replace(/^    (invariants|inductive) = .*$/gm, '');
 const abstract = source.replace('const MAX_REFUNDS = 1;', '');
 
 test('Spock names a violating run alongside the unchecked property in an inconclusive search', native, async (t) => {
   const { root } = sandbox(t);
-  const combined = { ...question, target: 'combined' };
+  const combined = { ...experiment, target: 'combined' };
   const model = source + '\nmodel combined { ..retry; properties = [State::can_refund]; }\n';
   const result = await runSpock(combined, { [file]: model }, root);
   assert.equal(result.outcome, 'inconclusive');
@@ -307,11 +350,11 @@ test('Spock names a violating run alongside the unchecked property in an inconcl
 test('Spock and Z3 preserve the same large initial value in a trace and a failed proof', solver, async (t) => {
   const { root } = sandbox(t);
   const inputs = { [file]: source.replace('refunds: 0', 'refunds: ' + large) };
-  const checked = await runSpock(question, inputs, root);
+  const checked = await runSpock(experiment, inputs, root);
   assert.equal(checked.outcome, 'counterexample');
   assert.deepEqual(checked.native.trace[0].state.refunds, { '#bigint': large });
   assert.deepEqual(checked.steps[0].values.refunds, { '#bigint': large });
-  assertReread(question, checked);
+  assertReread(experiment, checked);
   const proof = await runSpock(prove, inputs, root);
   assert.equal(proof.outcome, 'inconclusive');
   assert.deepEqual(proof.native.failures[0].post.state.refunds, { '#bigint': large });
@@ -319,41 +362,41 @@ test('Spock and Z3 preserve the same large initial value in a trace and a failed
   assertReread(prove, proof);
 });
 
-test('checks.md §tools Spock checks the selected model and keeps the reachability witness separate', native, async (t) => {
+test('evidence.md · Spock checks the selected model and keeps the reachability witness separate', native, async (t) => {
   const { root } = sandbox(t);
   delete process.env.FORMA_Z3;
-  const once = await runSpock(question, files, root);
-  assert.equal(once.version, '0.17.0');
+  const once = await runSpock(experiment, files, root);
+  assert.equal(once.version, '0.18.0');
   assert.equal(once.outcome, 'no-counterexample');
   assert.equal(once.native.distinct, 2);
   assert.deepEqual(once.steps, []);
-  const retry = await runSpock({ ...question, target: 'retry' }, files, root);
+  const retry = await runSpock({ ...experiment, target: 'retry' }, files, root);
   assert.equal(retry.outcome, 'counterexample');
   assert.equal(retry.native.expectation_matched, true);
   assert.deepEqual(retry.native.outcome, { kind: 'invariant', name: 'State::at_most_once' });
   assert.deepEqual(retry.steps.map((s) => s.values.refunds), [0, 1, 2]);
-  const reached = await runSpock({ ...question, target: 'reachable' }, files, root);
+  const reached = await runSpock({ ...experiment, target: 'reachable' }, files, root);
   assert.equal(reached.outcome, 'witness');
   assert.equal(reached.native.witnesses[0].name, 'State::can_refund');
   assert.deepEqual(reached.steps.map((s) => s.values.refunds), [0, 1]);
 });
 
-test('checks.md §tools Spock rejects empty subjects, missing names and an implicit switch to proof', native, async (t) => {
+test('evidence.md · Spock rejects empty subjects, missing names and an implicit switch to proof', native, async (t) => {
   const { root } = sandbox(t);
-  await assert.rejects(runSpock(question, { [file]: bare }, root), /no property/);
-  await assert.rejects(runSpock({ ...question, target: 'missing' }, files, root), /model named missing/);
-  await assert.rejects(runSpock(question, { [file]: abstract }, root), /unbound/);
+  await assert.rejects(runSpock(experiment, { [file]: bare }, root), /no property/);
+  await assert.rejects(runSpock({ ...experiment, target: 'missing' }, files, root), /missing/);
+  await assert.rejects(runSpock(experiment, { [file]: abstract }, root), /unbound/);
   const use = 'use rules;\n' + source.replace('self.refunds <= 1', 'rules::valid(self.refunds)');
   const lib = { 'rules.spock': 'fn valid(refunds: Nat) -> Bool { refunds <= 1 }' };
   writeFileSync(join(root, 'rules.spock'), lib['rules.spock']);
-  await assert.rejects(runSpock(question, { [file]: use }, root), /rules/);
-  assert.equal((await runSpock(question, { [file]: use, ...lib }, root)).outcome, 'no-counterexample');
+  await assert.rejects(runSpock(experiment, { [file]: use }, root), /rules/);
+  assert.equal((await runSpock(experiment, { [file]: use, ...lib }, root)).outcome, 'no-counterexample');
 });
 
-test('checks.md §tools Spock and Z3 distinguish a proof, failed induction and an unchecked requirement', solver, async (t) => {
+test('evidence.md · Spock and Z3 distinguish a proof, failed induction and an unchecked requirement', solver, async (t) => {
   const { root } = sandbox(t);
   const once = await runSpock(prove, files, root);
-  assert.match(once.version, /^0\.17\.0 \(Z3 \d+\.\d+\.\d+/);
+  assert.match(once.version, /^0\.18\.0 \(Z3 \d+\.\d+\.\d+/);
   assert.equal(once.outcome, 'proved');
   assert.equal(once.native.obligations, 5);
   assert.equal(once.native.proved, 5);

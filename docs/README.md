@@ -1,86 +1,44 @@
-# Forma documentation
+# Using Forma
 
-Forma helps you understand what formal evidence says about a software
-design. You or a coding agent describe how the model represents the
-design. Forma runs the tools you select and keeps the results with the
-definitions, assumptions and limits you need to interpret them.
+A filter that drops a retry can also silence a snoozed reminder.
+Follow [the two requests in Reminders](../examples/reminders/README.md#the-decision-at-0913)
+to see why. The messages are on the page. No tools are needed.
 
-Read [how a design claim relates to formal evidence](explanation/what-forma-is.md)
-or [open an existing project](how-to/explore-a-project.md) in Explorer.
-Choose the view that fits the work you have in mind.
+To run a first experiment, [try a purchase with a lost reply](../base/README.md#try-it).
+For your own software, [describe one response](how-to/describe-a-component.md)
+or [start with a blank theory](how-to/start-a-project.md#start-with-a-blank-theory).
 
-| Start with | Follow |
+## Work on an existing project
+
+| Task | Guide |
 | --- | --- |
-| **Examinations** | One design concern through changes to the model, the questions put to it and the results of individual runs. |
-| **Subjects** | One claim, state or action across models. [Compare its meanings](explanation/claim-meanings.md), inspect the findings and see where evidence is missing. |
-| **Intent Checks** | A requirement in prose and the examinations linked to it, when the project uses Intent. |
-| **Brief** | The reasoning behind a design claim, including the evidence, developer decisions and remaining work, when the project has a brief. |
+| Install the tools or work from the checkout | [Set up](how-to/set-up.md) |
+| Describe a response that several investigations address | [Give a component an account](how-to/describe-a-component.md) |
+| Test a prediction and record a finding | [Start a theory](how-to/start-a-project.md) |
+| Trace a request through the existing software | [Follow a component to its evidence](how-to/review.md#follow-the-request) |
+| Give readers routes through the same theories | [Organise project views](../base/navigation.md) |
+| Move a theory between components | [Check paths and evidence after a move](how-to/move-a-theory.md) |
+| Read the histories, compare answers and export | [Explore](how-to/explore-a-project.md) |
+| Map a design onto a promise | [Check a refinement](how-to/refine.md) |
+| Check the effect of a changed message | [Compare fresh executions](how-to/observe.md#compare-fresh-executions) |
+| Compare a model with an application | [Observe and replay](how-to/observe.md) |
+| Separate eventual delivery from a deadline | [Model a clock](../base/deadline.md) |
+| Review an Intent Check or propose a change | [Connect Intent](how-to/intent.md) |
+| Keep useful results and retire superseded runs | [Review the evidence](how-to/review.md#retire-unneeded-runs) |
+| Recover after an edit or a refusal | [Review changes](how-to/review.md) |
 
-## Work with examinations
+## Reference and further reading
 
-[Set up Forma](how-to/set-up.md). Use `forma read` in a project folder to
-see its examinations. You can inspect the sources and results without
-installing any formal tools.
+Use the [command reference](reference/commands.md), the
+[tree and file guide](reference/project-tree.md) and the
+[toolchain reference](reference/toolchain.md) while working.
 
-| Guide | What you can do |
-| --- | --- |
-| [Start an examination](how-to/start-a-project.md) | Express a concern in prose, prepare a model and run a native question. |
-| [Explore a project](how-to/explore-a-project.md) | Follow shared subjects, compare traces and inspect proof obligations. |
-| [Work with a coding agent](how-to/run-agents.md) | Specify the work, decide what the agent can run and review the handoff. |
-| [Connect to Intent](how-to/review-a-check.md) | Link examinations to Checks, review a change and assess the implementation separately. |
+Read [what a theory keeps](explanation/what-a-theory-keeps.md) for the
+reason to maintain one after the bug is fixed. The [operating guide](../spec/OPERATING.md)
+covers authorship. The [using guide](../spec/USING.md) covers an edit.
+Both ship with the installed CLI.
 
-You or an agent can supply the model for an examination. Review the inputs
-and run only models you trust. The [operations and outcomes](reference/native-questions.md#operations-and-outcomes)
-explain what each tool can establish. Read the result with its assumptions,
-bounds and omissions.
-
-Intent is optional. If you use it, run `forma checks` at its project root.
-A linked Check can change while a native answer stays current. Review the
-connection before using that answer to support the revised expectation.
-
-## Build a design argument
-
-Start directly from a brief when you need a reviewed account of the whole
-design. Agents restate the brief and supply models. You confirm the intended
-behaviour, resolve surprises and decide which assumptions to carry.
-
-Forma computes [standing](explanation/evidence-and-standing.md#standing)
-from the evidence recorded by `forma run` and your decisions. A result from
-`forma examine` can inform the argument. It cannot establish a design claim
-on its own or settle a Check about the implementation.
-
-| Guide | What you can do |
-| --- | --- |
-| [Build a design argument](how-to/build-a-design-argument.md) | Write a brief and set the allowance. |
-| [Assign a design item](how-to/run-agents.md#assign-a-design-item) | Identify the work an agent can supply and set the scope of the assignment. |
-| [Confirm the restatement](how-to/confirm-the-restatement.md) | Compare the entries with your brief. |
-| [Rule on a surprise](how-to/rule-on-a-surprise.md) | Resolve an unexpected result from a design run. |
-| [Carry premises and accept risk](how-to/carry-premises-and-accept-risk.md) | Record what the argument takes for granted and what you leave unexamined. |
-| [Read the account and the box](how-to/read-the-account-and-the-box.md) | See what holds on each model and where it stops. |
-| [Respond to a change in the brief](how-to/respond-to-a-brief-change.md) | Find what needs confirmation, repair or a fresh run. |
-| [Recover from a `change:` item](how-to/recover-from-a-change-item.md) | Restore a file that Forma can no longer count. |
-
-## Explanation
-
-- [From a design claim to formal evidence](explanation/what-forma-is.md)
-- [One claim across two models](explanation/claim-meanings.md)
-- [The record](explanation/the-record.md)
-- [The door](explanation/the-door.md)
-- [Decisions](explanation/decisions.md)
-- [Evidence and standing](explanation/evidence-and-standing.md)
-- [The box](explanation/the-box.md)
-- [The contracts](explanation/the-contracts.md)
-
-## Reference
-
-- [Commands](reference/commands.md)
-- [Native questions](reference/native-questions.md)
-- [Glossary](reference/glossary.md)
-- [The project tree](reference/project-tree.md)
-- [The toolchain](reference/toolchain.md)
-- [Items of missing work](reference/items.md)
-- [Decision kinds](reference/decisions.md)
-- [Settings and allowances](reference/settings.md)
-
-The [Base](../base/README.md) develops modelling judgement and guides agent
-assignments. The [specification](../spec/SPEC.md) defines the contracts.
+The [Base](../base/README.md) explains how to choose useful experiments.
+The [specification](../spec/SPEC.md) defines the contracts. The
+[worked projects](../examples/README.md) preserve actual native results
+and the conclusions drawn from them.

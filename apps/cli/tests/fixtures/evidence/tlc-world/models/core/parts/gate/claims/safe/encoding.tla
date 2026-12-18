@@ -1,1 +1,0 @@
-Invariant == n <= 1

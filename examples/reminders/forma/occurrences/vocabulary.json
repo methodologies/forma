@@ -1,0 +1,53 @@
+{
+  "subjects": [
+    {
+      "id": "entity:occurrence",
+      "meaning": "A durable sequence number advances on snooze and stays fixed across an interrupted attempt.",
+      "bindings": [
+        {
+          "file": "designs/receipt.spock",
+          "term": "let key =",
+          "experiments": [
+            "stable",
+            "expired",
+            "reused"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "premise:receipt",
+      "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+      "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record."
+    },
+    {
+      "id": "premise:mark-progress",
+      "meaning": "If the mark is repeatedly enabled it will eventually run. A send that stays enabled will also run.",
+      "failsWhen": "Interruptions always win at exactly the point where the queue could be marked.",
+      "bindings": [
+        {
+          "file": "designs/receipt.spock",
+          "term": "strongly_fair(Service::mark)",
+          "experiments": [
+            "progress"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "premise:sequential",
+      "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
+      "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+      "bindings": [
+        {
+          "file": "implementations/worker.spock",
+          "term": "fn service(self)",
+          "experiments": [
+            "worker",
+            "volatile-key"
+          ]
+        }
+      ]
+    }
+  ]
+}

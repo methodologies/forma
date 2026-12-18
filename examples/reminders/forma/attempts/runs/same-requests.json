@@ -1,0 +1,956 @@
+{
+  "format": 1,
+  "theory": "attempts",
+  "kind": "runs",
+  "id": "same-requests",
+  "at": "2026-12-17T23:15:02.294Z",
+  "build": "0.3.0+74568a969656",
+  "answers": [
+    {
+      "id": "possibilities",
+      "basis": {
+        "execution": "79dac3a10a63896079e5168a385739724e9e77c85880964268db2aaac7cc6a20",
+        "interpretation": "d79ba6cf6ced76aaf5922fc7fe4e583e37deb9090e659d7fc696eb4c0c9374f4",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "possibilities",
+          "entry": "implementations/requests.spock",
+          "sources": [
+            {
+              "file": "implementations/requests.spock",
+              "hash": "366855cbda1e1e0a166fa8f4813fbe4ab5ea157bfbf382645a67241dec9f4b36"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "0fe6c95ae80023006fab224abfc7a9561a14c99b8e94e1896cbdd76feeec90a3",
+          "structure": [
+            {
+              "ref": "app",
+              "hash": "79b54072e3323ace570a095ac9d6346a172420efc14c9eb8df4850287f2bb1d8"
+            },
+            {
+              "ref": "notifier",
+              "hash": "452af207e0f77c36f59f9f6eb4789d9e2cc47c20e091653cdac776d1f3c96337"
+            },
+            {
+              "ref": "scheduler",
+              "hash": "11533ecb43631b468b5816263a0a22ab2738b7c8b61219352092fc833c2f5c46"
+            },
+            {
+              "ref": "send",
+              "hash": "ed2a1b4427ee3ba772824b94615f814fb64929ea69ccec2fb712276dd04114ed"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/attempts#requests",
+              "hash": "66d3e33e1e055616c12db1cc1b0064565120837a9ea8028b5e8459247915c141"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/attempts#entity:occurrence",
+              "hash": "030c2049a951835cccdd28b26e4fa0ce6966b6967161ca94862bf16664943cae"
+            },
+            {
+              "ref": "forma/attempts#premise:observer",
+              "hash": "2653660d9053c19f9dd9631e607fdfd42b5357669e2ee88dadbdea0511e41074"
+            }
+          ],
+          "watched": [
+            {
+              "path": "src/notify/notifier.js",
+              "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+            },
+            {
+              "path": "src/scheduler/scheduler.js",
+              "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "possibilities",
+          "statement": "A late request at 09:13 can represent either a retry or a snooze.",
+          "model": "requests",
+          "target": "possibilities",
+          "scope": "Reminder 7 is due at 09:00. A snooze moves it to 09:12. A restart can occur at 09:01, 09:12 or 09:13. Both witnesses select 09:13.",
+          "limits": [
+            "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+          ],
+          "operation": "check",
+          "expect": "witness"
+        },
+        "models": [
+          {
+            "id": "requests",
+            "file": "implementations/requests.spock",
+            "meaning": "A notifier sees requests, plus an occurrence number known only to this model.",
+            "uses": [
+              "premise:observer"
+            ],
+            "about": [
+              "send"
+            ],
+            "ref": "forma/attempts#requests",
+            "path": "forma/attempts/implementations/requests.spock",
+            "theory": "forma/attempts",
+            "represents": "existing",
+            "source": "// After the 09:00 send, a retry keeps the old due time. A snooze at\n// 09:02 moves it to 09:12. A restart can come before, at or after that\n// time. Only a request for a due occurrence can reach the notifier.\nstruct Calls { id: Nat, minute: Nat, late: Bool, calls: Nat, occurrence: Nat, }\nimpl Calls {\n    action first() -> Calls {\n        Calls { id: 7, minute: 540, late: false, calls: 1, occurrence: 1 }\n    }\n    action again(self) -> Calls {\n        require self.calls == 1;\n        let number = one_of({self.occurrence, self.occurrence + 1});\n        let due = if number == self.occurrence { self.minute } else { self.minute + 12 };\n        let now = one_of({541, 552, 553});\n        require now >= due;\n        Self { ..self, minute: now, late: now > due, calls: 2, occurrence: number }\n    }\n    fn retry() -> Temporal {\n        possibly(fn(s: Calls) { s.calls == 2 && s.minute == 553 && s.occurrence == 1 })\n    }\n    fn snooze() -> Temporal {\n        possibly(fn(s: Calls) { s.calls == 2 && s.minute == 553 && s.occurrence == 2 })\n    }\n}\nmodel requests {\n    init = Calls::first;\n    next = Calls::again;\n    deadlock = false;\n}\nmodel possibilities {\n    ..requests;\n    properties = [Calls::retry, Calls::snooze];\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "app",
+            "kind": "component",
+            "name": "Reminders app"
+          },
+          {
+            "id": "notifier",
+            "kind": "component",
+            "name": "Notifier",
+            "within": "app"
+          },
+          {
+            "id": "scheduler",
+            "kind": "component",
+            "name": "Scheduler",
+            "within": "app"
+          },
+          {
+            "id": "send",
+            "from": "scheduler",
+            "to": "notifier",
+            "title": "The scheduler requests a notification"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "entity:occurrence",
+            "meaning": "One due occurrence of a reminder. A snooze creates a new one. A retry does not.",
+            "bindings": [
+              {
+                "file": "implementations/requests.spock",
+                "term": "occurrence: number",
+                "lines": [
+                  15
+                ]
+              }
+            ],
+            "theory": "forma/attempts"
+          },
+          {
+            "id": "premise:observer",
+            "meaning": "The notifier receives the reminder ID, the time of the attempt and a late flag. It can count calls.",
+            "failsWhen": "The notifier receives a stable identity for each scheduled occurrence.",
+            "watch": [
+              "src/notify/notifier.js",
+              "src/scheduler/scheduler.js"
+            ],
+            "theory": "forma/attempts",
+            "bindings": []
+          }
+        ],
+        "watched": [
+          {
+            "path": "src/notify/notifier.js",
+            "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+          },
+          {
+            "path": "src/scheduler/scheduler.js",
+            "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+          }
+        ]
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "requests.spock",
+        "model": "possibilities",
+        "outcome": {
+          "kind": "ok"
+        },
+        "distinct": 6,
+        "generated": 6,
+        "depth": 2,
+        "seconds": 0.000145875,
+        "unchecked": [],
+        "trace": [],
+        "witnesses": [
+          {
+            "name": "Calls::retry",
+            "kind": "reachability",
+            "trace": [
+              {
+                "action": null,
+                "args": [],
+                "state": {
+                  "id": 7,
+                  "minute": 540,
+                  "late": false,
+                  "calls": 1,
+                  "occurrence": 1
+                }
+              },
+              {
+                "action": "Calls::again",
+                "args": [],
+                "state": {
+                  "id": 7,
+                  "minute": 553,
+                  "late": true,
+                  "calls": 2,
+                  "occurrence": 1
+                }
+              }
+            ]
+          },
+          {
+            "name": "Calls::snooze",
+            "kind": "reachability",
+            "trace": [
+              {
+                "action": null,
+                "args": [],
+                "state": {
+                  "id": 7,
+                  "minute": 540,
+                  "late": false,
+                  "calls": 1,
+                  "occurrence": 1
+                }
+              },
+              {
+                "action": "Calls::again",
+                "args": [],
+                "state": {
+                  "id": 7,
+                  "minute": 553,
+                  "late": true,
+                  "calls": 2,
+                  "occurrence": 2
+                }
+              }
+            ]
+          }
+        ],
+        "expected": "ok",
+        "expectation_matched": true,
+        "passed": true
+      },
+      "properties": [
+        {
+          "kind": "reachability",
+          "name": "Calls::retry"
+        },
+        {
+          "kind": "reachability",
+          "name": "Calls::snooze"
+        }
+      ],
+      "fairness": [],
+      "outcome": "witness",
+      "detail": "Spock check returned ok for possibilities. 6 distinct states, 6 generated, depth 2. A reachability witness reaches Calls::retry in 2 states. A reachability witness reaches Calls::snooze in 2 states.",
+      "steps": [
+        {
+          "label": "Initial state",
+          "values": {
+            "id": 7,
+            "minute": 540,
+            "late": false,
+            "calls": 1,
+            "occurrence": 1
+          }
+        },
+        {
+          "label": "Calls::again",
+          "values": {
+            "id": 7,
+            "minute": 553,
+            "late": true,
+            "calls": 2,
+            "occurrence": 1
+          }
+        }
+      ],
+      "expected": "witness",
+      "asExpected": true
+    },
+    {
+      "id": "after-stop",
+      "basis": {
+        "execution": "84355dc2e5cbd5486913f7709effab2b8eb4480124e84e5a9796424b2114e49e",
+        "interpretation": "76bde853d5d771b3ede1be935cf0c5ec1141c0db57bb83edf834b108783cc583",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "trace",
+          "target": "requests",
+          "entry": "implementations/requests.spock",
+          "sources": [
+            {
+              "file": "implementations/requests.spock",
+              "hash": "366855cbda1e1e0a166fa8f4813fbe4ab5ea157bfbf382645a67241dec9f4b36"
+            }
+          ],
+          "observes": [
+            "id",
+            "minute",
+            "late",
+            "calls"
+          ],
+          "trace": "925d502622df9deea2c275976ab0cfbf3b730db09366b83a85b2fa0c45f85ee2"
+        },
+        "meaning": {
+          "experiment": "681853a892b181e2617a4badeb5d9663b6ad99086f6ddf6c72e56f8ab6563ebd",
+          "structure": [
+            {
+              "ref": "app",
+              "hash": "79b54072e3323ace570a095ac9d6346a172420efc14c9eb8df4850287f2bb1d8"
+            },
+            {
+              "ref": "notifier",
+              "hash": "452af207e0f77c36f59f9f6eb4789d9e2cc47c20e091653cdac776d1f3c96337"
+            },
+            {
+              "ref": "scheduler",
+              "hash": "11533ecb43631b468b5816263a0a22ab2738b7c8b61219352092fc833c2f5c46"
+            },
+            {
+              "ref": "send",
+              "hash": "ed2a1b4427ee3ba772824b94615f814fb64929ea69ccec2fb712276dd04114ed"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/attempts#requests",
+              "hash": "66d3e33e1e055616c12db1cc1b0064565120837a9ea8028b5e8459247915c141"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/attempts#entity:occurrence",
+              "hash": "030c2049a951835cccdd28b26e4fa0ce6966b6967161ca94862bf16664943cae"
+            },
+            {
+              "ref": "forma/attempts#premise:observer",
+              "hash": "2653660d9053c19f9dd9631e607fdfd42b5357669e2ee88dadbdea0511e41074"
+            }
+          ],
+          "watched": [
+            {
+              "path": "forma/attempts/conformance/record.mjs",
+              "hash": "ccd5c1dc3a2c6569dc030725f0cad35b5f0e08b2dcfab2dbc595428a648db951"
+            },
+            {
+              "path": "forma/attempts/conformance/session.mjs",
+              "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+            },
+            {
+              "path": "src/notify/notifier.js",
+              "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+            },
+            {
+              "path": "src/reminders/reminders.js",
+              "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+            },
+            {
+              "path": "src/reminders/snooze-times.js",
+              "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+            },
+            {
+              "path": "src/reminders/snooze.js",
+              "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+            },
+            {
+              "path": "src/scheduler/queue.js",
+              "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+            },
+            {
+              "path": "src/scheduler/scheduler.js",
+              "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            },
+            {
+              "path": "tests/support.js",
+              "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "after-stop",
+          "statement": "The notifier model admits the two requests recorded across a stop and restart.",
+          "model": "requests",
+          "target": "requests",
+          "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+          "limits": [
+            "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+          ],
+          "operation": "trace",
+          "observes": [
+            "id",
+            "minute",
+            "late",
+            "calls"
+          ],
+          "watch": [
+            "src/scheduler/scheduler.js",
+            "src/scheduler/queue.js",
+            "src/store/store.js",
+            "src/notify/notifier.js",
+            "src/reminders/reminders.js",
+            "src/reminders/snooze.js",
+            "src/reminders/snooze-times.js",
+            "tests/support.js",
+            "forma/attempts/conformance/session.mjs"
+          ],
+          "trace": "conformance/retry.ndjson",
+          "recorder": {
+            "runtime": "node",
+            "entry": "forma/attempts/conformance/record.mjs",
+            "args": [
+              "retry",
+              "--observe"
+            ]
+          },
+          "program": "notifier"
+        },
+        "models": [
+          {
+            "id": "requests",
+            "file": "implementations/requests.spock",
+            "meaning": "A notifier sees requests, plus an occurrence number known only to this model.",
+            "uses": [
+              "premise:observer"
+            ],
+            "about": [
+              "send"
+            ],
+            "ref": "forma/attempts#requests",
+            "path": "forma/attempts/implementations/requests.spock",
+            "theory": "forma/attempts",
+            "represents": "existing",
+            "source": "// After the 09:00 send, a retry keeps the old due time. A snooze at\n// 09:02 moves it to 09:12. A restart can come before, at or after that\n// time. Only a request for a due occurrence can reach the notifier.\nstruct Calls { id: Nat, minute: Nat, late: Bool, calls: Nat, occurrence: Nat, }\nimpl Calls {\n    action first() -> Calls {\n        Calls { id: 7, minute: 540, late: false, calls: 1, occurrence: 1 }\n    }\n    action again(self) -> Calls {\n        require self.calls == 1;\n        let number = one_of({self.occurrence, self.occurrence + 1});\n        let due = if number == self.occurrence { self.minute } else { self.minute + 12 };\n        let now = one_of({541, 552, 553});\n        require now >= due;\n        Self { ..self, minute: now, late: now > due, calls: 2, occurrence: number }\n    }\n    fn retry() -> Temporal {\n        possibly(fn(s: Calls) { s.calls == 2 && s.minute == 553 && s.occurrence == 1 })\n    }\n    fn snooze() -> Temporal {\n        possibly(fn(s: Calls) { s.calls == 2 && s.minute == 553 && s.occurrence == 2 })\n    }\n}\nmodel requests {\n    init = Calls::first;\n    next = Calls::again;\n    deadlock = false;\n}\nmodel possibilities {\n    ..requests;\n    properties = [Calls::retry, Calls::snooze];\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "app",
+            "kind": "component",
+            "name": "Reminders app"
+          },
+          {
+            "id": "notifier",
+            "kind": "component",
+            "name": "Notifier",
+            "within": "app"
+          },
+          {
+            "id": "scheduler",
+            "kind": "component",
+            "name": "Scheduler",
+            "within": "app"
+          },
+          {
+            "id": "send",
+            "from": "scheduler",
+            "to": "notifier",
+            "title": "The scheduler requests a notification"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "entity:occurrence",
+            "meaning": "One due occurrence of a reminder. A snooze creates a new one. A retry does not.",
+            "bindings": [
+              {
+                "file": "implementations/requests.spock",
+                "term": "occurrence: number",
+                "lines": [
+                  15
+                ]
+              }
+            ],
+            "theory": "forma/attempts"
+          },
+          {
+            "id": "premise:observer",
+            "meaning": "The notifier receives the reminder ID, the time of the attempt and a late flag. It can count calls.",
+            "failsWhen": "The notifier receives a stable identity for each scheduled occurrence.",
+            "watch": [
+              "src/notify/notifier.js",
+              "src/scheduler/scheduler.js"
+            ],
+            "theory": "forma/attempts",
+            "bindings": []
+          }
+        ],
+        "watched": [
+          {
+            "path": "forma/attempts/conformance/record.mjs",
+            "hash": "ccd5c1dc3a2c6569dc030725f0cad35b5f0e08b2dcfab2dbc595428a648db951"
+          },
+          {
+            "path": "forma/attempts/conformance/session.mjs",
+            "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+          },
+          {
+            "path": "src/notify/notifier.js",
+            "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+          },
+          {
+            "path": "src/reminders/reminders.js",
+            "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+          },
+          {
+            "path": "src/reminders/snooze-times.js",
+            "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+          },
+          {
+            "path": "src/reminders/snooze.js",
+            "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+          },
+          {
+            "path": "src/scheduler/queue.js",
+            "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+          },
+          {
+            "path": "src/scheduler/scheduler.js",
+            "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+          },
+          {
+            "path": "src/store/store.js",
+            "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+          },
+          {
+            "path": "tests/support.js",
+            "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+          }
+        ],
+        "trace": {
+          "path": "forma/attempts/conformance/retry.ndjson",
+          "source": "{\"state\":{\"id\":7,\"minute\":540,\"late\":false,\"calls\":1}}\n{\"state\":{\"id\":7,\"minute\":553,\"late\":true,\"calls\":2}}\n"
+        }
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "requests.spock",
+        "model": "requests",
+        "trace": "retry.ndjson",
+        "outcome": {
+          "kind": "matches"
+        },
+        "states": 2,
+        "matched": 2,
+        "most": 2,
+        "generated": 6,
+        "seconds": 0.001093792,
+        "behavior": [
+          {
+            "line": 1,
+            "action": null,
+            "args": [],
+            "state": {
+              "id": 7,
+              "minute": 540,
+              "late": false,
+              "calls": 1,
+              "occurrence": 1
+            }
+          },
+          {
+            "line": 2,
+            "action": "Calls::again",
+            "args": [],
+            "state": {
+              "id": 7,
+              "minute": 553,
+              "late": true,
+              "calls": 2,
+              "occurrence": 1
+            }
+          }
+        ],
+        "coverage": {
+          "actions": [
+            "Calls::again"
+          ],
+          "leaf_actions": [
+            "Calls::again"
+          ],
+          "missing_actions": [],
+          "observed_fields": [
+            "calls",
+            "id",
+            "late",
+            "minute"
+          ],
+          "spec_fields": [
+            "id",
+            "minute",
+            "late",
+            "calls",
+            "occurrence"
+          ],
+          "missing_fields": [
+            "occurrence"
+          ],
+          "stutters": 0
+        }
+      },
+      "outcome": "matches",
+      "detail": "2 of 2 observations match requests.",
+      "missing": [],
+      "expected": "matches",
+      "asExpected": true
+    },
+    {
+      "id": "after-snooze",
+      "basis": {
+        "execution": "84355dc2e5cbd5486913f7709effab2b8eb4480124e84e5a9796424b2114e49e",
+        "interpretation": "06f16fc5e9a35b752eb643b26ca6a60f425854c75ab3286e431ee6e1ac90ae92",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "trace",
+          "target": "requests",
+          "entry": "implementations/requests.spock",
+          "sources": [
+            {
+              "file": "implementations/requests.spock",
+              "hash": "366855cbda1e1e0a166fa8f4813fbe4ab5ea157bfbf382645a67241dec9f4b36"
+            }
+          ],
+          "observes": [
+            "id",
+            "minute",
+            "late",
+            "calls"
+          ],
+          "trace": "925d502622df9deea2c275976ab0cfbf3b730db09366b83a85b2fa0c45f85ee2"
+        },
+        "meaning": {
+          "experiment": "461f6975a657e3c8ffe712ab9a5e3b7ba470d043a2aa6e7c641943a8408c6b76",
+          "structure": [
+            {
+              "ref": "app",
+              "hash": "79b54072e3323ace570a095ac9d6346a172420efc14c9eb8df4850287f2bb1d8"
+            },
+            {
+              "ref": "notifier",
+              "hash": "452af207e0f77c36f59f9f6eb4789d9e2cc47c20e091653cdac776d1f3c96337"
+            },
+            {
+              "ref": "scheduler",
+              "hash": "11533ecb43631b468b5816263a0a22ab2738b7c8b61219352092fc833c2f5c46"
+            },
+            {
+              "ref": "send",
+              "hash": "ed2a1b4427ee3ba772824b94615f814fb64929ea69ccec2fb712276dd04114ed"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/attempts#requests",
+              "hash": "66d3e33e1e055616c12db1cc1b0064565120837a9ea8028b5e8459247915c141"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/attempts#entity:occurrence",
+              "hash": "030c2049a951835cccdd28b26e4fa0ce6966b6967161ca94862bf16664943cae"
+            },
+            {
+              "ref": "forma/attempts#premise:observer",
+              "hash": "2653660d9053c19f9dd9631e607fdfd42b5357669e2ee88dadbdea0511e41074"
+            }
+          ],
+          "watched": [
+            {
+              "path": "forma/attempts/conformance/record.mjs",
+              "hash": "ccd5c1dc3a2c6569dc030725f0cad35b5f0e08b2dcfab2dbc595428a648db951"
+            },
+            {
+              "path": "forma/attempts/conformance/session.mjs",
+              "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+            },
+            {
+              "path": "src/notify/notifier.js",
+              "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+            },
+            {
+              "path": "src/reminders/reminders.js",
+              "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+            },
+            {
+              "path": "src/reminders/snooze-times.js",
+              "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+            },
+            {
+              "path": "src/reminders/snooze.js",
+              "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+            },
+            {
+              "path": "src/scheduler/queue.js",
+              "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+            },
+            {
+              "path": "src/scheduler/scheduler.js",
+              "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            },
+            {
+              "path": "tests/support.js",
+              "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "after-snooze",
+          "statement": "The notifier model admits the two requests recorded after a snooze.",
+          "model": "requests",
+          "target": "requests",
+          "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+          "limits": [
+            "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+          ],
+          "operation": "trace",
+          "observes": [
+            "id",
+            "minute",
+            "late",
+            "calls"
+          ],
+          "watch": [
+            "src/scheduler/scheduler.js",
+            "src/scheduler/queue.js",
+            "src/store/store.js",
+            "src/notify/notifier.js",
+            "src/reminders/reminders.js",
+            "src/reminders/snooze.js",
+            "src/reminders/snooze-times.js",
+            "tests/support.js",
+            "forma/attempts/conformance/session.mjs"
+          ],
+          "trace": "conformance/snooze.ndjson",
+          "recorder": {
+            "runtime": "node",
+            "entry": "forma/attempts/conformance/record.mjs",
+            "args": [
+              "snooze",
+              "--observe"
+            ]
+          },
+          "program": "notifier"
+        },
+        "models": [
+          {
+            "id": "requests",
+            "file": "implementations/requests.spock",
+            "meaning": "A notifier sees requests, plus an occurrence number known only to this model.",
+            "uses": [
+              "premise:observer"
+            ],
+            "about": [
+              "send"
+            ],
+            "ref": "forma/attempts#requests",
+            "path": "forma/attempts/implementations/requests.spock",
+            "theory": "forma/attempts",
+            "represents": "existing",
+            "source": "// After the 09:00 send, a retry keeps the old due time. A snooze at\n// 09:02 moves it to 09:12. A restart can come before, at or after that\n// time. Only a request for a due occurrence can reach the notifier.\nstruct Calls { id: Nat, minute: Nat, late: Bool, calls: Nat, occurrence: Nat, }\nimpl Calls {\n    action first() -> Calls {\n        Calls { id: 7, minute: 540, late: false, calls: 1, occurrence: 1 }\n    }\n    action again(self) -> Calls {\n        require self.calls == 1;\n        let number = one_of({self.occurrence, self.occurrence + 1});\n        let due = if number == self.occurrence { self.minute } else { self.minute + 12 };\n        let now = one_of({541, 552, 553});\n        require now >= due;\n        Self { ..self, minute: now, late: now > due, calls: 2, occurrence: number }\n    }\n    fn retry() -> Temporal {\n        possibly(fn(s: Calls) { s.calls == 2 && s.minute == 553 && s.occurrence == 1 })\n    }\n    fn snooze() -> Temporal {\n        possibly(fn(s: Calls) { s.calls == 2 && s.minute == 553 && s.occurrence == 2 })\n    }\n}\nmodel requests {\n    init = Calls::first;\n    next = Calls::again;\n    deadlock = false;\n}\nmodel possibilities {\n    ..requests;\n    properties = [Calls::retry, Calls::snooze];\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "app",
+            "kind": "component",
+            "name": "Reminders app"
+          },
+          {
+            "id": "notifier",
+            "kind": "component",
+            "name": "Notifier",
+            "within": "app"
+          },
+          {
+            "id": "scheduler",
+            "kind": "component",
+            "name": "Scheduler",
+            "within": "app"
+          },
+          {
+            "id": "send",
+            "from": "scheduler",
+            "to": "notifier",
+            "title": "The scheduler requests a notification"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "entity:occurrence",
+            "meaning": "One due occurrence of a reminder. A snooze creates a new one. A retry does not.",
+            "bindings": [
+              {
+                "file": "implementations/requests.spock",
+                "term": "occurrence: number",
+                "lines": [
+                  15
+                ]
+              }
+            ],
+            "theory": "forma/attempts"
+          },
+          {
+            "id": "premise:observer",
+            "meaning": "The notifier receives the reminder ID, the time of the attempt and a late flag. It can count calls.",
+            "failsWhen": "The notifier receives a stable identity for each scheduled occurrence.",
+            "watch": [
+              "src/notify/notifier.js",
+              "src/scheduler/scheduler.js"
+            ],
+            "theory": "forma/attempts",
+            "bindings": []
+          }
+        ],
+        "watched": [
+          {
+            "path": "forma/attempts/conformance/record.mjs",
+            "hash": "ccd5c1dc3a2c6569dc030725f0cad35b5f0e08b2dcfab2dbc595428a648db951"
+          },
+          {
+            "path": "forma/attempts/conformance/session.mjs",
+            "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+          },
+          {
+            "path": "src/notify/notifier.js",
+            "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+          },
+          {
+            "path": "src/reminders/reminders.js",
+            "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+          },
+          {
+            "path": "src/reminders/snooze-times.js",
+            "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+          },
+          {
+            "path": "src/reminders/snooze.js",
+            "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+          },
+          {
+            "path": "src/scheduler/queue.js",
+            "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+          },
+          {
+            "path": "src/scheduler/scheduler.js",
+            "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+          },
+          {
+            "path": "src/store/store.js",
+            "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+          },
+          {
+            "path": "tests/support.js",
+            "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+          }
+        ],
+        "trace": {
+          "path": "forma/attempts/conformance/snooze.ndjson",
+          "source": "{\"state\":{\"id\":7,\"minute\":540,\"late\":false,\"calls\":1}}\n{\"state\":{\"id\":7,\"minute\":553,\"late\":true,\"calls\":2}}\n"
+        }
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "requests.spock",
+        "model": "requests",
+        "trace": "snooze.ndjson",
+        "outcome": {
+          "kind": "matches"
+        },
+        "states": 2,
+        "matched": 2,
+        "most": 2,
+        "generated": 6,
+        "seconds": 0.001044542,
+        "behavior": [
+          {
+            "line": 1,
+            "action": null,
+            "args": [],
+            "state": {
+              "id": 7,
+              "minute": 540,
+              "late": false,
+              "calls": 1,
+              "occurrence": 1
+            }
+          },
+          {
+            "line": 2,
+            "action": "Calls::again",
+            "args": [],
+            "state": {
+              "id": 7,
+              "minute": 553,
+              "late": true,
+              "calls": 2,
+              "occurrence": 1
+            }
+          }
+        ],
+        "coverage": {
+          "actions": [
+            "Calls::again"
+          ],
+          "leaf_actions": [
+            "Calls::again"
+          ],
+          "missing_actions": [],
+          "observed_fields": [
+            "calls",
+            "id",
+            "late",
+            "minute"
+          ],
+          "spec_fields": [
+            "id",
+            "minute",
+            "late",
+            "calls",
+            "occurrence"
+          ],
+          "missing_fields": [
+            "occurrence"
+          ],
+          "stutters": 0
+        }
+      },
+      "outcome": "matches",
+      "detail": "2 of 2 observations match requests.",
+      "missing": [],
+      "expected": "matches",
+      "asExpected": true
+    }
+  ],
+  "after": [
+    "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1"
+  ],
+  "digest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963"
+}

@@ -1,0 +1,33 @@
+{
+  "title": "A retry after a stop",
+  "description": "The scheduler sends a request before it marks the queue entry as fired. If the app stops between those steps, the next start finds the entry still due.",
+  "interactions": [
+    "send",
+    "mark"
+  ],
+  "files": [
+    "src/scheduler/scheduler.js"
+  ],
+  "transitions": [
+    {
+      "from": "state:due",
+      "action": "action:request",
+      "to": "state:sent",
+      "effect": "The notifier receives a request."
+    },
+    {
+      "from": "state:sent",
+      "action": "action:record",
+      "to": "state:recorded",
+      "when": "The app keeps running.",
+      "effect": "The next start skips this occurrence."
+    },
+    {
+      "from": "state:sent",
+      "action": "action:restart",
+      "to": "state:due",
+      "when": "The app stops before the queue records the send.",
+      "effect": "The scheduler can request the same occurrence again."
+    }
+  ]
+}

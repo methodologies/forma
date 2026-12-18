@@ -1,0 +1,520 @@
+{
+  "format": 1,
+  "theory": "collection-retry",
+  "kind": "links",
+  "id": "d623c9b60794369e2bb05ff660ae200f041160c02ae321a8a602047aae46fcc0",
+  "at": "2026-12-17T23:15:01.470Z",
+  "root": ".",
+  "check": "behavior:collect-shipment:one-obligation",
+  "claim": "Repeating collection never creates a second invoice obligation or removes the cartons twice.",
+  "because": "The models count movements and obligations together and expose what happens when invoice issue erases the only record of collection.",
+  "limits": "Atomic handoff, stable shipment identity and serial commits are model premises. The payment rail and the physical handoff are outside the result.",
+  "relies": [],
+  "pins": [
+    {
+      "id": "check-collection-receipts",
+      "basis": {
+        "execution": "c3f2f0a8857ed008db40aa41430bb0c26d6c1a25dc56e12e1c34c97d4a357297",
+        "interpretation": "216c16ba67c102b8d713456f2d9fb36bc6b0140faaa6b19a1d053677e3d82aab",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "shipment_receipt",
+          "entry": "designs/collection.spock",
+          "sources": [
+            {
+              "file": "designs/collection.spock",
+              "hash": "aeb015f491d7f13e5f523dc8c70d14cd7dc55aa24d334d560dbd339fb8ffb0d6"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "9854ef6e10cccb16e766c12767b99c0ca7db64ca50ea8b84e59af94fe8b46fbc",
+          "structure": [
+            {
+              "ref": "bill",
+              "hash": "32cd288e9b839a996dd8d18264f5fa1abcc181aa2a60e3d40a9bcd3f30fb457e"
+            },
+            {
+              "ref": "collect",
+              "hash": "32f6129d8c99122f7787e4e819ede46cd5e7daed50e9a6e5c2b1ec825d4c4d9e"
+            },
+            {
+              "ref": "dispatch",
+              "hash": "1d0eb95cf0a020de4ecce65d11c7fcf26882d079c050947a7bd65701749da575"
+            },
+            {
+              "ref": "finance",
+              "hash": "0b76e0a6cf7a44eead7577cc52fd34d5a01ff7e29b31b62b5650f369a09d686b"
+            },
+            {
+              "ref": "issue",
+              "hash": "a4f5141e255eb13e702ecd0844a4d70613bf329d2ab7fc9a31a013f30175a359"
+            },
+            {
+              "ref": "receipt",
+              "hash": "b80d3e48adf361e5b6233d692e62825244a0ec55e7d431ba5d09b3d8421ab1eb"
+            },
+            {
+              "ref": "warehouse",
+              "hash": "fe090d3ae6cc50d6d8b0ed3262367cde62f7bc9ee9f84a89888bf9e1c428a0d3"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/collection-retry#collection",
+              "hash": "df3b1b468c43031df36d766eab20086dc756f8e1d61260a81e8abfdaf44a744b"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/collection-retry#entity:shipment",
+              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+            },
+            {
+              "ref": "forma/collection-retry#premise:same-command",
+              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+            },
+            {
+              "ref": "forma/collection-retry#premise:serial-commits",
+              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+            },
+            {
+              "ref": "forma/collection-retry#state:ready",
+              "hash": "ce1bc17df1e2a0fdac1536a2dfefcc7f81793731edb8e309935754f593820d7a"
+            },
+            {
+              "ref": "forma/collection-retry#state:in-flight",
+              "hash": "858b2114411212ae1266ef65a66cc099dc755f5fb841345ab1a58d3862da4234"
+            },
+            {
+              "ref": "forma/collection-retry#state:lost",
+              "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
+            },
+            {
+              "ref": "forma/collection-retry#action:lose-reply",
+              "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
+            },
+            {
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
+            },
+            {
+              "ref": "forma/collection-retry#action:issue",
+              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
+            },
+            {
+              "ref": "forma/collection-retry#model:shipment-receipt",
+              "hash": "5170f0e6dcf7789369fe18e1be0d924990b00500e7131d419f2af52965a96b37"
+            },
+            {
+              "ref": "forma/collection-retry#claim:authorised-handoff",
+              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
+            },
+            {
+              "ref": "forma/collection-retry#claim:one-posting",
+              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
+            },
+            {
+              "ref": "forma/collection-retry#claim:recoverable-invoice",
+              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
+            }
+          ],
+          "watched": []
+        }
+      }
+    },
+    {
+      "id": "prove-collection-receipts",
+      "basis": {
+        "execution": "0e8c70bc14b7a7fe7dc834ff238a1c0537ee37715c748fe9c63850bba94d2837",
+        "interpretation": "1dfab9c21c2a83de14ff526b630d3399d36be80b2601f8d8519744aca7d0803c",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "solver": "z3",
+          "operation": "prove",
+          "target": "shipment_receipt",
+          "entry": "designs/collection.spock",
+          "sources": [
+            {
+              "file": "designs/collection.spock",
+              "hash": "aeb015f491d7f13e5f523dc8c70d14cd7dc55aa24d334d560dbd339fb8ffb0d6"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "2187b6800430f2e2f9657f17205fd005d1deccddb241be7ecb15892abc22914d",
+          "structure": [
+            {
+              "ref": "bill",
+              "hash": "32cd288e9b839a996dd8d18264f5fa1abcc181aa2a60e3d40a9bcd3f30fb457e"
+            },
+            {
+              "ref": "collect",
+              "hash": "32f6129d8c99122f7787e4e819ede46cd5e7daed50e9a6e5c2b1ec825d4c4d9e"
+            },
+            {
+              "ref": "dispatch",
+              "hash": "1d0eb95cf0a020de4ecce65d11c7fcf26882d079c050947a7bd65701749da575"
+            },
+            {
+              "ref": "finance",
+              "hash": "0b76e0a6cf7a44eead7577cc52fd34d5a01ff7e29b31b62b5650f369a09d686b"
+            },
+            {
+              "ref": "issue",
+              "hash": "a4f5141e255eb13e702ecd0844a4d70613bf329d2ab7fc9a31a013f30175a359"
+            },
+            {
+              "ref": "receipt",
+              "hash": "b80d3e48adf361e5b6233d692e62825244a0ec55e7d431ba5d09b3d8421ab1eb"
+            },
+            {
+              "ref": "warehouse",
+              "hash": "fe090d3ae6cc50d6d8b0ed3262367cde62f7bc9ee9f84a89888bf9e1c428a0d3"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/collection-retry#collection",
+              "hash": "df3b1b468c43031df36d766eab20086dc756f8e1d61260a81e8abfdaf44a744b"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/collection-retry#entity:shipment",
+              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+            },
+            {
+              "ref": "forma/collection-retry#premise:same-command",
+              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+            },
+            {
+              "ref": "forma/collection-retry#premise:serial-commits",
+              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+            },
+            {
+              "ref": "forma/collection-retry#state:ready",
+              "hash": "ce1bc17df1e2a0fdac1536a2dfefcc7f81793731edb8e309935754f593820d7a"
+            },
+            {
+              "ref": "forma/collection-retry#state:in-flight",
+              "hash": "858b2114411212ae1266ef65a66cc099dc755f5fb841345ab1a58d3862da4234"
+            },
+            {
+              "ref": "forma/collection-retry#state:lost",
+              "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
+            },
+            {
+              "ref": "forma/collection-retry#action:lose-reply",
+              "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
+            },
+            {
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
+            },
+            {
+              "ref": "forma/collection-retry#action:issue",
+              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
+            },
+            {
+              "ref": "forma/collection-retry#model:shipment-receipt",
+              "hash": "5170f0e6dcf7789369fe18e1be0d924990b00500e7131d419f2af52965a96b37"
+            },
+            {
+              "ref": "forma/collection-retry#claim:authorised-handoff",
+              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
+            },
+            {
+              "ref": "forma/collection-retry#claim:one-posting",
+              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
+            },
+            {
+              "ref": "forma/collection-retry#claim:recoverable-invoice",
+              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
+            }
+          ],
+          "watched": []
+        }
+      }
+    },
+    {
+      "id": "forget-issued-work",
+      "basis": {
+        "execution": "3da84515e5b318825617afc356dbdf81e702eee455984dff84988c0c0b525095",
+        "interpretation": "7a133301ead9f3689c66b19861508d35a3e35c9bffe27be51f7eab431e0a7c28",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "pending_as_receipt",
+          "entry": "designs/collection.spock",
+          "sources": [
+            {
+              "file": "designs/collection.spock",
+              "hash": "aeb015f491d7f13e5f523dc8c70d14cd7dc55aa24d334d560dbd339fb8ffb0d6"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "e07b35703ec8fbb9873bb9ad1fbd607780246956a50f46083960f797f934d762",
+          "structure": [
+            {
+              "ref": "bill",
+              "hash": "32cd288e9b839a996dd8d18264f5fa1abcc181aa2a60e3d40a9bcd3f30fb457e"
+            },
+            {
+              "ref": "collect",
+              "hash": "32f6129d8c99122f7787e4e819ede46cd5e7daed50e9a6e5c2b1ec825d4c4d9e"
+            },
+            {
+              "ref": "dispatch",
+              "hash": "1d0eb95cf0a020de4ecce65d11c7fcf26882d079c050947a7bd65701749da575"
+            },
+            {
+              "ref": "finance",
+              "hash": "0b76e0a6cf7a44eead7577cc52fd34d5a01ff7e29b31b62b5650f369a09d686b"
+            },
+            {
+              "ref": "issue",
+              "hash": "a4f5141e255eb13e702ecd0844a4d70613bf329d2ab7fc9a31a013f30175a359"
+            },
+            {
+              "ref": "receipt",
+              "hash": "b80d3e48adf361e5b6233d692e62825244a0ec55e7d431ba5d09b3d8421ab1eb"
+            },
+            {
+              "ref": "warehouse",
+              "hash": "fe090d3ae6cc50d6d8b0ed3262367cde62f7bc9ee9f84a89888bf9e1c428a0d3"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/collection-retry#collection",
+              "hash": "37a89b7529f459f6ab4b01dab54c8535c5b16f2965c00e4abff056be01b3247f"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/collection-retry#entity:shipment",
+              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+            },
+            {
+              "ref": "forma/collection-retry#premise:same-command",
+              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+            },
+            {
+              "ref": "forma/collection-retry#premise:serial-commits",
+              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+            },
+            {
+              "ref": "forma/collection-retry#state:ready",
+              "hash": "ce1bc17df1e2a0fdac1536a2dfefcc7f81793731edb8e309935754f593820d7a"
+            },
+            {
+              "ref": "forma/collection-retry#state:in-flight",
+              "hash": "858b2114411212ae1266ef65a66cc099dc755f5fb841345ab1a58d3862da4234"
+            },
+            {
+              "ref": "forma/collection-retry#state:lost",
+              "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
+            },
+            {
+              "ref": "forma/collection-retry#action:lose-reply",
+              "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
+            },
+            {
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
+            },
+            {
+              "ref": "forma/collection-retry#action:issue",
+              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
+            },
+            {
+              "ref": "forma/collection-retry#model:pending-only",
+              "hash": "2333c5033f4f644d7d38d58a3b5f7bbfbaee67bb9b875fdb900fabc4d09bbf1f"
+            },
+            {
+              "ref": "forma/collection-retry#claim:authorised-handoff",
+              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
+            },
+            {
+              "ref": "forma/collection-retry#claim:one-posting",
+              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
+            },
+            {
+              "ref": "forma/collection-retry#claim:recoverable-invoice",
+              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
+            }
+          ],
+          "watched": []
+        }
+      }
+    },
+    {
+      "id": "before-and-after-issue",
+      "basis": {
+        "execution": "7e4075af363adafe1a8815e7ef47686572bf2eaa5ee3d9754f256fd21222c0dd",
+        "interpretation": "e57373ba854d11f7a4d3729cdcc84a33aa28ee8bcf772e8dc2d603e4c4bc23e2",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "either_side_of_issue",
+          "entry": "designs/collection.spock",
+          "sources": [
+            {
+              "file": "designs/collection.spock",
+              "hash": "aeb015f491d7f13e5f523dc8c70d14cd7dc55aa24d334d560dbd339fb8ffb0d6"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "5745b642c0c6b0780786b6ed12b3efdae88486975e4ed87cad81166c2b7b98fd",
+          "structure": [
+            {
+              "ref": "bill",
+              "hash": "32cd288e9b839a996dd8d18264f5fa1abcc181aa2a60e3d40a9bcd3f30fb457e"
+            },
+            {
+              "ref": "collect",
+              "hash": "32f6129d8c99122f7787e4e819ede46cd5e7daed50e9a6e5c2b1ec825d4c4d9e"
+            },
+            {
+              "ref": "dispatch",
+              "hash": "1d0eb95cf0a020de4ecce65d11c7fcf26882d079c050947a7bd65701749da575"
+            },
+            {
+              "ref": "finance",
+              "hash": "0b76e0a6cf7a44eead7577cc52fd34d5a01ff7e29b31b62b5650f369a09d686b"
+            },
+            {
+              "ref": "issue",
+              "hash": "a4f5141e255eb13e702ecd0844a4d70613bf329d2ab7fc9a31a013f30175a359"
+            },
+            {
+              "ref": "receipt",
+              "hash": "b80d3e48adf361e5b6233d692e62825244a0ec55e7d431ba5d09b3d8421ab1eb"
+            },
+            {
+              "ref": "warehouse",
+              "hash": "fe090d3ae6cc50d6d8b0ed3262367cde62f7bc9ee9f84a89888bf9e1c428a0d3"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/collection-retry#collection",
+              "hash": "df3b1b468c43031df36d766eab20086dc756f8e1d61260a81e8abfdaf44a744b"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/collection-retry#entity:shipment",
+              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+            },
+            {
+              "ref": "forma/collection-retry#premise:same-command",
+              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+            },
+            {
+              "ref": "forma/collection-retry#premise:serial-commits",
+              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+            },
+            {
+              "ref": "forma/collection-retry#state:ready",
+              "hash": "ce1bc17df1e2a0fdac1536a2dfefcc7f81793731edb8e309935754f593820d7a"
+            },
+            {
+              "ref": "forma/collection-retry#state:in-flight",
+              "hash": "858b2114411212ae1266ef65a66cc099dc755f5fb841345ab1a58d3862da4234"
+            },
+            {
+              "ref": "forma/collection-retry#state:lost",
+              "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
+            },
+            {
+              "ref": "forma/collection-retry#action:lose-reply",
+              "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
+            },
+            {
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
+            },
+            {
+              "ref": "forma/collection-retry#action:issue",
+              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
+            },
+            {
+              "ref": "forma/collection-retry#model:shipment-receipt",
+              "hash": "5170f0e6dcf7789369fe18e1be0d924990b00500e7131d419f2af52965a96b37"
+            },
+            {
+              "ref": "forma/collection-retry#claim:authorised-handoff",
+              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
+            },
+            {
+              "ref": "forma/collection-retry#claim:one-posting",
+              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
+            },
+            {
+              "ref": "forma/collection-retry#claim:recoverable-invoice",
+              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
+            }
+          ],
+          "watched": []
+        }
+      }
+    }
+  ],
+  "context": {
+    "check": {
+      "id": "behavior:collect-shipment:one-obligation",
+      "slug": "one-obligation",
+      "line": 14,
+      "claim": "Repeating collection never creates a second invoice obligation or removes the cartons twice.",
+      "failsWhen": "A second movement or obligation appears, or collection succeeds with neither an obligation nor a way to recover it.",
+      "holdsWhen": "The warehouse repeats the same collection after a lost reply and the shipment still accounts for exactly one movement and one obligation.",
+      "evidence": "Read the stock, dispatch and accounts journeys together. Compare the movement and obligation against the shipment identity.",
+      "limits": "Physical handoff and authorisation are treated as one event. The payment rail is outside the model.",
+      "appliedBy": "judgment",
+      "hash": "ffad19b9c52040f8",
+      "record": "behavior:collect-shipment"
+    },
+    "owner": {
+      "id": "behavior:collect-shipment",
+      "file": "intent/behavior/collect-shipment.md",
+      "title": "Collection moves the cartons and commits the invoice together",
+      "summary": "At carrier handoff a shipment leaves the warehouse once. Finance can still find what the customer owes when the first reply is lost.",
+      "meaningHash": "fe38bcc32ed7e35b"
+    },
+    "section": {
+      "name": "Outcome",
+      "number": 1,
+      "line": 9,
+      "prose": "\nCollection must recheck the batch release and order, remove the reservations\nand create exactly one durable obligation to invoice the shipment.\n"
+    },
+    "method": "judgment",
+    "tests": [],
+    "records": []
+  },
+  "digest": "ae1f0dfc4f8f6ac999e2c67edfb46bface0287b7ec5c68a947ea0eda6cb569c0"
+}

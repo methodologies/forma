@@ -1,0 +1,56 @@
+struct State {
+    server_live: Bool,
+    committed: Bool,
+    write_after_commit: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { server_live: true, committed: false, write_after_commit: false }
+    }
+
+    action commit_delete(self) -> State {
+        require !self.committed;
+        Self { ..self, server_live: false, committed: true }
+    }
+
+    action write(self) -> State {
+        Self {
+            ..self,
+            server_live: !self.committed,
+            write_after_commit: self.committed,
+        }
+    }
+
+    action next(self) -> State {
+        any { self.commit_delete(), self.write() }
+    }
+
+    fn never_reappears(self) -> Bool {
+        self.committed ==> !self.server_live
+    }
+
+    fn marker_persists(self, after: State) -> Bool {
+        self.committed ==> after.committed
+    }
+
+    fn write_reached() -> Temporal {
+        possibly(fn(s: State) { s.committed && s.write_after_commit })
+    }
+}
+
+model safety {
+    init = State::init;
+    next = State::next;
+    invariants = [State::never_reappears];
+    inductive = [State::never_reappears];
+    step_properties = [State::marker_persists];
+    deadlock = false;
+}
+
+model later_write {
+    init = State::init;
+    next = State::next;
+    properties = [State::write_reached];
+    deadlock = false;
+}

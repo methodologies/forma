@@ -1,0 +1,151 @@
+{
+  "format": 1,
+  "theory": "attempts",
+  "kind": "findings",
+  "id": "retry-window",
+  "at": "2026-12-18T13:55:35.130Z",
+  "conclusion": "A stop after sending can cause the current scheduler to request the original occurrence twice.",
+  "because": "The interruption leaves the file entry pending. Reopening and starting late sends it again. The drive test matches the queue model and disagrees with the model that suppresses the retry. This counts requests only.",
+  "reopen": "The queue and notifier change how they record or recover acceptance.",
+  "pins": [
+    {
+      "id": "duplicate",
+      "run": "retry-after-stop",
+      "digest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1",
+      "outcome": "counterexample",
+      "review": {
+        "format": 1,
+        "theory": "attempts",
+        "kind": "reviews",
+        "id": "duplicate",
+        "at": "2026-12-18T13:55:34.650Z",
+        "because": "The invariant counts requests while the original 09:00 occurrence is due. A stop leaves it pending and the restart raises the count to two. One occurrence suffices to challenge the broader claim.",
+        "run": "retry-after-stop",
+        "runDigest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1",
+        "interpretation": "81e01422487ae0e1835cf82df893aaf42fa778137cab87be48b9795bf81b2a13",
+        "changes": [
+          "component behaviour scheduler/retry",
+          "component claim scheduler/one-request",
+          "component subject scheduler/action:record",
+          "component subject scheduler/action:request",
+          "component subject scheduler/action:restart",
+          "component subject scheduler/entity:occurrence",
+          "component subject scheduler/state:due",
+          "component subject scheduler/state:recorded",
+          "component subject scheduler/state:sent",
+          "subject forma/attempts#claim:one-request"
+        ],
+        "statement": "The scheduler sends at most one request per occurrence.",
+        "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+        "limits": [
+          "A call is a request to the notifier. No operating system or person is observed."
+        ],
+        "digest": "1285bf55719fc6505c0cf48d643d657a1ebf1b186bdc82bb3e6439d523499b89"
+      }
+    },
+    {
+      "id": "driver",
+      "run": "retry-after-stop",
+      "digest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1",
+      "outcome": "matches",
+      "review": {
+        "format": 1,
+        "theory": "attempts",
+        "kind": "reviews",
+        "id": "driver",
+        "at": "2026-12-18T13:55:34.690Z",
+        "because": "The driver observes both the interrupted send and a snooze. The six seeds still describe only the generated schedules.",
+        "run": "retry-after-stop",
+        "runDigest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1",
+        "interpretation": "6dad8d158669138d36d90960c4febaa6f3ee2782aaf6cc4b5b66788fc24e9289",
+        "changes": [
+          "experiment",
+          "component behaviour scheduler/retry",
+          "component behaviour scheduler/snooze",
+          "component subject scheduler/action:record",
+          "component subject scheduler/action:request",
+          "component subject scheduler/action:restart",
+          "component subject scheduler/entity:occurrence",
+          "component subject scheduler/state:due",
+          "component subject scheduler/state:recorded",
+          "component subject scheduler/state:sent"
+        ],
+        "statement": "The queue model admits the scheduler’s observed replies on the generated schedules.",
+        "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+        "limits": [
+          "A call is a request to the notifier. No operating system or person is observed.",
+          "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark. This leaves file-system durability outside the experiment."
+        ],
+        "digest": "92ac71902b716f9e03e7e6f877e472843422a2e4298a04ddf130b759dd4eefdb"
+      }
+    },
+    {
+      "id": "one-call",
+      "run": "retry-after-stop",
+      "digest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1",
+      "outcome": "diverges",
+      "review": {
+        "format": 1,
+        "theory": "attempts",
+        "kind": "reviews",
+        "id": "one-call",
+        "at": "2026-12-18T13:55:34.730Z",
+        "because": "At seed zero the app makes the call that the alternative model suppresses. That disagreement concerns a request for the same occurrence.",
+        "run": "retry-after-stop",
+        "runDigest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1",
+        "interpretation": "13e43be5b0d5af18fbfc47f298c4f906fc3def27e83406855f67aab296b3d7e0",
+        "changes": [
+          "experiment",
+          "component behaviour scheduler/retry",
+          "component claim scheduler/one-request",
+          "component subject scheduler/action:record",
+          "component subject scheduler/action:request",
+          "component subject scheduler/action:restart",
+          "component subject scheduler/entity:occurrence",
+          "component subject scheduler/state:due",
+          "component subject scheduler/state:recorded",
+          "component subject scheduler/state:sent"
+        ],
+        "statement": "After a stop between sending and marking, the scheduler suppresses a second request for the same occurrence.",
+        "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+        "limits": [
+          "A call is a request to the notifier. No operating system or person is observed.",
+          "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark. This leaves file-system durability outside the experiment."
+        ],
+        "digest": "575c01507a1c40e85e31c728117e904c862b96ea0b55b155f619c9374cf0071b"
+      }
+    },
+    {
+      "id": "snoozed",
+      "run": "retry-after-stop",
+      "digest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1",
+      "outcome": "witness",
+      "review": {
+        "format": 1,
+        "theory": "attempts",
+        "kind": "reviews",
+        "id": "snoozed",
+        "at": "2026-12-18T13:55:34.767Z",
+        "because": "The queue moves the due time to 09:12. The late request at 09:13 belongs to a new occurrence.",
+        "run": "retry-after-stop",
+        "runDigest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1",
+        "interpretation": "c79856e60da1138318e59a64370b801e7ff408ed5fe4d8e08bcef83f1dc72589",
+        "changes": [
+          "experiment",
+          "component behaviour scheduler/snooze",
+          "component subject scheduler/entity:occurrence"
+        ],
+        "statement": "A snooze can produce a second late request for a new occurrence.",
+        "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+        "limits": [
+          "A call is a request to the notifier. No operating system or person is observed."
+        ],
+        "digest": "10d5d5981699f4d9066ff6c36610ea753d2458e6485331063a78a1b07fe3d15b"
+      }
+    }
+  ],
+  "challenges": [
+    "scheduler/one-request"
+  ],
+  "digest": "70ec40d61183e066a9705962b5fc939a276624358db9c4b0e9bebffc7b4f889e"
+}

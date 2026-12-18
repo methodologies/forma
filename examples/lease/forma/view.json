@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "title": "Lease",
+  "groupBy": {
+    "checks": "layer",
+    "subjects": "kind",
+    "files": "role",
+    "review": "kind"
+  },
+  "views": {
+    "Topics": {
+      "by": [
+        "topic"
+      ]
+    },
+    "Areas": {
+      "by": [
+        "area"
+      ]
+    },
+    "Models": {
+      "by": [
+        "stage"
+      ]
+    },
+    "Participants": {
+      "by": [
+        "participant"
+      ]
+    },
+    "Interactions": {
+      "by": [
+        "interaction"
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "statement": "Each occurrence has at most one acceptance and can finish only after acceptance.",
+  "operation": "check",
+  "model": "promise",
+  "target": "intention",
+  "scope": "One reminder and at most one snooze.",
+  "limits": [
+    "The abstract contract says nothing about retries or the provider."
+  ]
+}

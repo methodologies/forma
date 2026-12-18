@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "theory": "collection-retry",
+  "kind": "findings",
+  "id": "receipt-lifetime",
+  "at": "2026-12-17T23:15:01.436Z",
+  "conclusion": "The record of collection must outlive the pending invoice.",
+  "because": "A reply can be lost before Finance issues the invoice. Checking only pending work then accepts another obligation for the same shipment. A durable receipt retains the identity after issue.",
+  "reopen": "Dispatch and Finance can commit separately, a retry gets a new shipment ID, or the receipt can disappear before the last retry.",
+  "pins": [
+    {
+      "id": "before-and-after-issue",
+      "run": "receipt-after-issue",
+      "digest": "478d3670adf60569828c7a51cb905233f81a3732bbcaf42712fbdfd9f03fe41a",
+      "outcome": "witness"
+    },
+    {
+      "id": "check-collection-receipts",
+      "run": "receipt-after-issue",
+      "digest": "478d3670adf60569828c7a51cb905233f81a3732bbcaf42712fbdfd9f03fe41a",
+      "outcome": "no-counterexample"
+    },
+    {
+      "id": "prove-collection-receipts",
+      "run": "receipt-after-issue",
+      "digest": "478d3670adf60569828c7a51cb905233f81a3732bbcaf42712fbdfd9f03fe41a",
+      "outcome": "proved"
+    },
+    {
+      "id": "forget-issued-work",
+      "run": "receipt-after-issue",
+      "digest": "478d3670adf60569828c7a51cb905233f81a3732bbcaf42712fbdfd9f03fe41a",
+      "outcome": "counterexample"
+    }
+  ],
+  "digest": "b7175b9afe34834b17394b8d07a2d2c11b11d91502a8a51c204c62048c683466"
+}

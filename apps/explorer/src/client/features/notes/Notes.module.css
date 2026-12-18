@@ -1,9 +1,0 @@
-.note { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); column-gap: 0.7rem; margin: 0 0 0.55rem; }
-.note .cap { padding-top: 0.14rem; font-size: 0.625rem; }
-.note button[slot="trigger"] { font-size: 0.6875rem; }
-.flag { color: var(--red); }
-.revision { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.325rem; margin: 0 0 0.45rem; }
-.revision > svg { margin: 0; }
-@container (width < 15rem) {
-  .note { grid-template-columns: minmax(0, 1fr); }
-}

@@ -1,5 +1,5 @@
 // The page an export writes (project.md §explore, "Export"): the built page with its script and style
-// inlined, a Content-Security-Policy pinned to that script, and both standings' readings inside it.
+// inlined, a Content-Security-Policy pinned to that script, and the complete reading inside it.
 import { createHash } from 'node:crypto';
 import type { Snapshot } from '../domain/reading.ts';
 import { BUILD, type Page } from './page.ts';
@@ -26,7 +26,6 @@ const policyFor = (script: string) =>
     `script-src 'sha256-${createHash('sha256').update(script).digest('base64')}'`,
     "style-src 'unsafe-inline'",
     'img-src data:',
-    'font-src data:',
     "base-uri 'none'",
     "form-action 'none'",
   ].join('; ');
