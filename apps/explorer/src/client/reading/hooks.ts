@@ -28,7 +28,7 @@ export function useSheet(reader: Reader) {
 export interface Detail { theory?: Theory; error?: string; retry: () => void }
 
 export function useTheory(reader: Reader, generation: string, id?: string): Detail {
-  const detail = id ? reader.details(generation)(id) : emptyDetail;
+  const detail = id ? reader.details(generation, id) : emptyDetail;
   const result = useAtomValue(detail);
   const retry = useAtomRefresh(detail);
   return { theory: Option.getOrUndefined(AsyncResult.value(result)), error: failure(result), retry };

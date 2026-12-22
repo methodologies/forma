@@ -3,6 +3,15 @@
   "operation": "test",
   "model": "worker",
   "target": "worker",
+  "examines": [
+    "prototype/one-acceptance"
+  ],
+  "assumes": [
+    "receipt"
+  ],
+  "program": "prototype",
+  "test": "store",
+  "driver": "forma/occurrences/conformance/drive.mjs",
   "observes": [
     "number",
     "finished",
@@ -11,23 +20,14 @@
     "last",
     "count"
   ],
-  "uses": [
-    "premise:receipt"
-  ],
+  "scope": "Twelve seeds, each with up to sixteen calls. Reopening both stores simulates restarting between completed calls.",
   "limits": [
     "The observer measures only the worker and provider in the two-store prototype. It cannot establish which protocol the app uses.",
     "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
   ],
-  "test": "store",
-  "driver": "forma/occurrences/conformance/drive.mjs",
-  "scope": "Twelve seeds, each with up to sixteen calls. Reopening both stores simulates restarting between completed calls.",
   "watch": [
     "prototype/delivery.mjs",
     "src/store/store.js",
     "forma/occurrences/conformance/observe.mjs"
-  ],
-  "program": "prototype",
-  "claims": [
-    "prototype/one-acceptance"
   ]
 }

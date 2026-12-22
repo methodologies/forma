@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chmodSync, existsSync, renameSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildGraph } from '../../../library/src/explore/graph.mjs';
 import { print } from '../src/print.mjs';
@@ -123,7 +123,9 @@ test('an inconclusive drive answer can document a broken property and replay its
 
 test('a drive trial needs a test block that selects the alternate model before it runs any driver', native, async (t) => {
   const { doIt, root, write, read } = driveFixture(t);
-  const target = 'alternative';
+  const target = 'alternative', file = folder + '/implementations/count.spock';
+  const source = counter + 'model alternative {\n    ..count;\n}\n' + testBlock;
+  write(file, source);
   const trial = (...args) => doIt('trial', 'count', 'drive', '--allow-exec', '--target', target, ...args);
   await assert.rejects(trial(), /Test increments selects model count.*alternative.*--source.*No driver ran/);
   assert.equal(existsSync(join(root, 'started')), false);
@@ -132,7 +134,7 @@ test('a drive trial needs a test block that selects the alternate model before i
   const { answers: [answer] } = await trial('--source', 'variant.spock');
   assert.equal(answer.outcome, 'matches');
   assert.equal(answer.config.model, target);
-  assert.equal(read(folder + '/implementations/count.spock'), counter + testBlock);
+  assert.equal(read(file), source);
   assert.equal(existsSync(join(root, 'started')), true);
   assert.equal(existsSync(join(root, folder, 'runs')), false);
 });
@@ -144,10 +146,10 @@ test('a theory can drive and observe shared code and still watch its own compone
   const drive = request('drive', 'test', { observes: ['v'], test: 'increments', driver: shared,
     watch: ['project:server/math.mjs', 'client.js'] });
   const record = request('seen', 'trace', { trace: 'conformance/delivery.ndjson', observes: ['v'],
-    recorder: { runtime: 'node', entry: 'project:server/record.mjs' }, uses: ['premise:delivery'] });
+    recorder: { runtime: 'node', entry: 'project:server/record.mjs' }, assumes: ['delivery'] });
   const folder = 'device/forma/count';
   const doc = define(folder, [drive, record], model);
-  doc.subjects = [{ id: 'premise:delivery', meaning: 'Each increment adds one.', watch: ['project:server/math.mjs'] }];
+  doc.subjects = [{ id: 'assumption:delivery', meaning: 'Each increment adds one.', watch: ['project:server/math.mjs'] }];
   save(folder, doc);
   write('server/driver.mjs', driver);
   write('server/math.mjs', math);
@@ -182,11 +184,11 @@ console.log(JSON.stringify({ state: { v: 0 } }));
   write('server/math.mjs', math + '\n');
   const work = (await doIt('review')).work;
   assert.deepEqual(work.map((w) => w.state), ['stale', 'review']);
-  assert.match(work[1].command, /observe --allow-exec phone\/count seen/);
+  assert.match(work[1].command, /observe phone\/count seen --allow-exec/);
 });
 
 test('a disagreement after a move keeps its name and identity across confirmation and cleanup', native, async (t) => {
-  const { doIt, root, write, define } = fixture(t);
+  const { doIt, root, run, write, define } = fixture(t);
   const q = request('drive', 'test', { observes: ['v'], test: 'increments', driver: 'src/driver.mjs', watch: ['src/math.mjs'] });
   define('device/forma/count', [q], counter + testBlock);
   write('device/src/driver.mjs', driver);
@@ -201,8 +203,12 @@ test('a disagreement after a move keeps its name and identity across confirmatio
     '--because', 'The device returned one and two.', '--reopen', 'The source of the increment changes.');
   renameSync(join(root, 'device'), join(root, 'phone'));
   write('phone/amount', '2');
-  const disagreement = await save('external-change');
+  // A trial finds the saved replies under the new address too.
+  const { answers: [again] } = await doIt('trial', 'count', '--allow-exec');
+  assert.deepEqual(again.saved, [{ run: 'original', same: false }]);
+  const { result: disagreement, selection } = await run(['run', 'count', '--name', 'external-change', '--allow-exec']);
   assert.equal(disagreement.answers[0].outcome, 'diverges');
+  assert.match(print('run', disagreement, selection), /  Differs from run original\n/);
   write('phone/amount', '1');
   await save('repeated');
   await save('agreed');
@@ -211,13 +217,21 @@ test('a disagreement after a move keeps its name and identity across confirmatio
   assert.deepEqual(before.removable.map((r) => r.id), ['repeated']);
   const found = await doIt('read', 'count', '--finding', 'increment');
   assert.match(print('read', found), /Inspect the disagreement · .* drive --run external-change/);
-  assert.deepEqual(before.retained.find((r) => r.id === disagreement.id).reasons, ['Disagreement with increment']);
+  assert.deepEqual(before.retained.find((r) => r.id === disagreement.id).reasons,
+    ['Another outcome for the inputs of drive', 'Disagreement with increment']);
   const reviewed = await doIt('confirm', 'count', 'finding', 'increment', '--because', 'The amount was two during the disagreement.');
   assert.deepEqual(reviewed.confirmation.compared,
     [{ id: 'drive', run: disagreement.id, digest: disagreement.digest, outcome: 'diverges' }]);
-  const after = await preview();
-  assert(after.removable.some((r) => r.id === disagreement.id));
-  await doIt('prune', 'count', '--apply', after.plan);
+  // The finding has settled it. The experiment still names the other reply,
+  // until somebody lets that run go.
+  assert(!(await preview()).removable.some((r) => r.id === disagreement.id));
+  assert.match(print('read', await doIt('read', 'count')), /drive · .* · diverges in run external-change/);
+  assert.match(print('read', await doIt('read', 'count', 'drive')), /Run external-change found diverges for the same inputs\./);
+  const release = ['prune', 'count', '--release', 'external-change'];
+  const offer = await doIt(...release);
+  assert.match(print('prune', offer), /    Goes with it · Another outcome for the inputs of drive/);
+  await doIt(...release, '--apply', offer.plan);
+  assert.equal((await doIt('read', 'count')).experiments[0].disagreements, undefined);
   assert.deepEqual((await doIt('read', 'count')).findings[0].confirmation, reviewed.confirmation);
   const settled = 'Recorded comparison · drive @ external-change · diverges · ' + disagreement.digest.slice(0, 12);
   assert(print('confirm', reviewed).includes(settled));
@@ -232,8 +246,8 @@ test('moving two theories together preserves the run but changes the imported ad
   const { root, define, save, write, doIt } = fixture(t);
   const other = 'device/forma/other';
   const imported = define(other, [], 'const BOUND: Nat = 2;\n', 'implementations/helper.spock');
-  imported.models[0].uses = ['premise:bound'];
-  imported.subjects = [{ id: 'premise:bound', meaning: 'Two calls.', watch: ['support.js'] }];
+  imported.models[0].assumes = ['bound'];
+  imported.subjects = [{ id: 'assumption:bound', meaning: 'Two calls.', watch: ['support.js'] }];
   save(other, imported);
   write('device/support.js', 'export const bound = 2;');
   const drive = request('drive', 'test', { observes: ['v'], test: 'increments', driver: 'src/driver.mjs', watch: ['src/math.mjs'] });
@@ -313,7 +327,7 @@ test('a fresh pair requires permission, compares without Spock and never replace
   buildGraph(root);
   const args = ['observe', 'count', 'a'];
   await assert.rejects(doIt(...args), /--allow-exec/);
-  await assert.rejects(doIt(...args, 'absent', '--allow-exec'), /Declare a recorder/);
+  await assert.rejects(doIt(...args, 'absent', '--allow-exec'), /has no experiment “absent”/);
   await assert.rejects(doIt(...args, 'a', '--allow-exec'), /different recordings/);
   await assert.rejects(doIt(...args, 'b', '--allow-exec', '--ndjson'), /single recording/);
   await assert.rejects(doIt(...args, '--allow-exec', '--ndjson', '--json'), /without --json/);
@@ -327,13 +341,23 @@ test('a fresh pair requires permission, compares without Spock and never replace
   const text = print('observe', pair);
   assert.match(text, /Saved · Observation 2  \{"v":1\}\n  Fresh · Observation 2  \{"v":1,"scheduled":0\}/);
   assert.match(text, /Fresh recordings · a and b\nFirst difference at step 2 · scheduled\n  a · Observation 2  .*"scheduled":0\}\n  b · Observation 2  .*"scheduled":1\}/);
+  // The recorder alone could have made the difference.
+  assert.match(text, /\nAsk whether the software can see this difference, or only the recorder\. Then look for a third case/);
   const single = await doIt(...args, '--allow-exec', '--ndjson');
   assert.equal(print('observe', single), pair.recordings[0].ndjson);
   assert.equal(read(path), original);
   assert.equal(existsSync(join(root, folder, 'conformance/b.ndjson')), false);
   assert.equal(existsSync(join(root, folder, 'runs')), false);
+  // A damaged file is no reason to withhold what the program does now.
   write(path, 'malformed');
-  assert.match((await doIt(...args, '--allow-exec')).recordings[0].problem, /Observation line 1/);
+  assert.equal((await doIt(...args, '--allow-exec')).recordings[0].problem,
+    'Observation line 1 needs one JSON object. Give each field only once.', 'no model ran, so Spock has nothing to do with it');
+  write(path, '{"state":{"v":1e400}}\n');
+  assert.equal((await doIt(...args, '--allow-exec')).recordings[0].problem, 'Observation line 1 holds a number Forma cannot keep exactly.');
+  writeFileSync(join(root, path), Buffer.from([255, 254]));
+  const damaged = await doIt(...args, '--allow-exec');
+  assert.match(damaged.recordings[0].problem, /encoded data was not valid/);
+  assert.equal(damaged.recordings[0].steps, 2);
   write('src/record.mjs', "console.log(JSON.stringify({state:{}}))");
   const incomplete = await doIt(...args, '--allow-exec');
   assert.match(print('observe', incomplete), /Missing required fields · v/);
@@ -350,17 +374,110 @@ test('a recorder is a declared, inspectable dependency with a literal entry and 
   const { doIt, doc, save, write } = recording(t);
   const source = 'src/record.mjs';
   write(folder + '/conformance/a.ndjson', '{"state":{"v":0}}\n');
-  const [q] = (await doIt('read', 'count')).experiments;
+  const [q, unrecorded] = (await doIt('read', 'count')).experiments;
   assert.deepEqual(q.basis.meaning.watched.map((v) => v.path), [source]);
+  assert.deepEqual([unrecorded.state, unrecorded.reasons], ['blocked', ['No regular file at forma/count/conformance/b.ndjson. Declared in forma/count/conformance/b.json · b · trace.']]);
   assert.match(print('handoff', await doIt('handoff', 'count')), /Recorder · src\/record.mjs/);
   const changed = await doIt('impact', source);
   assert.ok(changed.affected.length === 2 && changed.affected.every((v) => v.roles.includes('recorder')));
-  for (const invalid of [{ runtime: 'shell' }, { args: [42] }, { entry: '../outside' }]) {
-    const bad = structuredClone(doc);
-    Object.assign(bad.experiments[0].recorder, invalid);
-    save(folder, bad);
-    await assert.rejects(doIt('observe', 'count', 'a', '--allow-exec'), /node or exec|recorder.args|Unsafe path/);
+  const observe = (change) => {
+    const next = structuredClone(doc);
+    Object.assign(next.experiments[0].recorder, change);
+    save(folder, next);
+    return doIt('observe', 'count', 'a', '--allow-exec');
+  };
+  for (const invalid of [{ runtime: 'shell' }, { args: [42] }, { args: ['a\0b'] }, { entry: '../outside' }]) {
+    await assert.rejects(observe(invalid), /node or exec|recorder.args|Unsafe path/);
   }
+  // A program can tell an empty argument from an absent one.
+  write(source, 'console.log(JSON.stringify({ state: { v: process.argv.length } }));');
+  for (const [args, seen] of [[[], 2], [[''], 3]]) assert.equal((await observe({ args })).recordings[0].ndjson, `{"state":{"v":${seen}}}\n`);
+});
+
+test('a trial of a recording names what has changed in the software since it was judged', native, async (t) => {
+  const { doIt, define, write } = fixture(t);
+  define(folder, [request('history', 'trace', { trace: 'conformance/test.ndjson', observes: ['v'], watch: ['src/count.js', 'src/other.js'] }), request('safe', 'check')]);
+  write(folder + '/conformance/test.ndjson', '{"state":{"v":0}}\n');
+  write('src/count.js', '1');
+  write('src/other.js', '1');
+  await doIt('run', 'count', '--name', 'recorded');
+  const answers = async () => (await doIt('trial', 'count')).answers.map((a) => [a.outcome, a.saved, a.changedSince]);
+  const saved = [{ run: 'recorded', same: true }];
+  assert.deepEqual(await answers(), [['no-counterexample', saved, undefined], ['matches', saved, undefined]]);
+  write('src/count.js', '2');
+  // The file still says what it said. The program behind it has moved on.
+  assert.deepEqual(await answers(), [['no-counterexample', saved, undefined], ['matches', saved, { run: 'recorded', files: ['src/count.js'] }]]);
+  assert.match(print('trial', await doIt('trial', 'count', 'history')),
+    /Same result as run recorded\n  Changed since run recorded · src\/count.js\n  This check reads the saved recording, so it cannot see that change/);
+});
+
+test('an expected disagreement that moves to another step is named at the trial, in the reading and by the finding', native, async (t) => {
+  const { doIt, run, root, doc, save, write } = driveFixture(t);
+  const [, drive] = doc.experiments;
+  Object.assign(drive, { statement: 'The counter stays at zero when the increment fails.', expect: 'diverges' });
+  doc.experiments = [drive];
+  save(folder, doc);
+  rmSync(join(root, folder, 'analysis/safe.json'));
+  // The program adds two where the model adds one.
+  const program = (inc, skip) => write('src/driver.mjs', driver.replace('else v = increment(v);', `else v = m.action.endsWith('skip') ? ${skip} : ${inc};`));
+  program('v + 2', 'v');
+  write(folder + '/implementations/count.spock', counter.replace('next = State::inc;', 'next = State::either;')
+    .replace('    fn safe', '    action skip(self) -> State { require self.v == 0; Self { ..self } }\n    action either(self) -> State { any { self.inc(), self.skip() } }\n    fn safe') + testBlock.replace('coverage = strict;\n', ''));
+  const show = async (...args) => { const { cmd, result, selection } = await run(args); return print(cmd, result, selection); };
+  await doIt('run', 'count', '--name', 'first', '--allow-exec');
+  await doIt('find', 'count', 'late', '--on', 'drive', '--conclusion', 'The program adds two.', '--because', 'The replies say so.', '--reopen', 'The program changes.');
+  assert.doesNotMatch(await show('trial', 'count', '--allow-exec'), /The failure moved|Look first at/);
+  assert.equal((await run(['trial', 'count', '--allow-exec', '--strict'])).exit, 0);
+  // Now it adds one as it should, and no longer waits.
+  program('v + 1', 'v + 1');
+  const moved = { run: 'first', was: 'State::inc', now: 'State::skip' };
+  const { result, exit } = await run(['trial', 'count', '--allow-exec', '--strict']);
+  assert.deepEqual([exit, result.answers[0].outcome, result.answers[0].asExpected, result.answers[0].moved], [1, 'diverges', true, moved]);
+  const says = 'The failure moved. Run first failed on State::inc, and this answer fails on State::skip.';
+  const trial = await show('trial', 'count', '--allow-exec');
+  assert(trial.includes('\n  ' + says + '\n'), trial);
+  assert.match(trial, /\n\nLook first at\n  drive · the failure moved\n$/);
+  await doIt('run', 'count', '--name', 'second', '--allow-exec');
+  assert.deepEqual((await doIt('read', 'count')).experiments.map((q) => [q.state, q.moved]), [['current', moved]]);
+  assert((await show('read', 'count', 'drive')).includes('\n' + says + '\n'));
+  assert.match(await show('read', 'count'), /drive · .* · failure moved since run first\n/);
+  assert((await show('handoff', 'count')).includes('\n  ' + says + '\n'));
+  // The conclusion rested on the other failure, although the outcome is the same.
+  assert.deepEqual((await doIt('review')).work.map((w) => [w.kind, w.reasons[0]]),
+    [['finding', 'drive fails on State::skip today, and failed on State::inc when it was cited']]);
+  await doIt('find', 'count', 'late', '--replace', '--on', 'drive', '--conclusion', 'The program never waits.', '--because', 'The replies say so.', '--reopen', 'The program changes.');
+  assert.deepEqual((await doIt('review')).work, []);
+  // The earlier run stays for this reason alone, until somebody lets it go.
+  assert.deepEqual((await doIt('runs', 'count')).retained.map((r) => [r.id, r.reasons[0]]), [['first', 'Another failure of drive'], ['second', 'Result for drive']]);
+  const offer = await doIt('prune', 'count', '--release', 'first');
+  assert.match(print('prune', offer), /    Goes with it · Another failure of drive/);
+  await doIt('prune', 'count', '--release', 'first', '--apply', offer.plan);
+  assert.equal((await doIt('read', 'count')).experiments[0].moved, undefined);
+  assert(!existsSync(join(root, folder, 'runs/first.json')));
+});
+
+test('a recording and a search are compared by where they fail, and never with an answer about another target', native, async (t) => {
+  const { doIt, define, save, write } = fixture(t);
+  const wide = counter.replace('invariants = [State::safe];', 'invariants = [State::safe, State::low];').replace('fn safe', 'fn low(self) -> Bool { self.v < 9 }\n    fn safe') + 'model other { ..count; }\n';
+  const doc = define(folder, [request('history', 'trace', { trace: 'conformance/test.ndjson', observes: ['v'], expect: 'diverges' }), request('search', 'check', { expect: 'counterexample' })],
+    wide.replace('self.v <= 2', 'self.v < 2'));
+  const event = (action, v) => JSON.stringify({ action, state: { v } }) + '\n', begin = '{"state":{"v":0}}\n';
+  write(folder + '/conformance/test.ndjson', begin + event('inc', 1) + event('inc', 7));
+  await doIt('run', 'count', '--name', 'first');
+  const moves = async () => (await doIt('trial', 'count')).answers.map((a) => [a.id, a.asExpected, a.moved]);
+  assert.deepEqual(await moves(), [['search', true, undefined], ['history', true, undefined]]);
+  write(folder + '/conformance/test.ndjson', begin + JSON.stringify({ state: { v: 9 } }) + '\n');
+  write(folder + '/implementations/count.spock', wide.replace('self.v < 9', 'self.v < 2'));
+  assert.deepEqual(await moves(), [['search', true, { run: 'first', was: 'State::safe', now: 'State::low' }],
+    ['history', true, { run: 'first', was: 'inc', now: 'Observation 2' }]]);
+  // Another target asks another question. A source given for one trial does too.
+  doc.experiments[1].target = 'other';
+  save(folder, doc);
+  assert.equal((await moves())[0][2], undefined);
+  write('once.spock', wide.replace('self.v < 9', 'self.v < 2'));
+  doc.experiments[1].target = 'count';
+  save(folder, doc);
+  assert.equal((await doIt('trial', 'count', 'search', '--source', 'once.spock')).answers[0].moved, undefined);
 });
 
 test('observations preserve actual fields, divergence and missing coverage separately', native, async (t) => {
@@ -374,7 +491,7 @@ test('observations preserve actual fields, divergence and missing coverage separ
   const matching = await execute('matching', '{"state":{"v":0}}\n{"state":{"v":1}}\n');
   assert.equal(matching.outcome, 'matches');
   for (const cmd of ['read', 'map', 'handoff']) {
-    assert.match(print(cmd, await doIt(cmd, 'count')), /Peak candidate states at a step · 1/);
+    assert.match(print(cmd, await doIt(cmd, 'count')), /At most one model state fits a step/);
   }
   assert.deepEqual(matching.native.behavior[1].state, { v: 1 });
   const partial = await execute('partial', '{"state":{}}\n{"state":{"v":1}}\n');
@@ -395,8 +512,11 @@ test('observations preserve actual fields, divergence and missing coverage separ
   const diff = await doIt('compare', 'count', 'history', 'count', 'history', '--left-run', 'matching', '--right-run', 'bad');
   assert.equal(diff.firstDifference.step, 2);
   assert.equal(diff.left.peakCandidates, 1);
-  assert.match(print('compare', diff), /Peak candidate states at a step · 1/);
+  assert.match(print('compare', diff), /At most one model state fits a step/);
   assert.deepEqual(diff.firstDifference.fields, ['v']);
+  // Two names of one experiment show the answer in use on both sides.
+  assert.match(print('compare', await doIt('compare', 'count', 'history', 'count', 'history')),
+    /\nBoth sides are the same answer\. Name two runs with --left-run and --right-run, or two histories with --left-path and --right-path\.\n$/);
 });
 
 test('a changed observation needs a fresh reading of unchanged limits even after a repeat', native, async (t) => {
@@ -404,8 +524,8 @@ test('a changed observation needs a fresh reading of unchanged limits even after
   const source = counter.replace('v: Nat,', 'v: Nat, attempt: Nat,').replace('v: 0 }', 'v: 0, attempt: 1 }');
   const q = request('history', 'trace', { trace: 'conformance/test.ndjson', observes: ['v'] });
   const doc = define(folder, [q], source);
-  doc.subjects = [{ id: 'premise:observer', meaning: 'The client sees only the count.' }];
-  q.uses = ['premise:observer'];
+  doc.subjects = [{ id: 'assumption:observer', meaning: 'The client sees only the count.' }];
+  q.assumes = ['observer'];
   save(folder, doc);
   const path = folder + '/conformance/test.ndjson';
   write(path, '{"state":{"v":0}}\n');
@@ -416,7 +536,7 @@ test('a changed observation needs a fresh reading of unchanged limits even after
     const a = await doIt('run', '--name', i ? 'repeated' : 'visible', 'count');
     assert.equal(a.answers[0].outcome, 'matches');
     assert.equal((await current()).state, 'review');
-    assert.match((await current()).reasons[0], /added attempt.*scope and limits.*premise:observer/);
+    assert.match((await current()).reasons[0], /added attempt.*scope and limits with observer/);
   }
   const preview = await doIt('prune', 'count');
   const plan = await doIt('prune', 'count', '--apply', preview.plan);
@@ -448,12 +568,12 @@ test('a changed observation needs a fresh reading of unchanged limits even after
   await assert.rejects(doIt('run', '--name', compared.id, 'count'), /reference reserves/);
   await doIt('run', '--name', 'agreed', 'count');
   assert.equal((await current()).state, 'current');
-  const review = (await current()).fieldReview;
+  const { basis, ...review } = (await current()).fieldReview;
   await doIt('run', '--name', 'same-fields', 'count');
   const after = await doIt('prune', 'count');
   assert.deepEqual(after.removable.map((r) => r.id), ['agreed']);
   await doIt('prune', 'count', '--apply', after.plan);
-  assert.deepEqual((await current()).fieldReview, review);
+  assert.deepEqual((await current()).fieldReview, { ...review, basis });
   await assert.rejects(doIt('run', '--name', compared.id, 'count'), /reference reserves/);
   assert.deepEqual(review.compared, [{ id: 'history', run: compared.id, digest: compared.digest, outcome: 'matches' }]);
   const f = await doIt('find', 'count', 'visibility', '--on', 'history',
@@ -466,6 +586,90 @@ test('a changed observation needs a fresh reading of unchanged limits even after
   assert.match(print('read', await doIt('read', 'count', '--finding', 'visibility')), /Observed fields reviewed in lost-field/);
   assert.match((await doIt('propose', 'count', 'visibility', '--layer', 'behavior')).markdown,
     /Observed fields reviewed in lost-field.*partial recording/);
+});
+
+test('a judgement about observed fields covers every later recording of them, until the conditions change', native, async (t) => {
+  const { doIt, define, write, read, save } = fixture(t);
+  const source = counter.replace('v: Nat,', 'v: Nat, attempt: Nat,').replace('v: 0 }', 'v: 0, attempt: 1 }');
+  const q = request('history', 'trace', { trace: 'conformance/test.ndjson', observes: ['v'] });
+  const doc = define(folder, [q], source), path = folder + '/conformance/test.ndjson';
+  const record = async (name, ...states) => {
+    write(path, states.map((state) => JSON.stringify({ state }) + '\n').join(''));
+    await doIt('run', 'count', '--name', name);
+    const { state, fieldReview } = (await doIt('read', 'count')).experiments[0];
+    return [state, fieldReview?.run];
+  };
+  await record('count-only', { v: 0 });
+  assert.deepEqual(await record('visible', { v: 0, attempt: 1 }), ['review', undefined]);
+  await doIt('confirm', 'count', 'experiment', 'history', '--because', 'The attempt is visible. The limit still applies.');
+  assert.deepEqual(await record('longer', { v: 0, attempt: 1 }, { v: 1, attempt: 1 }), ['current', 'visible']);
+  // Somebody who rewrites the scope has these fields in view. The note is spent.
+  save(folder, { ...doc, experiments: [{ ...q, scope: 'Three increments.' }] });
+  assert.deepEqual(await record('wider', { v: 0, attempt: 1 }), ['current', undefined]);
+  // A judgement that does not say what it saw settles nothing.
+  save(folder, doc);
+  const file = folder + '/reviews/history.json', { digest, basis, ...silent } = JSON.parse(read(file));
+  write(file, sealed({ ...silent, run: 'longer', runDigest: (await doIt('read', 'count', '--run', 'longer')).digest }));
+  assert.equal((await doIt('read', 'count')).experiments[0].confirmation, undefined);
+});
+
+test('a check of a saved recording says when the software has changed since, until somebody records again', native, async (t) => {
+  const { root, run, define, write, doIt } = fixture(t);
+  const key = 'device/forma/count', model = key + '/implementations/count.spock', recording = key + '/conformance/test.ndjson';
+  define(key, [request('history', 'trace', { trace: 'conformance/test.ndjson', observes: ['v'], watch: ['src/counter.js', 'src/rules.js'] })]);
+  write(recording, '{"state":{"v":0}}\n');
+  write('device/src/counter.js', '// one\n');
+  write('device/src/rules.js', '// one\n');
+  await doIt('run', 'count', '--name', 'first');
+  const text = async (...args) => {
+    const { cmd, result, selection, exit } = await run(args);
+    assert.equal(exit, 0, 'the recording still matches');
+    return print(cmd, result, selection);
+  };
+  assert.doesNotMatch(await text('trial', 'count', '--strict'), /Changed since/);
+  write('device/src/counter.js', '// two\n');
+  const warned = /\n  Changed since run first · device\/src\/counter\.js\n  This check reads the saved recording, so it cannot see that change\. Collect a new one\./;
+  assert.match(await text('trial', 'count', '--strict'), /  Same result as run first\n  Changed since/);
+  assert.match(await text('trial', 'count', '--strict'), warned);
+  // The model can change with the program. The recording is as old as before.
+  write(model, counter + '// A second look.\n');
+  assert.match(await text('trial', 'count'), warned);
+  // Saving makes the answer current. That makes the warning more urgent.
+  assert.match(await text('run', 'count', '--name', 'second'), warned);
+  assert.match(await text('trial', 'count'), warned);
+  renameSync(join(root, 'device'), join(root, 'phone'));
+  assert.match(await text('trial', 'count'), /  Changed since run first · phone\/src\/counter\.js\n/);
+  write(recording.replace('device', 'phone'), '{"state":{"v":0}}\n{"state":{"v":1}}\n');
+  assert.doesNotMatch(await text('trial', 'count'), /Changed since/);
+});
+
+test('a judgement about a watched file is none about the fields, and one about the fields is asked for once', native, async (t) => {
+  const { doIt, define, write } = fixture(t);
+  const source = counter.replace('v: Nat,', 'v: Nat, attempt: Nat,').replace('v: 0 }', 'v: 0, attempt: 1 }');
+  define('forma/count', [request('history', 'trace', { trace: 'conformance/test.ndjson', observes: ['v'], watch: ['src/counter.js'] })], source);
+  const record = async (name, state) => {
+    write('forma/count/conformance/test.ndjson', JSON.stringify({ state }) + '\n');
+    await doIt('run', 'count', '--name', name);
+  };
+  const current = async () => (await doIt('read', 'count')).experiments[0];
+  const confirm = (because) => doIt('confirm', 'count', 'experiment', 'history', '--because', because);
+  write('src/counter.js', '// one\n');
+  await record('first', { v: 0 });
+  write('src/counter.js', '// two\n');
+  await confirm('Only a log message has another name.');
+  await record('second', { v: 0 });
+  assert.equal((await current()).fieldReview, undefined);
+  assert.deepEqual((await doIt('prune', 'count')).removable.map((r) => r.id), ['first'], 'nothing here needs that judgement');
+  await record('both', { v: 0, attempt: 1 });
+  assert.match((await current()).reasons[0], /Observed fields changed since run second — added attempt/);
+  await confirm('The attempt is visible. The limit still applies.');
+  write('src/counter.js', '// three\n');
+  assert.deepEqual((await current()).reasons, ['watched file src/counter.js'], 'the fields of this recording were judged');
+  // The next judgement replaces the note and keeps what it was about.
+  const { compared } = await confirm('The third version logs less.');
+  assert.deepEqual(compared.map((p) => p.run), ['second']);
+  await record('later', { v: 0, attempt: 1 });
+  assert.deepEqual([(await current()).state, (await current()).fieldReview.run], ['current', 'both']);
 });
 
 test('different recorded arguments can lead to the same observed state', native, async (t) => {
@@ -495,6 +699,15 @@ test('malformed or ambiguous observations cannot silently become different measu
   for (const bad of ['{}', '', '{"state": "x"}', '{"state":{"v":0,"v":1}}', '{"state":{}}\ninvalid']) {
     assert.throws(() => events(bad));
   }
+});
+
+test('a drive test names the actions that no call used and the fields that no reply held', native, async (t) => {
+  const { doIt, write } = driveFixture(t);
+  write(folder + '/implementations/count.spock', counter.replace('v: Nat,', 'v: Nat, attempt: Nat,').replace('v: 0 }', 'v: 0, attempt: 1 }')
+    .replace('    fn safe', '    action skip(self) -> State { require self.v > 9; self }\n    action next(self) -> State { any { self.inc(), self.skip() } }\n    fn safe')
+    .replace('next = State::inc', 'next = State::next') + testBlock);
+  await doIt('run', 'count', 'drive', '--name', 'partial', '--allow-exec');
+  assert.match(print('read', await doIt('read', 'count', 'drive')), /\nActions outside coverage · State::skip\nFields outside coverage · attempt\n/);
 });
 
 test('a drive test never runs on a read, an unapproved batch or a mismatched entry', native, async (t) => {
@@ -620,7 +833,11 @@ test('system routes report a reproduced disagreement separately from its review 
 });
 
 test('drive preserves literal exchanges, then replay reports the first changed reply after a fix', native, async (t) => {
-  const { doIt, write, read } = driveFixture(t);
+  const { root, doIt, write, read } = driveFixture(t), { TMPDIR } = process.env, quoted = root + "'s work";
+  // Spock names its files in a command, and a shell needs quotes around these.
+  mkdirSync(quoted);
+  t.after(() => { rmSync(quoted, { recursive: true }); if (TMPDIR === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = TMPDIR; });
+  process.env.TMPDIR = quoted;
   write('src/math.mjs', math.replace('+ 1', '+ 2'));
   const batch = await doIt('run', '--name', 'failure', 'count', '--allow-exec');
   const failure = batch.answers[1];
@@ -632,6 +849,12 @@ test('drive preserves literal exchanges, then replay reports the first changed r
   assert.equal(replayOne.identical, true);
   assert.equal(replayOne.recordedOutcome, 'diverges');
   assert.match(print('replay', replayOne), /repeated the saved replies from a disagreement/);
+  // Another attempt of the same test agreed. Its replies say nothing about that.
+  if (failure.episodes.length > 1) {
+    const agreed = await doIt('replay', 'count', 'drive', '--allow-exec', '--episode', '2');
+    assert.deepEqual([agreed.identical, agreed.disagreed, replayOne.disagreed], [true, false, true]);
+    assert.doesNotMatch(print('replay', agreed), /disagreement/);
+  }
   assert.deepEqual(replayOne.inputChanges, []);
   await assert.rejects(doIt('replay', 'count', 'drive', '--allow-exec', '--episode', '999'), /No recorded episode/);
   assert.doesNotMatch(failure.native.replay, /forma-spock-/);
@@ -775,4 +998,32 @@ test('an observation can follow the model and violate a property on the first or
   assert.match(partial.detail, /still at line 2/);
   assert.deepEqual(partial.missing, ['v']);
   assert.match(print('review', await doIt('review', 'count')), /step property State::still at line 2/);
+});
+
+test('a drive test names what its calls never reached, and never a call that disagreed', native, async (t) => {
+  const { doIt, write, doc, save } = driveFixture(t);
+  const code = (coverage) => counter.replace('v: Nat, }', 'v: Nat, note: Bool, }').replace('State { v: 0 }', 'State { v: 0, note: false }')
+    .replace('    fn safe', '    action close(self) -> State { require self.v > 5; Self { ..self, note: true } }\n    action next(self) -> State { any { self.inc(), self.close() } }\n    fn safe')
+    .replace('next = State::inc', 'next = State::next') + testBlock.replace('coverage = strict', 'coverage = ' + coverage);
+  const file = folder + '/implementations/count.spock';
+  const page = async (...args) => print(args[0], await doIt(...args));
+  // A strict block wants every action and every field. A match without them
+  // answers for less than it was asked.
+  write(file, code('strict'));
+  assert.equal((await doIt('trial', 'count', 'drive', '--allow-exec')).answers[0].outcome, 'inconclusive');
+  write(file, code('partial'));
+  const matched = await page('run', 'count', 'drive', '--name', 'match', '--allow-exec');
+  for (const text of [matched, await page('trial', 'count', 'drive', '--allow-exec'), await page('read', 'count', 'drive')]) {
+    assert.match(text, /matches/);
+    assert.match(text, /\nActions outside coverage · State::close\nFields outside coverage · note\n/);
+  }
+  // Spock counts an action as covered once a reply to it has agreed. One
+  // that disagreed was reached all the same.
+  doc.experiments[1].expect = 'diverges';
+  save(folder, doc);
+  write(file, code('partial'));
+  write('src/math.mjs', math.replace('+ 1', '+ 5'));
+  const wrong = await doIt('trial', 'count', 'drive', '--allow-exec');
+  assert.deepEqual(wrong.answers[0].native.missing_actions, ['State::inc', 'State::close']);
+  assert.match(print('trial', wrong), /\nActions outside coverage · State::close\n/);
 });

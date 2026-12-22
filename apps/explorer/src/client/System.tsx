@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
+import { evidenceKinds } from '../../../../library/src/wording.mjs';
+import { kinds, kindTitle, lists } from '../domain/accounts.ts';
 import type { Outline, Sheet } from '../domain/reading.ts';
-import { connections, containers, evidenceKind, kindName, partAt, partName, partScope, representation,
+import { connections, containers, kindName, partAt, partName, partScope, representation,
   type Interaction, type Part, type Participant, type System } from '../domain/system.ts';
-import { accountFor, groupName, List, TopicReading } from './components/Reading.tsx';
-import { TopicLink } from './components/links.tsx';
+import { Elsewhere, List } from './components/Entries.tsx';
+import { accountFor, TopicReading } from './components/Reading.tsx';
 import { IntentContext } from './components/Context.tsx';
+import { TopicLink } from './components/links.tsx';
 import { Pager, pageRange, pageSize } from './Directory.tsx';
 import { theoryLabel, type Page } from './Filters.tsx';
-import { Empty, Missing, Passage, Reopen, State, To } from './primitives.tsx';
+import { Empty, Missing, Passage, Reopen, State, To, Unread } from './primitives.tsx';
 import { systemAt, type Route } from './route.ts';
 
 function Name({ system, id }: { system: System; id: string }) {
@@ -82,9 +85,10 @@ function Related({ system, part, t, findings }: {
       {t.context && <p>{t.context}</p>}
     </div>
     {findings.map(({ finding: f, experiment: q, via, program }) => <Passage key={f.id} margin={<>
-      <h4>{evidenceKind(q.operation)} · {q.id}</h4>
+      <h4>{evidenceKinds[q.operation]} · {q.id}</h4>
       {program ? <p>The experiment names {part.id === via ? partName(system, via) : <Name system={system} id={via} />}
-        {q.operation === 'test' ? ' as the program to drive.' : ' as the source of the recording.'}</p> :
+        {q.operation === 'test' ? ' as the program to drive.' : ' as the source of the recording.'}</p> : via.includes('/') ?
+        <p>The experiment {q.account?.assumes?.includes(via) ? 'assumes' : 'examines'} <TopicLink system={system} address={via} />.</p> :
         <p>The model refers to {part.id === via ? partName(system, via) :
           <>“<Name system={system} id={via} />”</>}.</p>}
       {q.represents && <p className="caption">Model · {representation[q.represents]}</p>}
@@ -120,37 +124,37 @@ function choices(sheet: Sheet, part?: Part): Section[] {
   }).sort((a, b) => Number(b.direct) - Number(a.direct) || a.t.title.localeCompare(b.t.title, 'en'));
   const sections: Section[] = [];
   const account = accountFor(sheet, part.id);
-  const local = account?.behaviours ?? [];
-  const related = part.participatesIn ?? [];
-  const others = (start: number, end: number) => <ul className="accountList">
-    {related.slice(start, end).map(({ component, id }) => {
-      const address = component + '/' + id;
-      return <li key={address}><TopicLink system={system} kind="behaviour" address={address} /></li>;
-    })}
-  </ul>;
-  if (local.length) sections.push({
-    id: 'behaviours', name: groupName.behaviour, total: local.length + related.length,
-    show: (start, end) => <>
-      {start < local.length && <List component={part.id} items={local.slice(start, end)} />}
-      {!!related.length && end > local.length && <section className="accountBranch">
-        <h2>Related behaviours</h2>
-        {others(Math.max(0, start - local.length), end - local.length)}
-      </section>}
-    </>,
-  });
-  if (account?.claims.length) sections.push({
-    id: 'claims', name: groupName.claim, total: account.claims.length, show: (start, end) =>
-      <List component={part.id} items={account.claims.slice(start, end)} />,
-  });
+  // A participant shares behaviours that others own, and has to keep
+  // some of their assumptions. Put each beside the component's own.
+  const elsewhere = [
+    { kind: 'behaviour', id: 'related', name: 'Related behaviours', items: part.participatesIn ?? [] },
+    { kind: 'assumption', id: 'expected', name: 'Expected by others', items: part.expectedBy ?? [] },
+  ] as const;
+  for (const kind of kinds) {
+    const own = account?.[lists[kind]] ?? [];
+    const others = elsewhere.find((v) => v.kind === kind);
+    const items = others?.items ?? [];
+    if (own.length) sections.push({
+      id: lists[kind], name: kindTitle[kind], total: own.length + items.length,
+      show: (start, end) => <>
+        {start < own.length && <List component={part.id} items={own.slice(start, end)} />}
+        {!!items.length && end > own.length && <section className="accountBranch">
+          <h2>{others!.name}</h2>
+          <Elsewhere system={system} items={items.slice(Math.max(0, start - own.length), end - own.length)} />
+        </section>}
+      </>,
+    });
+  }
+  const alone = elsewhere.filter((v) => v.items.length && !account?.[lists[v.kind]].length);
   const children = parts('component');
   if (children.total) sections.push(children);
-  if (theories.length || (!account && !related.length)) sections.push({
+  if (theories.length || (!account && !alone.length)) sections.push({
     id: 'theories', name: 'Related theories', total: theories.length, show: (start, end) => theories.length ?
       theories.slice(start, end).map(({ t, findings }) => <Related {...{ system, part, t, findings }} key={t.key} />) :
       <Empty title="No theory refers to this part">The declaration describes the system. It carries no evidence by itself.</Empty>,
   });
-  if (!local.length && related.length) sections.push({
-    id: 'related', name: 'Related behaviours', total: related.length, show: others,
+  for (const { id, name, items } of alone) sections.push({
+    id, name, total: items.length, show: (start, end) => <Elsewhere system={system} items={items.slice(start, end)} />,
   });
   if (interactions.total) sections.push(interactions);
   const intent = part.intent.length || account?.intent.length;
@@ -184,10 +188,10 @@ function Heading({ sheet, part, own }: { sheet: Sheet; part?: Part; own?: Partic
 
 export function SystemReading(page: Page) {
   const { sheet, route } = page;
-  if (route.behaviour !== undefined || route.claim !== undefined || route.state !== undefined)
+  if (kinds.some((kind) => route[kind] !== undefined) || route.state !== undefined)
     return <TopicReading {...page} />;
   const part = route.part !== undefined ? partAt(sheet.system, route.part) : undefined;
-  if (!part && route.part !== undefined) return <Missing item="System entry" to={systemAt()}>Return to the system</Missing>;
+  if (!part && route.part !== undefined) return <Missing item="System entry" sheet={sheet} to={systemAt()}>Return to the system</Missing>;
   const options = choices(sheet, part);
   const section = route.group ? options.find((o) => o.id === route.group) : options[0];
   const root = sheet.system.participants.find((p) => p.kind === 'component' && !p.within);
@@ -196,7 +200,7 @@ export function SystemReading(page: Page) {
   const own = section?.id === 'component' ? home : undefined;
   const account = home && accountFor(sheet, home.id);
   const base: Route = systemAt(route.part);
-  if (!options.length) return <Missing item="System" to={{ view: 'project' }}>Open the theories</Missing>;
+  if (!options.length) return <Missing item="System" sheet={sheet} to={{ view: 'project' }}>Open the theories</Missing>;
   const contents = own && sheet.system.participants.filter((p) => p.within === own.id).sort(byName);
   const range = pageRange(contents?.length ?? section?.total ?? 0, route);
   const pager = <Pager route={{ ...base, group: section?.id }} {...range} />;
@@ -204,13 +208,10 @@ export function SystemReading(page: Page) {
     <Heading {...{ sheet, part, own }} />
     <nav className="filters systemSections" aria-label="Browse the system">
       {options.map((o) => <To key={o.id} to={{ ...base, group: o.id }} current={section === o}>{o.name}</To>)}
-      {account && !!account.behaviours.length &&
-        <To to={{ ...systemAt(account.component), group: 'behaviours' }}>Behaviours</To>}
-      {account && !!account.claims.length &&
-        <To to={{ ...systemAt(account.component), group: 'claims' }}>Claims</To>}
+      {account && kinds.map((kind) => !!account[lists[kind]].length &&
+        <To key={kind} to={{ ...systemAt(account.component), group: lists[kind] }}>{kindTitle[kind]}</To>)}
     </nav>
-    {sheet.issues.length > 0 && <p className="notice">
-      <To to={{ view: 'review' }}>Some records could not be read.</To> Connections may be missing.</p>}
+    <Unread sheet={sheet} />
     {pager}
     {!section ? <Missing item="System group" to={base}>Reset</Missing> : contents ?
       <Participants system={sheet.system} entries={contents.slice(range.start, range.start + pageSize)} /> :

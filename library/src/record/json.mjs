@@ -19,7 +19,9 @@ export function sealed(record) {
 export function unseal(text, label) {
   // Exact re-encoding below also rejects duplicate keys and alternative
   // spellings. Editable files and native reports need a separate check.
-  const value = JSON.parse(text);
+  let value;
+  try { value = JSON.parse(text); }
+  catch (error) { throw new Error(`${label} is damaged. ${error.message}. Restore the original file from version control.`); }
   if (typeof value?.digest !== 'string' || jsonText(sealed(value)) !== text) {
     throw new Error(`${label} has changed. Its digest does not hold. Restore the original file from version control.`);
   }

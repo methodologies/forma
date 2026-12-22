@@ -1,0 +1,8 @@
+{
+  "title": "A receipt outlives every retry",
+  "statement": "The provider keeps its receipt for as long as a retry of that occurrence can still arrive.",
+  "failsWhen": "A retry can outlive the receipt, or reach a provider region that never saw it.",
+  "participants": [
+    "provider"
+  ]
+}

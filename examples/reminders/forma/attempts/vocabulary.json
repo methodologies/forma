@@ -1,7 +1,7 @@
 {
   "subjects": [
     {
-      "id": "premise:after-send",
+      "id": "assumption:after-send",
       "meaning": "The notifier can accept the request before the queue is marked as fired.",
       "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
       "watch": [
@@ -20,7 +20,7 @@
       ]
     },
     {
-      "id": "premise:observer",
+      "id": "assumption:observer",
       "meaning": "The notifier receives the reminder ID, the time of the attempt and a late flag. It can count calls.",
       "failsWhen": "A request adds, drops or changes a field, or the notifier can look up the scheduled occurrence elsewhere.",
       "watch": [
@@ -44,13 +44,13 @@
       ]
     },
     {
-      "id": "claim:one-request",
+      "id": "property:one-request",
       "refersTo": "scheduler/one-request",
       "meaning": "The model counts requests while the original due time is still 09:00. A snooze moves the due time to 09:12 and ends this check.",
       "bindings": [
         {
           "file": "implementations/queue.spock",
-          "term": "Queue::one_call_per_occurrence",
+          "term": "fn one_call_per_occurrence(self) -> Bool",
           "experiments": [
             "duplicate"
           ]

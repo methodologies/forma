@@ -1,0 +1,12 @@
+{
+  "title": "Every collected shipment can be billed",
+  "statement": "Finance can find each collected shipment either as pending work or as an invoice, and never as both.",
+  "behaviours": [
+    "issue"
+  ],
+  "assumes": [
+    "dispatch/one-commit"
+  ],
+  "origin": "constraint",
+  "rationale": "A shipment that Finance cannot find leaves the warehouse for nothing."
+}

@@ -1,0 +1,8 @@
+{
+  "title": "A save",
+  "description": "The queue writes a complete new file beside the old one and renames it into place. It reports the entry as saved after the rename.",
+  "files": [
+    "src/scheduler/queue.js",
+    "src/store/store.js"
+  ]
+}

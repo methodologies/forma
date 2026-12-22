@@ -1,58 +1,96 @@
-# Move a theory between components
+# Move a theory with its code
 
-An area's owner supplies the base for local watches, recorders and
-drivers. The `project:` prefix keeps a shared path at the project root.
-A move of the whole component can preserve evidence. Keep the theory
-name, local file names and their contents together. `read` identifies
-the earlier location of a matching run. Historical records retain
-their original paths. If an input has changed, review it at the new
-location.
+Use this guide when a component changes folders and its theory should follow.
+Evidence can survive a move, because Forma compares what the files say and
+not where they stand.
 
-Run `forma areas`, `forma impact OLD NEW` with both file paths and
-`forma review` from the common project boundary. Use the [listed
-declarations](review.md#follow-a-moved-file) to locate each watch and
-binding. Keep sealed records byte-for-byte. Update the files that
-declare the work.
+Two kinds of path behave differently. A plain path starts from the folder
+that contains `forma/`, so it moves with the component. A path that begins
+with `project:` starts from the project root and stays.
 
-- If a component changes area, move its declaration and
-  [account](../../spec/accounts.md#the-smallest-account) together.
-  A scheduler declared in `app/forma/system.json` needs its account
-  at `app/forma/components/scheduler/`. Move the entire folder,
-  including any sealed `intent.json`. Check `files` on the declaration,
-  behaviours and claims. A file left at `src/scheduler.js` at the
-  project root now needs `project:src/scheduler.js`. Check the result
-  with `forma component scheduler` and `forma review`.
-- Edit full imports and `project:` paths that point inside the moved
-  component. Update a renamed local path in the declarations that
-  use it. Inspect a binding in the new file before relying on it.
-- When two theories move together, a full import between them still
-  needs its new address. An unchanged model check can then need
-  review because the imported meaning has a new address. A drive
-  test that also watches a file through the imported theory needs
-  a new run if the watched path changed. Replaying its old requests
-  can still help you compare replies.
-- A different driver path or test name stops replay. To reproduce the
-  old test, use a checkout with the old declarations and driver.
-  To test the new location, update the drive block and the experiment
-  together and run the test again.
-- Follow a citation to its new address. Revise the finding through
-  `find --replace`, giving its complete list of `--from` references
-  with the corrected paths. Review its dependants in turn.
-- When Intent moves, first verify that the new collection resolves
-  its code and tests. Read the saved words with `forma context ID`
-  before changing any reference. Update `root` on the affected
-  references in `system.json`, `component.json`, behaviours and
-  claims. Give the project-relative directory containing `intent/`.
-  A component account defaults to `.` even when a nearer collection
-  exists. Review each component’s references with `forma context ID`.
-  Save the reviewed wording with `forma context ID --save`. This
-  leaves the theory links at their original addresses.
-- For each link to the moved collection, inspect the Check with
-  `handoff CHECK --intent-root NEW`. Read the saved link and its
-  `relies` list with `handoff THEORY --json`. At a new address there
-  is no link to renew. Give `link` the new `--intent-root`, `--because`,
-  `--on`, `--limits` and every applicable record in `--relies`.
-  Omitting the last option starts with no dependencies. Verify the
-  new link before `unlink THEORY CHECK --intent-root OLD`. Use `.`
-  for the project root. If the new collection belongs to a different
-  owner, the original link may still be needed.
+[Before](#before-you-move) · [Move](#move) ·
+[What needs editing](#edit-what-crosses-the-boundary) · [Check](#check)
+
+## Before you move
+
+1. Settle the open work, so that you can tell old problems from new ones.
+
+   ```sh
+   forma review
+   ```
+
+2. Note what depends on the files, with both paths.
+
+   ```sh
+   forma impact OLD NEW
+   ```
+
+   Every place that names a file appears under **Declared inputs**.
+
+## Move
+
+1. Move the folder of the component and its `forma/` folder together. Keep
+   the name of the theory, the names of its files and their contents.
+2. Leave `runs/`, `findings/`, `links/`, `reviews/` and `contrasts/` as they
+   are. They remember the old address, and that is correct.
+3. Move a component's declaration in `system.json` and its folder in
+   `components/` together. An account without its declaration blocks
+   everything that uses it.
+
+## Edit what crosses the boundary
+
+| In | Change |
+| --- | --- |
+| `imports` with a full path | The new path, if the imported theory moved. |
+| `watch`, `driver`, `recorder.entry`, `files` | Add `project:` to a path that used to be nearby and no longer is. Correct a `project:` path into the moved folder. |
+| A test block in a Spock file | The same path as `driver`. The model has then changed, so every experiment on it needs a new run. |
+| `bindings` | The file name, if a model was renamed. |
+| Findings that cite a moved theory | Replace them with `find --replace` and the full list of `--from`. |
+| `groups` in `forma/view.json` | The new address of the theory. |
+
+**Intent references in an account** name the collection by its `root`,
+which starts from the project. If the collection moved, read the saved
+words with `forma context ID`, change `root`, then review and save them
+again with `--save`.
+
+**Check links** keep the root they were made with. At a new root there is no
+link to renew. Make a new one with its reason, experiments, limits and
+`--relies`, look at it, and remove the old one with
+`forma unlink THEORY CHECK --intent-root OLD`.
+
+## Check
+
+```sh
+forma areas
+forma review
+```
+
+| You see | It means |
+| --- | --- |
+| A result with **Recorded at** | It still applies. The old address is shown for information. |
+| `review` on an unchanged model | It imports something that moved. Read it and confirm it. |
+| `stale` | A path that a drive test watches changed, or the test block of the model. Run it again. |
+| `blocked` | A path no longer resolves. The message names the place. |
+| Replay refuses | The driver has a new path or the test a new name. Use a checkout from before the move to repeat the old test, or record a new one. |
+
+`forma impact` on the new paths should now reach what the old ones reached.
+
+## Example of one renamed file
+
+In Reminders, `src/scheduler/scheduler.js` becomes `clock.js`. Before any
+edit, compare both paths in `examples/reminders`.
+
+```sh
+forma --project . impact src/scheduler/scheduler.js src/scheduler/clock.js
+```
+
+Nothing depends on the new name yet. After the move, the old one is listed
+as missing and still has everything that depended on it. **Declared
+inputs** lists eight places to edit. Four experiments and two assumptions
+of `attempts` watch the file, a behaviour of the scheduler lists it and the
+declaration of the scheduler names it. The saved runs keep the old name for
+good.
+
+Intent has a Description of the file, which stands in a folder of the same
+name. It has to move too. Until it does, the collection cannot be read, and
+every link asks for a review.

@@ -3,7 +3,7 @@
   "theory": "attempts",
   "kind": "links",
   "id": "57559cc9d5d8742de9540c48a1ec11283d96b239004121e09d64778db22bf1bf",
-  "at": "2026-12-18T13:55:35.331Z",
+  "at": "2026-12-22T15:57:41.659Z",
   "root": ".",
   "check": "behavior:snoozed-reminder-comes-back-once:once-after-ten-minutes",
   "claim": "A snoozed reminder notifies exactly once more, ten minutes after the snooze.",
@@ -53,7 +53,7 @@
       "id": "snoozed",
       "basis": {
         "execution": "3cf9b48b6d683ce44d5123e1831edb114f679120d69e6045621770a43422c62c",
-        "interpretation": "c79856e60da1138318e59a64370b801e7ff408ed5fe4d8e08bcef83f1dc72589",
+        "interpretation": "c3958ec0445cd86278abdf5305a27e8e78e5c01f2bcf7cdb6798f19d7162dded",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -68,7 +68,7 @@
           ]
         },
         "meaning": {
-          "experiment": "09bb467ca79526c688032c05da55cbdb136585e556fcaa6081f2d7c704b5337c",
+          "experiment": "333e4e143ccfbab88c9afd0b4b48343c7d47c1eeabd5877ddfb63977bad4cc73",
           "account": [
             {
               "ref": "behaviour scheduler/snooze",
@@ -116,13 +116,13 @@
           "models": [
             {
               "ref": "forma/attempts#queue",
-              "hash": "11ef79dea779e872cd2d9b83ca7607a9f048376b376a8b6e3b5434fec5cb3e3a"
+              "hash": "50e587dd5c48c9522037d4fdcd92c775de24533dba8284657b2a2fc7b0565ad1"
             }
           ],
           "subjects": [
             {
-              "ref": "forma/attempts#premise:after-send",
-              "hash": "973e319e23c61c5008b571f075a5686b62d5461b4d93161f1c0540a0925003c8"
+              "ref": "forma/attempts#assumption:after-send",
+              "hash": "a21e0555707e4da436b6db9510f2117fe9c75604f080d8ffa4420fcbf3be2d64"
             }
           ],
           "watched": [
@@ -131,6 +131,18 @@
               "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
             }
           ]
+        },
+        "fields": {
+          "control.for": "e75b7650181a5e0177fe9b274f518ab5087545c693eed568e55c2c5889258195",
+          "control.kind": "0597015a7a61479bd227b89d3d5e21380756b78325f4837434c8b2ce8126338b",
+          "control.name": "604f6757703c098b60f888c7f88cccd1a9d6fca42441b15b50f5cd823be9d8cc",
+          "examines": "28b6fbbb78473944419fde84c805c8b89ec185528443249504a15319eed09bf7",
+          "limits": "20651fdc7241ae2334fdf824c2859c4c2434da35ba28ab8601ec68e7cf8b144a",
+          "model": "6d869e18aec9305c7e8ad0ece8837c08972b0682594c33bee8eb43f9d8d9d6b5",
+          "operation": "977a0be5b459b8914ab7c286cbb34e0945c0b1e0044ae532daaf1857fb6e8779",
+          "scope": "9705337f4ec025eab7cc3fba2a31a08583fcab7a4cb15ddbf1edfc812509b8dc",
+          "statement": "ed87399640c7c400fa7de74f0a8449c70ac8024d8be08cd295172f0569de1e8a",
+          "target": "3553d53726ca24925849dd744c3e098f1b54ec34fdde77996b8f4f98b630d08d"
         }
       }
     },
@@ -138,7 +150,7 @@
       "id": "after-snooze",
       "basis": {
         "execution": "84355dc2e5cbd5486913f7709effab2b8eb4480124e84e5a9796424b2114e49e",
-        "interpretation": "71b83932d5594e412d9fc9fd044fadba32f5bad039794650bac5836718968c1b",
+        "interpretation": "e1262e3ba9e954bd6e7b2627d456ce44110347f085789cd0b6e1cbc8f2c91f48",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -160,7 +172,7 @@
           "trace": "925d502622df9deea2c275976ab0cfbf3b730db09366b83a85b2fa0c45f85ee2"
         },
         "meaning": {
-          "experiment": "8fedcb3d7e75dcbbfc14768657b016f2727549d33ee165b37ce7344785fac44b",
+          "experiment": "a372ff25a2fb31251a13a4cb103d47e91f5fe071f1f1bea7d6b75ba93fccabc6",
           "account": [
             {
               "ref": "behaviour scheduler/snooze",
@@ -204,7 +216,7 @@
           "models": [
             {
               "ref": "forma/attempts#requests",
-              "hash": "f40aef1222aef7646774c434fd4b51cf5d980db8d29af755a9ea2e7ffa8ffc5b"
+              "hash": "c2bad49ea705a029a97cba3b3216ed02702d6ae9537796359d46ef41ccd1249f"
             }
           ],
           "subjects": [
@@ -213,8 +225,8 @@
               "hash": "030c2049a951835cccdd28b26e4fa0ce6966b6967161ca94862bf16664943cae"
             },
             {
-              "ref": "forma/attempts#premise:observer",
-              "hash": "1c636e6465db8bb8bf9a1bd28c0d40a3b9416de541468794634be08fc814e1fa"
+              "ref": "forma/attempts#assumption:observer",
+              "hash": "788ec780b17bfd1797c9dfc8642483307767843f7ad32b9113b80eea105ab4af"
             }
           ],
           "watched": [
@@ -259,6 +271,22 @@
               "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
             }
           ]
+        },
+        "fields": {
+          "examines": "28b6fbbb78473944419fde84c805c8b89ec185528443249504a15319eed09bf7",
+          "limits": "a8ce342db50ab8924058a374977566ab7a72b3dbf9e52e89f37c2e418b20d24f",
+          "model": "c3aac36efe8db784baeddbf440fdf1cf12540dfc204e3dcc16313df8436bcb1b",
+          "observes": "debffee5c19fc3f9b565674df31aa3ae1f2edd35ea4ad4550103f50b0d162193",
+          "operation": "c9613997237f65491e06a014bcfff2df59b60534cf4c5d1eaf001e4764d4f15b",
+          "program": "2ca7fa3d1f0b0420a4dda746ced7464410ea75c8e1f710213715a6da363d3d17",
+          "recorder.args": "1a80a42e7a44f8683f41ea7afc823cd018364e7db5df02523c566a5ba164ac64",
+          "recorder.entry": "a567cdff0a07298afc38c1bc1f13eef232a91ffd1794a13a196c2a8f79e094b4",
+          "recorder.runtime": "0f61677887e8c665271ec70d4b9e18812f4528206ad3161dc70021a0b1bda2e3",
+          "scope": "1f5515910c5c8a6572c3e98c3ad424a0d7f5b1724987a30f67a7bd6e4739c05f",
+          "statement": "847128d6cba99e1527fb60d3e57880a1e947d448e2b38b2bc21fdef59da4cd98",
+          "target": "c3aac36efe8db784baeddbf440fdf1cf12540dfc204e3dcc16313df8436bcb1b",
+          "trace": "010aa551c63d441a440e560a60853afd98ecb2b4288f7ae4395b6f3f7f3663bf",
+          "watch": "01f432aae287b127dbb656f3bceedaf6fcd3829a0c92bd71c668275ec796e646"
         }
       }
     },
@@ -266,7 +294,7 @@
       "id": "driver",
       "basis": {
         "execution": "d18232d0d900a26ebc7b08f26caf56cfa60d202a3ed2215f7d22756a57dfd914",
-        "interpretation": "6dad8d158669138d36d90960c4febaa6f3ee2782aaf6cc4b5b66788fc24e9289",
+        "interpretation": "a91cfbf237883abe1f1165c1dbfd71cf12acdabd1f2a7377c2b5dbccffe8ce54",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -330,8 +358,12 @@
           ]
         },
         "meaning": {
-          "experiment": "9e65f4f089da2ea1abc42980a35c6b32ad2f83d3b0b79b1c06d073c12240472c",
+          "experiment": "e83e094cf24bf6b8bbd833fdefde6d9aef2fc145619440cfb283e0da3db33e89",
           "account": [
+            {
+              "ref": "assumption scheduler/saved-entries-remain",
+              "hash": "0394314fbcf87dd7d157f23944884eff977b85c808e090068d691473e694ccc1"
+            },
             {
               "ref": "behaviour scheduler/retry",
               "hash": "0f3100fafae682697bdf06d5dbce51e4a963979f847b429f6f2bfc8d174cfb94"
@@ -406,13 +438,13 @@
           "models": [
             {
               "ref": "forma/attempts#queue",
-              "hash": "11ef79dea779e872cd2d9b83ca7607a9f048376b376a8b6e3b5434fec5cb3e3a"
+              "hash": "50e587dd5c48c9522037d4fdcd92c775de24533dba8284657b2a2fc7b0565ad1"
             }
           ],
           "subjects": [
             {
-              "ref": "forma/attempts#premise:after-send",
-              "hash": "443c9f4ebee040297f6c5b86c2ce2fb97394a988825c3f59e1d498d382e6549e"
+              "ref": "forma/attempts#assumption:after-send",
+              "hash": "3c96262155e15bbc1bb813441551627769b9d1110f3ba644f7817d43d9f27db3"
             }
           ],
           "watched": [
@@ -453,18 +485,31 @@
               "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
             }
           ]
+        },
+        "fields": {
+          "assumes": "03db7e17799e15cf325e5a86be6608393189615b738f0bccad04088ae4269f42",
+          "driver": "0a484efc00c23bb9a033b69c8453eadfa15204b88049be07cdff931cde8a84b1",
+          "examines": "45026cdcf0340b43e464d52344631c3ab7899b44bc6c4a4091f1c4178cbd07e8",
+          "limits": "9614ff3dd967ffc93a1336f7e82f8920250e59ad19adbfd3ecbae41889501a18",
+          "model": "6d869e18aec9305c7e8ad0ece8837c08972b0682594c33bee8eb43f9d8d9d6b5",
+          "observes": "d08e9a2697b0005de3addb9aa24f4935e090d6bcc24069a850e9fdd56b1d9c80",
+          "operation": "4d967a30111bf29f0eba01c448b375c1629b2fed01cdfcc3aed91f1b57d5dd5e",
+          "program": "877fc37669cb9960b62ee3b97e9e47bf8732dc50cc93fb34e447fa6318d23920",
+          "scope": "9705337f4ec025eab7cc3fba2a31a08583fcab7a4cb15ddbf1edfc812509b8dc",
+          "statement": "5762a652b4873e2727046ac95d264f65b27b3d4e0b5f0df3c03ee36cda673319",
+          "target": "1bf484bf66330b02454d2155824d9846dc9910371ffcc701d3316efb658f0dde",
+          "test": "6d869e18aec9305c7e8ad0ece8837c08972b0682594c33bee8eb43f9d8d9d6b5",
+          "watch": "01f432aae287b127dbb656f3bceedaf6fcd3829a0c92bd71c668275ec796e646"
         }
       }
     }
   ],
   "confirmation": {
     "because": "The 09:12 occurrence belongs to the snooze. The recording still covers a late start, leaving the rest of the Check open.",
-    "previous": "0e9a3a31b6d2b808cd88bccd613d4192c95884d29da3387c6b8da62a4c676366",
+    "previous": "d4d642b6a46c92ec1e9417b5969078787d3f8d0660b257f8b6cce5a212a5061e",
     "changes": [
-      "snoozed changed — experiment, component behaviour scheduler/snooze, component subject scheduler/entity:occurrence",
-      "after-snooze changed — experiment, system person, system queue, system snooze, component behaviour scheduler/snooze, component subject scheduler/entity:occurrence",
-      "driver changed — experiment, component behaviour scheduler/retry, component behaviour scheduler/snooze, component subject scheduler/action:record, component subject scheduler/action:request, component subject scheduler/action:restart, component subject scheduler/entity:occurrence, component subject scheduler/state:due, component subject scheduler/state:recorded, component subject scheduler/state:sent"
+      "after-snooze changed — model forma/attempts#requests, subject forma/attempts#assumption:observer"
     ]
   },
-  "digest": "857f6f62b85330f83bad3b9970a19f095fa5bc8e99bcd4c74456bac840a5ffa1"
+  "digest": "35be0932739ae8dffb41411adc0f8432d31ddfdba01a6a4de5136174c1fbaced"
 }

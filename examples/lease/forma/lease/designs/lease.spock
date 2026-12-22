@@ -1,4 +1,5 @@
 // One catalogue entry selects the index that serves search queries.
+const CHECK_TOKEN: Bool;
 
 type Worker =
     | A
@@ -70,7 +71,7 @@ impl State {
 
     action deliver(self, w: Worker) -> State {
         require let Queued(token) = self.request[w];
-        if token == self.fence {
+        if token == self.fence || !CHECK_TOKEN {
             Self {
                 ..self,
                 live: if w == A { IndexA } else { IndexB },
@@ -123,6 +124,7 @@ impl State {
 }
 
 model safety {
+    const CHECK_TOKEN = true;
     init = State::init;
     next = State::next;
     inductive = [State::grant_numbers];
@@ -130,8 +132,15 @@ model safety {
     deadlock = false;
 }
 
+// A store that publishes whatever arrives.
+model unfenced {
+    ..safety;
+    const CHECK_TOKEN = false;
+}
+
 // Search for delivery orders independently of the safety property.
 model delayed {
+    const CHECK_TOKEN = true;
     init = State::init;
     next = State::next;
     properties = [State::b_then_a];

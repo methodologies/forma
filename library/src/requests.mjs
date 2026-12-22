@@ -38,6 +38,5 @@ export function pairedPaths(left, right, options) {
       !!left.failureEpisode === !!right.failureEpisode) return options;
   const [failed, other, aligned] = left.failureEpisode ? [left, right, 'right'] : [right, left, 'left'];
   const candidates = alternatives(other.episodes, failed.episodes[failed.failureEpisode - 1]);
-  if (candidates.length !== 1 || candidates[0] === 1) return options;
-  return { ...options, [aligned + 'Path']: candidates[0], aligned };
+  return candidates.length === 1 ? { ...options, [aligned + 'Path']: candidates[0], aligned } : options;
 }

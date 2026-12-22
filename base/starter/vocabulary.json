@@ -1,7 +1,21 @@
 {
   "subjects": [
     {
-      "id": "premise:retention",
+      "id": "property:one-change",
+      "meaning": "One request changes the server at most once, however often it arrives.",
+      "bindings": [
+        {
+          "file": "designs/delivery.spock",
+          "term": "fn at_most_once(self) -> Bool",
+          "experiments": [
+            "once",
+            "forget"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assumption:retention",
       "meaning": "The server can recognise the request throughout the retry window.",
       "failsWhen": "A retry can arrive after the key expires or after the server loses its store.",
       "bindings": [

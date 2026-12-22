@@ -1,7 +1,7 @@
 // Project discovery and managed files. See spec/project.md.
 import {
-  closeSync, existsSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync,
-  readFileSync, readdirSync, realpathSync, renameSync, rmSync, unlinkSync, writeFileSync,
+  closeSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync,
+  unlinkSync, writeFileSync,
 } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
@@ -15,17 +15,36 @@ export function requireThat(ok, reason) {
   if (!ok) throw new Error(reason);
 }
 
+/** One declaration that leads nowhere takes nothing else away. With a list in
+ * `lost`, the reason goes there and the reading goes on. */
+export function attempt(lost, work, otherwise) {
+  if (!lost) return work();
+  try { return work(); }
+  catch (error) { lost.push(error.message); return otherwise; }
+}
+
 export function id(name, label = 'ID') {
   requireThat(typeof name === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(name),
     `Invalid ${label} “${name}”. Use a lower-case letter, then lower-case letters, digits or hyphens (64 characters at most).`);
   return name;
 }
 
-const stat = (path) => lstatSync(path, { throwIfNoEntry: false });
-export const portable = (path) => path.split(sep).join('/');
+/** The name an entry of a list has to give itself. */
+export function entryID(item, where) {
+  requireThat(item?.id !== undefined, `Every entry in ${where} needs an id.`);
+  return item.id;
+}
+
+/** What is at a path, or nothing. Below a file there is nothing either. */
+export function stat(path) {
+  try { return lstatSync(path, { throwIfNoEntry: false }); }
+  catch (error) { if (error.code !== 'ENOTDIR') throw error; }
+}
+const portable = (path) => path.split(sep).join('/');
 export const relativeTo = (root, path) => portable(relative(root, path)) || '.';
 export const shellArgument = (value) => /^[a-zA-Z0-9_./-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'";
-export const shellPath = (path) => (path.startsWith('-') ? '-- ' : '') + shellArgument(path);
+// A name can look like an option. Whatever follows -- is a name.
+export const shellPath = (...paths) => (paths.some((path) => path.startsWith('-')) ? '-- ' : '') + paths.map(shellArgument).join(' ');
 // A root name stands on its own until another area also uses it.
 // Portable output without a project inventory fixes the root with ./.
 export function theoryArgument(key, namesInAreas) {
@@ -34,7 +53,14 @@ export function theoryArgument(key, namesInAreas) {
   return shellArgument(label.startsWith('-') || qualify ? './' + label : label);
 }
 export const commandAt = (dir = '.') => 'forma --project ' + shellArgument(dir.startsWith('-') ? './' + dir : dir);
-export const entries = (path) => sortedBy(readdirSync(path, { withFileTypes: true }), (entry) => entry.name);
+// The system names a file by its place on this machine. That place has no
+// business in a reading somebody can pass on.
+export function reach(label, work) {
+  try { return work(); }
+  catch ({ code }) { throw Object.assign(new Error(`Cannot open ${label}. ${code}.`), { code }); }
+}
+export const entries = (path, label = basename(path)) =>
+  reach(label, () => sortedBy(readdirSync(path, { withFileTypes: true }), (entry) => entry.name));
 export function safeName(path) {
   requireThat(typeof path === 'string' && path.isWellFormed() && !isAbsolute(path) &&
     !/[\0-\x1f\\:#]/.test(path) && path.split('/').every((part) =>
@@ -60,10 +86,10 @@ export function inside(root, path) {
   let current = root;
   for (const name of safeName(path).split('/')) {
     current = join(current, name);
-    const info = stat(current);
-    requireThat(!info?.isSymbolicLink(), `Refusing symbolic link ${current}.`);
+    const here = relativeTo(root, current), info = reach(here, () => stat(current));
+    requireThat(!info?.isSymbolicLink(), `Refusing symbolic link ${here}.`);
     if (info?.isDirectory()) {
-      requireThat(!stat(join(current, '.git')), `${path} crosses into a nested Git project.`);
+      requireThat(!reach(here, () => stat(join(current, '.git'))), `${path} crosses into a nested Git project.`);
       requireThat(!hasView(current), `${path} crosses into a separate Forma project. Run Forma from its own root.`);
     }
   }
@@ -75,7 +101,8 @@ export function bytes(root, path, limit = 64 * 1024 * 1024) {
   const info = stat(source);
   requireThat(info?.isFile(), `No regular file at ${path}.`);
   requireThat(info.size <= limit, `${path} exceeds ${limit} bytes.`);
-  return readFileSync(source);
+  try { return readFileSync(source); }
+  catch (error) { throw new Error(`Cannot read ${path}. ${error.code}.`); }
 }
 
 // Preserve BOM in the decoded string so a saved source represents its bytes exactly.
@@ -87,18 +114,26 @@ export function read(root, path, limit) {
 
 const reserved = new Set(['components', 'theories']);
 
+// The data of a service can lie beside the code and belong to somebody
+// else. A closed folder shows itself when it is opened, and asking every
+// folder first would cost each command its time.
+function opened(path) {
+  return attempt([], () => ({ marked: !!stat(join(path, '.git')), below: entries(path) }));
+}
+// A folder with a .git of its own is another project.
+const ours = (path) => stat(path)?.isDirectory() && opened(path)?.marked === false;
+
 // A checkout or someone's collection of repositories can itself be
 // called "forma" or "intent". Only a recognisable record marks an owner.
 function ownsRecords(dir) {
-  const local = (path) => stat(path)?.isDirectory() && !stat(join(path, '.git'));
   const intent = join(dir, 'intent'), area = join(dir, 'forma');
-  if (local(intent) && stat(join(intent, 'intent.json'))?.isFile()) return true;
-  if (local(area) && stat(join(area, 'system.json'))?.isFile()) return true;
-  const containsTheory = (path) => local(path) && entries(path).some((child) =>
+  if (ours(intent) && stat(join(intent, 'intent.json'))?.isFile()) return true;
+  if (ours(area) && stat(join(area, 'system.json'))?.isFile()) return true;
+  const containsTheory = (path) => ours(path) && entries(path).some((child) =>
     (path !== area || !reserved.has(child.name)) &&
-    child.isDirectory() && !child.name.startsWith('.') && local(join(path, child.name)) &&
+    child.isDirectory() && !child.name.startsWith('.') && ours(join(path, child.name)) &&
     stat(join(path, child.name, 'theory.json'))?.isFile());
-  return containsTheory(area) || (local(area) && containsTheory(join(area, 'theories')));
+  return containsTheory(area) || (ours(area) && containsTheory(join(area, 'theories')));
 }
 
 // A broken marker still closes the boundary. An enclosing project never
@@ -106,7 +141,7 @@ function ownsRecords(dir) {
 const viewPath = 'forma/view.json';
 function hasView(dir) {
   const area = join(dir, 'forma');
-  return stat(area)?.isDirectory() && !stat(join(area, '.git')) && !!stat(join(area, 'view.json'));
+  return ours(area) && !!stat(join(area, 'view.json'));
 }
 
 function projectView(root, theories, hasSystem) {
@@ -169,16 +204,23 @@ export function inAnotherRoot(project, path) {
 export function discover(root, area) {
   if (area) areaPath(root, area);
   const theories = new Map();
-  const areas = [], nested = [], systemAreas = [], accountAreas = [];
+  const areas = [], nested = [], closed = [], systemAreas = [], accountAreas = [];
   let grouped = false;
-  function walk(dir) {
-    for (const entry of entries(dir)) {
+  // A closed folder can hold an area as well as anything else. Remember
+  // each one, so that no reading claims to have looked there.
+  function open(path) {
+    const found = opened(path);
+    if (!found) closed.push(relativeTo(root, path));
+    return found;
+  }
+  function walk(dir, below) {
+    for (const entry of below) {
       if (!entry.isDirectory() || !eligible(entry.name)) continue;
-      const path = join(dir, entry.name);
-      if (stat(join(path, '.git'))) continue;
+      const path = join(dir, entry.name), found = open(path);
+      if (!found || found.marked) continue;
       if (entry.name !== 'forma') {
         if (hasView(path)) nested.push(relativeTo(root, path));
-        else walk(path);
+        else walk(path, found.below);
         continue;
       }
       const place = relativeTo(root, path);
@@ -186,36 +228,41 @@ export function discover(root, area) {
         systemAreas.push(place);
         areas.push(place);
       }
-      const directory = (dir) => stat(join(path, dir))?.isDirectory() &&
-        !stat(join(path, dir, '.git'));
+      // A closed folder groups the theories as well as an open one. Beside
+      // it a new theory could take a name that is in use there.
+      const inner = (name) => {
+        if (!stat(join(path, name))?.isDirectory()) return;
+        const found = open(join(path, name));
+        if (!found?.marked) grouped = true;
+        return found;
+      };
       const components = stat(join(path, 'components'));
-      if (components && (!components.isDirectory() || directory('components'))) {
+      if (components && (!components.isDirectory() || inner('components')?.marked === false)) {
         accountAreas.push(place);
         if (areas.at(-1) !== place) areas.push(place);
       }
       const names = new Set();
-      function scan(parent) {
-        for (const child of entries(parent)) {
+      function scan(parent, below) {
+        for (const child of below) {
           if (!child.isDirectory() || child.name.startsWith('.')) continue;
-          const folder = join(parent, child.name);
-          if (stat(join(folder, '.git')) || !stat(join(folder, 'theory.json'))) continue;
-          requireThat(parent !== path || !reserved.has(child.name),
-            `${place}/${child.name} is reserved. Put the theory in ${place}/theories/NAME.`);
-          const key = relativeTo(root, folder);
+          const folder = join(parent, child.name), key = relativeTo(root, folder);
+          const found = opened(folder), shared = parent === path && reserved.has(child.name);
+          // Only a theory belongs here. A closed one stays in the review
+          // with its reason, and the others stay readable.
+          if (found ? found.marked || !stat(join(folder, 'theory.json')) : shared) continue;
+          requireThat(!shared, `${place}/${child.name} is reserved. Put the theory in ${place}/theories/NAME.`);
           requireThat(!names.has(child.name), 'Duplicate theory ' + child.name + ' in ' + place + ' and its theories folder.');
           names.add(child.name);
           theories.set(key, { key, area: place, name: child.name, folder, owner: dir });
           if (areas.at(-1) !== place) areas.push(place);
         }
       }
-      scan(path);
-      if (directory('theories')) {
-        grouped = true;
-        scan(join(path, 'theories'));
-      }
+      scan(path, found.below);
+      const collection = inner('theories');
+      if (collection?.marked === false) scan(join(path, 'theories'), collection.below);
     }
   }
-  walk(root);
+  walk(root, entries(root));
   const selection = sortedBy([...theories.values()].filter((x) => !area || x.area === area), (x) => x.key);
   function select(name, { projectWide = false } = {}) {
     const candidates = projectWide ? [...theories.values()] : selection;
@@ -227,7 +274,7 @@ export function discover(root, area) {
     return found[0];
   }
   const namesInAreas = new Set([...theories.values()].filter((t) => t.area !== 'forma').map((t) => t.name));
-  return { root, ...projectView(root, theories, systemAreas.length > 0), nested, area, systemAreas, accountAreas,
+  return { root, ...projectView(root, theories, systemAreas.length > 0), nested, closed, area, systemAreas, accountAreas,
     grouped: grouped || !!accountAreas.length, areas: sortedBy(areas), theories, selection, select, namesInAreas };
 }
 
@@ -241,28 +288,33 @@ export function createTheory(project, name, files) {
   requireThat(parent !== place || !reserved.has(name),
     'The folder ' + place + '/' + name + ' is reserved. Choose another theory ID.');
   const target = join(area, name);
-  requireThat(!stat(target), `${place}/${name} already exists. Choose a new theory ID.`);
   mkdirSync(area, { recursive: true });
   const stage = join(area, '.creating-' + randomUUID());
   mkdirSync(stage);
+  let view;
   try {
     for (const [path, content] of Object.entries(files)) {
       const file = inside(stage, path);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, content, { flag: 'wx' });
     }
-    requireThat(!stat(target), `${target} already exists.`);
-    if (!hasView(project.root)) createRoot(project.root);
+    // Look at the last moment. Another command may have been quicker.
+    requireThat(!stat(target), `${place}/${name} already exists. Choose a new theory ID.`);
+    if (!hasView(project.root)) {
+      createRoot(project.root);
+      view = viewPath;
+    }
     renameSync(stage, target);
   } finally {
     if (stat(stage)) rmSync(stage, { recursive: true, force: true });
   }
-  return { theory: parent + '/' + name, files: Object.keys(files) };
+  return { theory: parent + '/' + name, files: Object.keys(files), ...(view && { view }) };
 }
 
 export function records(theory, kind, decode = (data, label) => unseal(decodeText(data), label)) {
-  const dir = inside(theory.folder, kind);
-  if (!existsSync(dir)) return [];
+  const dir = inside(theory.folder, kind), found = stat(dir);
+  if (!found) return [];
+  requireThat(found.isDirectory(), theory.key + '/' + kind + ' must be a folder.');
   return entries(dir).filter((entry) => entry.name.endsWith('.json')).map(({ name }) => {
     const path = kind + '/' + name;
     const value = decode(bytes(theory.folder, path, 128 * 1024 * 1024), theory.key + '/' + path);

@@ -1,0 +1,8 @@
+{
+  "title": "A collection",
+  "description": "The operator reports that a carrier has taken a shipment. Dispatch moves the stock, keeps a receipt and opens one obligation to invoice.",
+  "interactions": [
+    "collect",
+    "bill"
+  ]
+}

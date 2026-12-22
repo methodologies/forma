@@ -3,14 +3,14 @@
   "theory": "server-deletion",
   "kind": "runs",
   "id": "stale-write",
-  "at": "2026-12-17T23:15:03.816Z",
-  "build": "0.3.0+74568a969656",
+  "at": "2026-12-22T15:57:37.590Z",
+  "build": "0.4.0+f5acc2bb61b7",
   "answers": [
     {
       "id": "server-safety",
       "basis": {
-        "execution": "25f2658001a7d4e04311d44a4e0039bd69eebcbf66f32aca4d3b44afcc3ff459",
-        "interpretation": "2390dac790dcc2e9b03cbb25b7705a9146fd27e6a6623cb9bc3003fccd67863d",
+        "execution": "5f0deaf58c745599c4d5fa71794c0ba161eaa4f4b0604aea2b62edfff98f75d7",
+        "interpretation": "e414d6aa56c7815aad6a77c9b5a5e79f071ec9885db7eedd7012f83b017b8de3",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -21,12 +21,12 @@
           "sources": [
             {
               "file": "designs/server.spock",
-              "hash": "c396f4b212f1da70b93c2a3da30003bbea75b89d2db3df34cb0c0b6c1b0f1b3d"
+              "hash": "249bd7d6c4892f49dda92ed20d75c0ed09157a7b058409e2d4c9eb0a2f76ff17"
             }
           ]
         },
         "meaning": {
-          "experiment": "2102210ab24bd3cc9692d2a865b8e84fd3fb684f54cdf56acd71dab5214d81a7",
+          "experiment": "34ddea7668e2cded7ac690658b5b04d69630fad0bae5e72fcaf9f658cf06ea8b",
           "structure": [
             {
               "ref": "commit",
@@ -48,17 +48,25 @@
           "models": [
             {
               "ref": "server/forma/server-deletion#design",
-              "hash": "f8c824a065d970d8a18bfc2e698eead32eeb3da451a2906c14c2e5eb3b6a106e"
+              "hash": "f36a877478290717fd4ff5c5ff08a3dddf5b12671db289c0feb583b137e37bfa"
             }
           ],
           "subjects": [
             {
               "ref": "server/forma/server-deletion#state:deleted",
-              "hash": "64edb02dd7cecdf32332f2f0993292609a053fdd527034c86ca8dfe1e3317973"
+              "hash": "579a0e9d8d778fd27c4bdf75397866187cca38462aa17cb029df40b13c7768bd"
             },
             {
-              "ref": "server/forma/server-deletion#claim:never-reappears",
-              "hash": "b37a4d86555af640a340bfcc8f57335b1aa5d5ffde4d7c26030e595fa4bdc1f0"
+              "ref": "server/forma/server-deletion#property:never-reappears",
+              "hash": "3cdecd2334ba2ec63abe09a8622636e90dfac238a945f3d30fddd36b6a7e3078"
+            },
+            {
+              "ref": "server/forma/server-deletion#assumption:every-write-checks",
+              "hash": "c30b835974d0a8241c72103736d5331dc9a730914aa093155acccaa6c64ef447"
+            },
+            {
+              "ref": "server/forma/server-deletion#assumption:permanent-marker",
+              "hash": "3e3fa62e9c1fb8467300264830bc198ead7cbf925e22c41bc0e17ec814b04da7"
             }
           ],
           "watched": []
@@ -69,22 +77,27 @@
           "id": "server-safety",
           "statement": "After the server commits the deletion, the ID stays absent and the deletion marker persists.",
           "operation": "prove",
+          "model": "design",
           "target": "safety",
-          "scope": "One initially live task ID. A delete can commit once. Any number of writes can follow.",
-          "assumptions": [
-            "Commit removes the live task and sets a permanent marker atomically.",
-            "Every write checks the marker."
+          "examines": [
+            "never-reappears"
           ],
+          "assumes": [
+            "every-write-checks"
+          ],
+          "scope": "One initially live task ID. A delete can commit once. Any number of writes can follow.",
           "limits": [
             "No device state, ID reuse or undo."
-          ],
-          "model": "design"
+          ]
         },
         "models": [
           {
             "id": "design",
             "file": "designs/server.spock",
             "meaning": "A deletion marker prevents later writes from restoring a server entry.",
+            "assumes": [
+              "permanent-marker"
+            ],
             "about": [
               "commit",
               "write"
@@ -93,7 +106,7 @@
             "path": "server/forma/server-deletion/designs/server.spock",
             "theory": "server/forma/server-deletion",
             "represents": "proposal",
-            "source": "struct State {\n    server_live: Bool,\n    committed: Bool,\n    write_after_commit: Bool,\n}\n\nimpl State {\n    action init() -> State {\n        State { server_live: true, committed: false, write_after_commit: false }\n    }\n\n    action commit_delete(self) -> State {\n        require !self.committed;\n        Self { ..self, server_live: false, committed: true }\n    }\n\n    action write(self) -> State {\n        Self {\n            ..self,\n            server_live: !self.committed,\n            write_after_commit: self.committed,\n        }\n    }\n\n    action next(self) -> State {\n        any { self.commit_delete(), self.write() }\n    }\n\n    fn never_reappears(self) -> Bool {\n        self.committed ==> !self.server_live\n    }\n\n    fn marker_persists(self, after: State) -> Bool {\n        self.committed ==> after.committed\n    }\n\n    fn write_reached() -> Temporal {\n        possibly(fn(s: State) { s.committed && s.write_after_commit })\n    }\n}\n\nmodel safety {\n    init = State::init;\n    next = State::next;\n    invariants = [State::never_reappears];\n    inductive = [State::never_reappears];\n    step_properties = [State::marker_persists];\n    deadlock = false;\n}\n\nmodel later_write {\n    init = State::init;\n    next = State::next;\n    properties = [State::write_reached];\n    deadlock = false;\n}\n"
+            "source": "const CHECK_MARKER: Bool;\n\nstruct State {\n    server_live: Bool,\n    committed: Bool,\n    write_after_commit: Bool,\n}\n\nimpl State {\n    action init() -> State {\n        State { server_live: true, committed: false, write_after_commit: false }\n    }\n\n    action commit_delete(self) -> State {\n        require !self.committed;\n        Self { ..self, server_live: false, committed: true }\n    }\n\n    action write(self) -> State {\n        Self {\n            ..self,\n            server_live: !(CHECK_MARKER && self.committed),\n            write_after_commit: self.committed,\n        }\n    }\n\n    action next(self) -> State {\n        any { self.commit_delete(), self.write() }\n    }\n\n    fn never_reappears(self) -> Bool {\n        self.committed ==> !self.server_live\n    }\n\n    fn marker_persists(self, after: State) -> Bool {\n        self.committed ==> after.committed\n    }\n\n    fn write_reached() -> Temporal {\n        possibly(fn(s: State) { s.committed && s.write_after_commit })\n    }\n}\n\nmodel safety {\n    const CHECK_MARKER = true;\n    init = State::init;\n    next = State::next;\n    invariants = [State::never_reappears];\n    inductive = [State::never_reappears];\n    step_properties = [State::marker_persists];\n    deadlock = false;\n}\n\n// One write path that never looks at the marker.\nmodel unchecked {\n    ..safety;\n    const CHECK_MARKER = false;\n}\n\nmodel later_write {\n    const CHECK_MARKER = true;\n    init = State::init;\n    next = State::next;\n    properties = [State::write_reached];\n    deadlock = false;\n}\n"
           }
         ],
         "structure": [
@@ -129,14 +142,14 @@
                 "file": "designs/server.spock",
                 "term": "committed: true",
                 "lines": [
-                  14
+                  16
                 ]
               }
             ],
             "theory": "server/forma/server-deletion"
           },
           {
-            "id": "claim:never-reappears",
+            "id": "property:never-reappears",
             "meaning": "After commit the same ID never becomes live again on the server.",
             "dependsOn": [
               "state:deleted"
@@ -146,7 +159,41 @@
                 "file": "designs/server.spock",
                 "term": "self.committed ==> !self.server_live",
                 "lines": [
-                  30
+                  32
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          },
+          {
+            "id": "assumption:every-write-checks",
+            "meaning": "Every path that writes a task reads the marker first.",
+            "failsWhen": "An import, a migration or a second service writes to the store directly.",
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "const CHECK_MARKER = true;",
+                "lines": [
+                  45,
+                  61
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          },
+          {
+            "id": "assumption:permanent-marker",
+            "meaning": "The deletion and its marker commit together, and the marker never goes away.",
+            "failsWhen": "The marker expires, or a write can run between the deletion and the marker.",
+            "dependsOn": [
+              "state:deleted"
+            ],
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "Self { ..self, server_live: false, committed: true }",
+                "lines": [
+                  16
                 ]
               }
             ],
@@ -167,7 +214,7 @@
         "proved": 6,
         "failed": 0,
         "unknown": 0,
-        "seconds": 0.000047708,
+        "seconds": 0.000083959,
         "unchecked": [],
         "expected": "ok",
         "expectation_matched": true,
@@ -188,8 +235,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "CHECK_MARKER",
+          "value": "true"
+        }
+      ],
       "outcome": "proved",
-      "detail": "Spock prove checked safety. 6 of 6 obligations proved, 0 failed, 0 unknown.",
+      "detail": "Spock prove checked model safety. 6 of 6 obligations proved, 0 failed, 0 unknown.",
       "steps": [],
       "expected": "proved",
       "asExpected": true
@@ -197,8 +251,8 @@
     {
       "id": "later-write",
       "basis": {
-        "execution": "3b7ef48e2aab7b7b01818acac91d78bccca986c1de3c078f38d69795eb6be84f",
-        "interpretation": "8ca11409d7fb0a4fc6a8a126f8bb5ab037fe11c1fe0df5501a5739e016b9c21b",
+        "execution": "4c2723d25346f2c0a43fc1b613ac2f2f6dc6e1e9d07c39709ffe4b3818f3e5f1",
+        "interpretation": "1135800273c7780991a4ac394eaac1e05a2ae3176b5936b87bdfb091e7afdf87",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -208,12 +262,12 @@
           "sources": [
             {
               "file": "designs/server.spock",
-              "hash": "c396f4b212f1da70b93c2a3da30003bbea75b89d2db3df34cb0c0b6c1b0f1b3d"
+              "hash": "249bd7d6c4892f49dda92ed20d75c0ed09157a7b058409e2d4c9eb0a2f76ff17"
             }
           ]
         },
         "meaning": {
-          "experiment": "aa2dad54ca30d495d7024bb9c3ca11d032da4964bb9a70b7623ef7143f7d87ba",
+          "experiment": "14371609e9f6ba6a9e6106b12e94742da06646f153a5e82b6c825904c6a73dd8",
           "structure": [
             {
               "ref": "commit",
@@ -235,13 +289,21 @@
           "models": [
             {
               "ref": "server/forma/server-deletion#design",
-              "hash": "f8c824a065d970d8a18bfc2e698eead32eeb3da451a2906c14c2e5eb3b6a106e"
+              "hash": "f36a877478290717fd4ff5c5ff08a3dddf5b12671db289c0feb583b137e37bfa"
             }
           ],
           "subjects": [
             {
+              "ref": "server/forma/server-deletion#assumption:every-write-checks",
+              "hash": "c30b835974d0a8241c72103736d5331dc9a730914aa093155acccaa6c64ef447"
+            },
+            {
               "ref": "server/forma/server-deletion#state:deleted",
-              "hash": "64edb02dd7cecdf32332f2f0993292609a053fdd527034c86ca8dfe1e3317973"
+              "hash": "579a0e9d8d778fd27c4bdf75397866187cca38462aa17cb029df40b13c7768bd"
+            },
+            {
+              "ref": "server/forma/server-deletion#assumption:permanent-marker",
+              "hash": "3e3fa62e9c1fb8467300264830bc198ead7cbf925e22c41bc0e17ec814b04da7"
             }
           ],
           "watched": []
@@ -252,26 +314,29 @@
           "id": "later-write",
           "statement": "A write attempt can follow a committed deletion.",
           "operation": "check",
-          "target": "later_write",
-          "scope": "One initially live task ID and a write after deletion.",
-          "assumptions": [
-            "The server can receive a write even after marking an ID deleted."
-          ],
-          "limits": [
-            "One possible order gives no progress guarantee."
-          ],
           "model": "design",
+          "target": "later_write",
           "control": {
             "for": "server-safety",
             "kind": "witness",
             "name": "State::write_reached"
-          }
+          },
+          "assumes": [
+            "every-write-checks"
+          ],
+          "scope": "One initially live task ID and a write after deletion. The server can receive that write at any time.",
+          "limits": [
+            "One possible order gives no progress guarantee."
+          ]
         },
         "models": [
           {
             "id": "design",
             "file": "designs/server.spock",
             "meaning": "A deletion marker prevents later writes from restoring a server entry.",
+            "assumes": [
+              "permanent-marker"
+            ],
             "about": [
               "commit",
               "write"
@@ -280,7 +345,7 @@
             "path": "server/forma/server-deletion/designs/server.spock",
             "theory": "server/forma/server-deletion",
             "represents": "proposal",
-            "source": "struct State {\n    server_live: Bool,\n    committed: Bool,\n    write_after_commit: Bool,\n}\n\nimpl State {\n    action init() -> State {\n        State { server_live: true, committed: false, write_after_commit: false }\n    }\n\n    action commit_delete(self) -> State {\n        require !self.committed;\n        Self { ..self, server_live: false, committed: true }\n    }\n\n    action write(self) -> State {\n        Self {\n            ..self,\n            server_live: !self.committed,\n            write_after_commit: self.committed,\n        }\n    }\n\n    action next(self) -> State {\n        any { self.commit_delete(), self.write() }\n    }\n\n    fn never_reappears(self) -> Bool {\n        self.committed ==> !self.server_live\n    }\n\n    fn marker_persists(self, after: State) -> Bool {\n        self.committed ==> after.committed\n    }\n\n    fn write_reached() -> Temporal {\n        possibly(fn(s: State) { s.committed && s.write_after_commit })\n    }\n}\n\nmodel safety {\n    init = State::init;\n    next = State::next;\n    invariants = [State::never_reappears];\n    inductive = [State::never_reappears];\n    step_properties = [State::marker_persists];\n    deadlock = false;\n}\n\nmodel later_write {\n    init = State::init;\n    next = State::next;\n    properties = [State::write_reached];\n    deadlock = false;\n}\n"
+            "source": "const CHECK_MARKER: Bool;\n\nstruct State {\n    server_live: Bool,\n    committed: Bool,\n    write_after_commit: Bool,\n}\n\nimpl State {\n    action init() -> State {\n        State { server_live: true, committed: false, write_after_commit: false }\n    }\n\n    action commit_delete(self) -> State {\n        require !self.committed;\n        Self { ..self, server_live: false, committed: true }\n    }\n\n    action write(self) -> State {\n        Self {\n            ..self,\n            server_live: !(CHECK_MARKER && self.committed),\n            write_after_commit: self.committed,\n        }\n    }\n\n    action next(self) -> State {\n        any { self.commit_delete(), self.write() }\n    }\n\n    fn never_reappears(self) -> Bool {\n        self.committed ==> !self.server_live\n    }\n\n    fn marker_persists(self, after: State) -> Bool {\n        self.committed ==> after.committed\n    }\n\n    fn write_reached() -> Temporal {\n        possibly(fn(s: State) { s.committed && s.write_after_commit })\n    }\n}\n\nmodel safety {\n    const CHECK_MARKER = true;\n    init = State::init;\n    next = State::next;\n    invariants = [State::never_reappears];\n    inductive = [State::never_reappears];\n    step_properties = [State::marker_persists];\n    deadlock = false;\n}\n\n// One write path that never looks at the marker.\nmodel unchecked {\n    ..safety;\n    const CHECK_MARKER = false;\n}\n\nmodel later_write {\n    const CHECK_MARKER = true;\n    init = State::init;\n    next = State::next;\n    properties = [State::write_reached];\n    deadlock = false;\n}\n"
           }
         ],
         "structure": [
@@ -309,6 +374,22 @@
         ],
         "subjects": [
           {
+            "id": "assumption:every-write-checks",
+            "meaning": "Every path that writes a task reads the marker first.",
+            "failsWhen": "An import, a migration or a second service writes to the store directly.",
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "const CHECK_MARKER = true;",
+                "lines": [
+                  45,
+                  61
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          },
+          {
             "id": "state:deleted",
             "meaning": "The server has committed the deletion of this task ID.",
             "bindings": [
@@ -316,7 +397,25 @@
                 "file": "designs/server.spock",
                 "term": "committed: true",
                 "lines": [
-                  14
+                  16
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          },
+          {
+            "id": "assumption:permanent-marker",
+            "meaning": "The deletion and its marker commit together, and the marker never goes away.",
+            "failsWhen": "The marker expires, or a write can run between the deletion and the marker.",
+            "dependsOn": [
+              "state:deleted"
+            ],
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "Self { ..self, server_live: false, committed: true }",
+                "lines": [
+                  16
                 ]
               }
             ],
@@ -336,7 +435,7 @@
         "distinct": 3,
         "generated": 5,
         "depth": 3,
-        "seconds": 0.000114542,
+        "seconds": 0.000130667,
         "unchecked": [],
         "trace": [],
         "witnesses": [
@@ -385,8 +484,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "CHECK_MARKER",
+          "value": "true"
+        }
+      ],
       "outcome": "witness",
-      "detail": "Spock check returned ok for later_write. 3 distinct states, 5 generated, depth 3. A reachability witness reaches State::write_reached in 3 states.",
+      "detail": "Spock check returned ok for model later_write. 3 distinct states, 5 generated, depth 3. A reachability witness reaches State::write_reached in 3 states.",
       "steps": [
         {
           "label": "Initial state",
@@ -416,8 +522,286 @@
       "expected": "witness",
       "asExpected": true,
       "required": "State::write_reached"
+    },
+    {
+      "id": "skip-marker",
+      "basis": {
+        "execution": "a5e276d5bbe262a5e878ecf384ba7ca8ebe957f875f085d433e95864265d8e15",
+        "interpretation": "12a57e8c9e3e4d2f1e793897145dca72a82b191e7f2ae0d6d85c1df893c0e2cd",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "unchecked",
+          "entry": "designs/server.spock",
+          "sources": [
+            {
+              "file": "designs/server.spock",
+              "hash": "249bd7d6c4892f49dda92ed20d75c0ed09157a7b058409e2d4c9eb0a2f76ff17"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "79d5879ac6c82dae50b39f769200e03736e18f73fbbc277d12e82b21fb633d63",
+          "structure": [
+            {
+              "ref": "commit",
+              "hash": "12fdb8710eb6879871751b1d7066e22e7b3507c5a7851599c33a25c9c707040c"
+            },
+            {
+              "ref": "device",
+              "hash": "17ec7a5753c16329f4b47157ca4ed3bf916a54fb303b5162caf88f1eec5d5b0e"
+            },
+            {
+              "ref": "server",
+              "hash": "17632157ca15e540ae1faa57188eba4de0c4e5884fc91654b8daf3e81973156c"
+            },
+            {
+              "ref": "write",
+              "hash": "764221a8e1aecb4d182e2b9a1900d0fa22d2a49387d2f9e54c01a555722eaee4"
+            }
+          ],
+          "models": [
+            {
+              "ref": "server/forma/server-deletion#design",
+              "hash": "4d01aecbf5a71763191c81bcf6af6f1c938f5d6dab536c0b4c00e14bb7412726"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "server/forma/server-deletion#state:deleted",
+              "hash": "579a0e9d8d778fd27c4bdf75397866187cca38462aa17cb029df40b13c7768bd"
+            },
+            {
+              "ref": "server/forma/server-deletion#property:never-reappears",
+              "hash": "3cdecd2334ba2ec63abe09a8622636e90dfac238a945f3d30fddd36b6a7e3078"
+            },
+            {
+              "ref": "server/forma/server-deletion#assumption:permanent-marker",
+              "hash": "3e3fa62e9c1fb8467300264830bc198ead7cbf925e22c41bc0e17ec814b04da7"
+            }
+          ],
+          "watched": []
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "skip-marker",
+          "statement": "A deleted ID stays absent even when one write path skips the marker.",
+          "operation": "check",
+          "model": "design",
+          "target": "unchecked",
+          "control": {
+            "for": "server-safety",
+            "kind": "fault",
+            "name": "State::never_reappears"
+          },
+          "examines": [
+            "never-reappears"
+          ],
+          "scope": "Change only the write. The deletion still removes the task and sets the marker.",
+          "limits": [
+            "One faulty path is enough to restore the task. The history does not say which paths a real server has."
+          ]
+        },
+        "models": [
+          {
+            "id": "design",
+            "file": "designs/server.spock",
+            "meaning": "A deletion marker prevents later writes from restoring a server entry.",
+            "assumes": [
+              "permanent-marker"
+            ],
+            "about": [
+              "commit",
+              "write"
+            ],
+            "ref": "server/forma/server-deletion#design",
+            "path": "server/forma/server-deletion/designs/server.spock",
+            "theory": "server/forma/server-deletion",
+            "represents": "fault",
+            "source": "const CHECK_MARKER: Bool;\n\nstruct State {\n    server_live: Bool,\n    committed: Bool,\n    write_after_commit: Bool,\n}\n\nimpl State {\n    action init() -> State {\n        State { server_live: true, committed: false, write_after_commit: false }\n    }\n\n    action commit_delete(self) -> State {\n        require !self.committed;\n        Self { ..self, server_live: false, committed: true }\n    }\n\n    action write(self) -> State {\n        Self {\n            ..self,\n            server_live: !(CHECK_MARKER && self.committed),\n            write_after_commit: self.committed,\n        }\n    }\n\n    action next(self) -> State {\n        any { self.commit_delete(), self.write() }\n    }\n\n    fn never_reappears(self) -> Bool {\n        self.committed ==> !self.server_live\n    }\n\n    fn marker_persists(self, after: State) -> Bool {\n        self.committed ==> after.committed\n    }\n\n    fn write_reached() -> Temporal {\n        possibly(fn(s: State) { s.committed && s.write_after_commit })\n    }\n}\n\nmodel safety {\n    const CHECK_MARKER = true;\n    init = State::init;\n    next = State::next;\n    invariants = [State::never_reappears];\n    inductive = [State::never_reappears];\n    step_properties = [State::marker_persists];\n    deadlock = false;\n}\n\n// One write path that never looks at the marker.\nmodel unchecked {\n    ..safety;\n    const CHECK_MARKER = false;\n}\n\nmodel later_write {\n    const CHECK_MARKER = true;\n    init = State::init;\n    next = State::next;\n    properties = [State::write_reached];\n    deadlock = false;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "commit",
+            "from": "device",
+            "to": "server",
+            "title": "The device sends the deletion after reconnecting"
+          },
+          {
+            "id": "device",
+            "kind": "component",
+            "name": "Offline device"
+          },
+          {
+            "id": "server",
+            "kind": "component",
+            "name": "Task server"
+          },
+          {
+            "id": "write",
+            "from": "device",
+            "to": "server",
+            "title": "An earlier edit reaches the server"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "state:deleted",
+            "meaning": "The server has committed the deletion of this task ID.",
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "committed: true",
+                "lines": [
+                  16
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          },
+          {
+            "id": "property:never-reappears",
+            "meaning": "After commit the same ID never becomes live again on the server.",
+            "dependsOn": [
+              "state:deleted"
+            ],
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "self.committed ==> !self.server_live",
+                "lines": [
+                  32
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          },
+          {
+            "id": "assumption:permanent-marker",
+            "meaning": "The deletion and its marker commit together, and the marker never goes away.",
+            "failsWhen": "The marker expires, or a write can run between the deletion and the marker.",
+            "dependsOn": [
+              "state:deleted"
+            ],
+            "bindings": [
+              {
+                "file": "designs/server.spock",
+                "term": "Self { ..self, server_live: false, committed: true }",
+                "lines": [
+                  16
+                ]
+              }
+            ],
+            "theory": "server/forma/server-deletion"
+          }
+        ],
+        "watched": []
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "server.spock",
+        "model": "unchecked",
+        "outcome": {
+          "kind": "invariant",
+          "name": "State::never_reappears"
+        },
+        "distinct": 3,
+        "generated": 4,
+        "depth": 3,
+        "seconds": 0.000406416,
+        "unchecked": [],
+        "trace": [
+          {
+            "action": null,
+            "args": [],
+            "state": {
+              "server_live": true,
+              "committed": false,
+              "write_after_commit": false
+            }
+          },
+          {
+            "action": "State::commit_delete",
+            "args": [],
+            "state": {
+              "server_live": false,
+              "committed": true,
+              "write_after_commit": false
+            }
+          },
+          {
+            "action": "State::write",
+            "args": [],
+            "state": {
+              "server_live": true,
+              "committed": true,
+              "write_after_commit": true
+            }
+          }
+        ],
+        "expected": "ok",
+        "expectation_matched": false,
+        "passed": false
+      },
+      "properties": [
+        {
+          "kind": "invariant",
+          "name": "State::never_reappears"
+        },
+        {
+          "kind": "inductive",
+          "name": "State::never_reappears"
+        },
+        {
+          "kind": "step property",
+          "name": "State::marker_persists"
+        }
+      ],
+      "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "CHECK_MARKER",
+          "value": "false"
+        }
+      ],
+      "outcome": "counterexample",
+      "detail": "Spock check found a run in model unchecked that violates invariant State::never_reappears. 3 distinct states, 4 generated, depth 3.",
+      "steps": [
+        {
+          "label": "Initial state",
+          "values": {
+            "server_live": true,
+            "committed": false,
+            "write_after_commit": false
+          }
+        },
+        {
+          "label": "State::commit_delete",
+          "values": {
+            "server_live": false,
+            "committed": true,
+            "write_after_commit": false
+          }
+        },
+        {
+          "label": "State::write",
+          "values": {
+            "server_live": true,
+            "committed": true,
+            "write_after_commit": true
+          }
+        }
+      ],
+      "expected": "counterexample",
+      "asExpected": true,
+      "required": "State::never_reappears"
     }
   ],
   "after": [],
-  "digest": "dca177f1def52dc7d09c77428ee48f6fbaa2e5c53673f1bcf861602c50ebb023"
+  "digest": "4e0e6eb8fccb4bf39d1e47b8ccd433282ec5481d3d718dd0a550d8efb61a739e"
 }

@@ -14,7 +14,7 @@ export interface Page {
   readonly style: string;
 }
 
-export class BuildError extends Data.TaggedError('BuildError')<{ message: string }> {}
+class BuildError extends Data.TaggedError('BuildError')<{ message: string }> {}
 
 function missing(folder: string) {
   return new BuildError({ message: `The Explorer build in ${folder} is incomplete. In a checkout run ${BUILD}. For an installed package, install it again.` });

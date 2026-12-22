@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { command } from '../src/commands.mjs';
 import { print } from '../src/print.mjs';
-import { fixture, repository } from './fixture.mjs';
+import { fixture, repository, request } from './fixture.mjs';
 
 const model = 'forma/delivery/designs/delivery.spock';
 
@@ -26,6 +26,12 @@ test('one or more explicit paths can be absolute, missing or relative to a neste
   assert.equal(result.affected.length, 3);
   assert.match(print('impact', result), /No declared dependency for 1 file/);
   assert.equal((await doIt('impact', join(root, model))).path, model);
+  // Below a file there is nothing, as when a program took the place of a folder.
+  assert.deepEqual((await doIt('impact', model + '/main')).missing, [model + '/main']);
+  // A link above the project leads into it, even to a file that is gone.
+  const above = join(fixture(t).root, 'link');
+  symlinkSync(root, above);
+  assert.deepEqual((await doIt('impact', join(above, model), join(above, 'gone/file'))).files, [model, 'gone/file']);
   write('worker/forma/empty/theory.json', {});
   const selected = await doIt('impact', model, 'new folder', '--area', 'forma');
   assert.equal(selected.selection.area, 'forma');
@@ -48,8 +54,14 @@ test('a Git change groups the affected experiments, lists both sides of a move a
   assert.ok(!before.files.includes('note.ignored'));
   git('commit', '-m', 'Before');
   const first = git('rev-parse', 'HEAD');
+  // A copied or touched file has a new time and the same bytes.
+  utimesSync(join(root, model), new Date(), new Date(Date.now() + 5000));
+  // Git would keep half of a split index in its own folder, whoever asked.
+  git('config', 'core.splitIndex', 'true');
   const clean = await doIt('impact');
   assert.deepEqual(clean.files, []);
+  assert.deepEqual(readdirSync(join(root, '.git')).filter((name) => name.startsWith('sharedindex')), []);
+  git('config', '--unset', 'core.splitIndex');
   assert.match(print('impact', clean), /No changed files/);
   git('mv', implementation, 'worker.js');
   const path = 'forma/delivery/analysis/once.json';
@@ -78,7 +90,7 @@ test('a Git change groups the affected experiments, lists both sides of a move a
   await assert.rejects(doIt('impact', '--base', 'absent'), /No commit/);
 });
 
-test('a renamed scheduler leads back to each editable watch, including shared premises, once', async (t) => {
+test('a renamed scheduler leads back to each editable watch, including shared assumptions, once', async (t) => {
   const { root, doIt, read, write } = fixture(t);
   cpSync(new URL('../../../examples/reminders/', import.meta.url), root, { recursive: true });
   const from = 'src/scheduler/scheduler.js', to = 'src/scheduler/clock.js';
@@ -92,16 +104,16 @@ test('a renamed scheduler leads back to each editable watch, including shared pr
   const terms = dir + 'vocabulary.json';
   const locations = [
     ...['after-snooze', 'after-stop', 'driver', 'one-call'].map((id) => [dir + 'conformance/' + id + '.json', id]),
-    [terms, 'premise:after-send'], [terms, 'premise:observer'],
+    [terms, 'assumption:after-send'], [terms, 'assumption:observer'],
   ];
   assert.deepEqual(before.declarations, [
     ...locations.map(([file, id]) => ({ path: from, file, id, field: 'watch' })),
     { path: from, file: 'forma/components/scheduler/behaviours/retry.json', id: 'retry', field: 'files' },
     { path: from, file: 'forma/system.json', id: 'scheduler', field: 'files' },
   ]);
-  assert.match(print('impact', before), /scheduler\.js → forma\/attempts\/vocabulary.json · premise:observer · watch/);
+  assert.match(print('impact', before), /scheduler\.js → forma\/attempts\/vocabulary.json · assumption:observer · watch/);
   const review = (await doIt('review')).work.find((w) => w.id === 'after-snooze');
-  assert.match(review.reasons[0], /after-snooze.json · after-snooze · watch.*vocabulary.json · premise:observer · watch/);
+  assert.match(review.reasons[0], /after-snooze.json · after-snooze · watch.*vocabulary.json · assumption:observer · watch/);
   for (const file of new Set(before.declarations.map((d) => d.file))) {
     write(file, read(file).replaceAll(from, to));
   }
@@ -120,8 +132,8 @@ test('a renamed scheduler leads back to each editable watch, including shared pr
 test('a selected area retains declaration paths in a different owner even for missing inputs', async (t) => {
   const { doIt, save, define, read, write } = fixture(t);
   const base = define('worker/forma/bound', []);
-  base.subjects = [{ id: 'premise:limit', meaning: 'Two calls at most.', watch: ['project:lib/bound.js'] }];
-  base.models[0].uses = ['premise:limit'];
+  base.subjects = [{ id: 'assumption:limit', meaning: 'Two calls at most.', watch: ['project:lib/bound.js'] }];
+  base.models[0].assumes = ['limit'];
   save('worker/forma/bound', base);
   const root = 'editor/forma/delivery';
   await doIt('init', 'delivery', '--example', '--area', 'editor/forma');
@@ -131,18 +143,19 @@ test('a selected area retains declaration paths in a different owner even for mi
   const options = ['--area', 'editor/forma'];
   const part = await doIt('impact', 'lib/bound.js', ...options);
   assert.deepEqual(part.declarations, [{ path: 'lib/bound.js', file: 'worker/forma/bound/vocabulary.json',
-    id: 'premise:limit', field: 'watch' }]);
+    id: 'assumption:limit', field: 'watch' }]);
   assert.equal(part.affected.length, 3);
   const reading = await doIt('review', ...options);
-  assert.ok(reading.work.every((w) => w.reasons[0].includes('worker/forma/bound/vocabulary.json · premise:limit · watch')));
+  assert.ok(reading.work.every((w) => w.reasons[0].includes('worker/forma/bound/vocabulary.json · assumption:limit · watch')));
   write('lib/bound.js', 'const bound = 2');
   const local = root + '/designs/delivery.spock';
   write(local, read(local).replace('const REMEMBER = true;', 'const REMEMBER = false;'));
   const blocked = (await doIt('review', ...options)).work.find((item) => item.id === 'once');
   assert.match(blocked.reasons[0], /Lost binding.*editor\/forma\/delivery\/vocabulary.json/);
   const files = await doIt('impact', root + '/designs/delivery.spock', ...options);
-  assert.deepEqual(files.declarations.map(({ file, field }) => [file, field]), [
-    [root + '/theory.json', 'file'], [root + '/vocabulary.json', 'bindings[].file'],
+  assert.deepEqual(files.declarations.map(({ file, id, field }) => [file, id, field]), [
+    [root + '/theory.json', 'service', 'file'],
+    ...['assumption:retention', 'property:one-change'].map((id) => [root + '/vocabulary.json', id, 'bindings[].file']),
   ]);
 });
 
@@ -162,7 +175,38 @@ test('a Git comparison leaves configured helpers idle and refuses an ignored pro
   assert.deepEqual((await doIt('impact')).files, ['version.txt']);
   assert.equal(existsSync(join(root, 'marker')), false);
   await assert.rejects(command(['--project', 'ignored', 'impact'], root), /Git ignores/);
+  await assert.rejects(command(['--project', '.git', 'impact'], root), /outside a Git worktree/);
   assert.deepEqual((await command(['--project', 'ignored', 'impact', 'notes'], root)).result.files, ['notes']);
+});
+
+// A script can save, commit and edit within one second. Git then has only
+// the age of its index to tell it that the times prove nothing.
+test('an edit of the same size in the second of the last commit is still a change', async (t) => {
+  const { root, write, doIt } = fixture(t);
+  const git = repository(root), then = new Date(Math.floor(Date.now() / 1000 - 60) * 1000);
+  const save = (path, text) => { write(path, text); utimesSync(join(root, path), then, then); };
+  await doIt('init', 'delivery', '--example');
+  git('config', 'core.trustctime', 'false');
+  save('prices', '10');
+  git('add', '.');
+  git('commit', '-m', 'Before');
+  // The index is written at the very end of that second. Rounded, its time
+  // would fall into the next one.
+  const late = then / 1000 + 0.9997;
+  utimesSync(join(root, '.git/index'), late, late);
+  save('prices', '11');
+  assert.deepEqual((await doIt('impact')).files, ['prices']);
+});
+
+test('a file under another spelling leads to whatever names it, and only while the disk finds it there', async (t) => {
+  const { root, doIt, define, write } = fixture(t), path = 'src/Caf\u00e9.js';
+  define('forma/count', [request('main', 'check', { watch: [path] })]);
+  write(path, 'export const limit = 2;');
+  const others = ['src/Cafe\u0301.js', 'SRC/Caf\u00e9.js'], reached = async (name) => (await doIt('impact', name)).affected.map((v) => v.experiment);
+  if (!others.every((name) => existsSync(join(root, name)))) return t.skip('This disk tells the spellings apart.');
+  for (const name of [path, ...others]) assert.deepEqual(await reached(name), ['main'], name);
+  rmSync(join(root, path));
+  assert.deepEqual([await reached(path), await reached(others[1])], [['main'], []]);
 });
 
 test('an explicit project and a detached worktree keep changes relative to the selected directory', async (t) => {
@@ -184,4 +228,59 @@ test('an explicit project and a detached worktree keep changes relative to the s
   assert.deepEqual(result.files, [model, 'prices', 'untracked']);
   assert.equal(result.affected.length, 3);
   assert.equal((await local('impact', model)).path, model);
+});
+
+test('a file answers for every spelling under which the disk finds it, and for each of them once', async (t) => {
+  const { root, doIt, define, write } = fixture(t);
+  write('src/Store.js', 'one');
+  if (!existsSync(join(root, 'src/store.js'))) return t.skip('This disk tells the two spellings apart.');
+  define('forma/bounds', [request('first', 'check', { watch: ['src/Store.js'] }), request('second', 'check', { watch: ['SRC/store.js'] })]);
+  const asked = async (...paths) => {
+    const { affected, declarations, unused } = await doIt('impact', ...paths);
+    return [affected.map((v) => v.experiment + ' ' + v.files.map((f) => f.path)), declarations.map((d) => d.path), unused];
+  };
+  const both = [['first src/Store.js', 'second SRC/store.js'], ['SRC/store.js', 'src/Store.js'], []];
+  for (const path of ['src/Store.js', 'SRC/store.js', 'src/store.js', 'SRC/STORE.JS']) {
+    const [affected, places, unused] = await asked(path);
+    assert.deepEqual([affected.toSorted(), places.toSorted(), unused], both, path);
+  }
+  // The two ways to write an accent are two spellings as well.
+  write('src/caf\u00e9.js', 'one');
+  define('forma/bounds', [request('first', 'check', { watch: ['src/cafe\u0301.js'] })]);
+  assert.deepEqual((await asked('src/caf\u00e9.js'))[0], ['first src/cafe\u0301.js']);
+});
+
+test('a rename of one letter keeps the old name declared and shows the new one as undeclared', async (t) => {
+  const { root, doIt, define, write } = fixture(t), git = repository(root);
+  write('.gitignore', '.index\n');
+  write('src/math.js', 'one');
+  define('forma/bounds', [request('first', 'check', { watch: ['src/math.js'] })]);
+  git('add', '.');
+  git('commit', '-m', 'Before');
+  git('mv', 'src/math.js', 'src/Math.js');
+  const { files, affected, declarations, unused } = await doIt('impact');
+  assert.deepEqual(files, ['src/Math.js', 'src/math.js']);
+  assert.deepEqual(affected.map((v) => v.files.map((f) => f.path)), [['src/math.js']]);
+  assert.deepEqual([declarations.length, unused], [1, ['src/Math.js']]);
+});
+
+test('what Git advises can be copied, and a worktree without its repository is not taken for no worktree', async (t) => {
+  const { root, doIt, write } = fixture(t);
+  await assert.rejects(doIt('impact'), /^Error: Use forma --project \. impact FILE outside a Git worktree\.$/);
+  const git = repository(root);
+  write('app.js', 'one');
+  git('add', '.');
+  git('commit', '-m', 'Before');
+  process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER = '1';
+  t.after(() => { delete process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER; });
+  await assert.rejects(doIt('impact'), (error) => {
+    const advice = error.message.split('\n').find((line) => line.includes('safe.directory'));
+    assert.ok(advice.trim().endsWith(root), 'the folder ends the line');
+    return error.message.endsWith('\nSupply one or more paths to forma --project . impact.');
+  });
+  delete process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER;
+  const other = fixture(t).root;
+  git('worktree', 'add', '--quiet', '--force', join(other, 'linked'));
+  renameSync(join(root, '.git'), join(root, 'elsewhere'));
+  await assert.rejects(command(['--project', 'linked', 'impact'], other), /Cannot read Git changes\. fatal: not a git repository: .*\nSupply one or more paths/);
 });

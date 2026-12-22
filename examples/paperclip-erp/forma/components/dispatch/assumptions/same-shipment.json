@@ -1,0 +1,8 @@
+{
+  "title": "A repeated report names the same shipment",
+  "statement": "The operator repeats a report with the shipment identity and the cartons of the first one.",
+  "failsWhen": "The same handoff can be reported under a new shipment identity.",
+  "participants": [
+    "warehouse"
+  ]
+}

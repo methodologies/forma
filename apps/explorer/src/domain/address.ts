@@ -11,7 +11,7 @@ const view = Schema.Literals([
 const field = Schema.optional(Schema.String);
 const location = Schema.Struct({
   theory: field, view: Schema.optional(view),
-  part: field, behaviour: field, claim: field, state: field, file: field,
+  part: field, behaviour: field, property: field, assumption: field, state: field, file: field,
   filter: field, subject: field, model: field, line: field, finding: field, link: field,
   experiment: field, run: field, path: field, step: field,
   other: field, right: field, rightRun: field, rightPath: field, rightStep: field,

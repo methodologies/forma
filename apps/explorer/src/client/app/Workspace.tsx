@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { RouterProvider } from 'react-aria-components';
+import { entryAt, kinds } from '../../domain/accounts.ts';
 import type { Sheet } from '../../domain/reading.ts';
 import { partName } from '../../domain/system.ts';
-import { accountFor } from '../components/Reading.tsx';
 import { theoryLabel } from '../Filters.tsx';
 import { Missing } from '../primitives.tsx';
 import type { Reader } from '../reading/atoms.ts';
@@ -25,9 +25,8 @@ function pageTitle({ route, sheet }: Frame) {
   const section = route.view && route.view !== 'project' ?
     route.view[0]!.toUpperCase() + route.view.slice(1) : undefined;
   const part = route.part && partName(sheet.system, route.part);
-  const account = route.part ? accountFor(sheet, route.part) : undefined;
-  const heading = account?.behaviours.find((b) => b.id === route.behaviour)?.title ??
-    account?.claims.find((p) => p.id === route.claim)?.title;
+  const entry = kinds.map((kind) => route[kind]).find((id) => id !== undefined);
+  const heading = entry && entryAt(sheet.system.accounts, route.part + '/' + entry)?.title;
   const subject = route.experiment ?? route.file ?? route.subject ?? route.finding ?? route.model ?? part;
   const theory = route.theory && route.theory !== '*' ? theoryLabel(route.theory) : 'Project';
   return [heading, subject, route.run && 'Run ' + route.run, section, theory, sheet.view.title, 'Forma'].filter(Boolean).join(' · ');
@@ -64,7 +63,7 @@ export function Workspace({ reader, sheet, error, refresh, changed, loading }: P
   function page() {
     if (frame.view === 'system') return <System {...{ sheet, route, go }} />;
     if (frame.view) return <Directory {...{ sheet, route, go }} />;
-    if (!outline) return <Missing item="Theory" to={{ view: 'project' }}>Browse the theories</Missing>;
+    if (!outline) return <Missing item="Theory" sheet={sheet} to={{ view: 'project' }}>Browse the theories</Missing>;
     if (selected.error) return <p className="notice" role="alert">{selected.error}</p>;
     if (!selected.theory) return <p className="empty" role="status">Reading {theoryLabel(outline.key)}…</p>;
     return <TheoryPage t={selected.theory} {...{ sheet, outline, route, go, other }} />;

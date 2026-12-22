@@ -24,13 +24,13 @@ export function Help() {
       <Dialog className="dialog">{({ close }) => <>
         <div className="row"><Heading slot="title">Reading a theory</Heading><Button className="tool" onPress={close}>Close</Button></div>
         <div className="guideSpread"><Legend /><div>
-          <p>Choose a component in System. A behaviour describes how it responds. A claim states something about one or more behaviours. Open a finding to see the evidence and its limits.</p>
+          <p>Choose a component in System. Its behaviours describe how it responds. Its properties state what must be true of it. Its assumptions name what it takes for granted.</p>
+          <h3>A property and its evidence</h3>
+          <p>A property appears twice, in words and as the version an experiment checked. Compare the two. Then read which findings support or challenge it, what they assume and which fault has broken it.</p>
           <h3>An investigation</h3>
-          <p>A theory keeps the argument behind a decision. Its Map leads from findings to evidence. A model and a program can answer different parts of the same claim.</p>
+          <p>A theory keeps the argument behind a decision. Its Map leads from findings to evidence. A model and a program can answer different parts of the same question.</p>
           <h3>The commitment in Intent</h3>
           <p>A discovery can lead to a proposal. A Check in Intent can lead to several experiments. The owner decides what to require.</p>
-          <h3>Analysis of a claim</h3>
-          <p>Look for an investigation that reaches the disputed case. An expected counterexample can show that a property catches a deliberate fault.</p>
           <h3>Refinement between models</h3>
           <p>Follow a refinement up from the detailed model. Read what the mapping hides. Check the targets before joining two results.</p>
           <h3>Conformance with software</h3>

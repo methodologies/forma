@@ -28,7 +28,7 @@ test('the CLI and Explorer group the same records, including cross-area project 
     assert.deepEqual(rows(view.pages[page]).map((i) => i.id).sort(), data.map((v) => v[field]).sort());
   }
   assert.deepEqual(names(view.pages.checks), ['Behaviors']);
-  assert.deepEqual(names(view.pages.subjects), ['Claims', 'Premises', 'Entities']);
+  assert.deepEqual(names(view.pages.subjects), ['Properties', 'Assumptions', 'Entities']);
   assert.deepEqual(names(view.pages.files), [
     'Watched files', 'Drivers, recorders and recordings', 'Models', 'Definitions',
     'Intent records', 'Tied tests', 'Cited findings', 'System context', 'Component accounts',
@@ -38,7 +38,7 @@ test('the CLI and Explorer group the same records, including cross-area project 
   assert.deepEqual(labels(r.groups), ['occurrences/implementations/worker.spock']);
   assert.equal(rows(r.groups)[0].id, 'forma/occurrences/implementations/worker.spock');
   assert.deepEqual((await doIt('view', 'review', '--theory', 'attempts')).groups, []);
-  assert.deepEqual(labels((await doIt('view', 'subjects', '--filter', 'observer notifier')).groups), ['premise:observer']);
+  assert.deepEqual(labels((await doIt('view', 'subjects', '--filter', 'observer notifier')).groups), ['assumption:observer']);
   assert(!print('view', await doIt('view')).includes('forma/'));
   await assert.rejects(doIt('view', 'all'), /Choose/);
   await assert.rejects(doIt('view', 'files', '--group', 'Unknown'), /No group/);
@@ -174,6 +174,8 @@ test('every model stage is a route, even when combined with a topic or area', as
   assert.deepEqual(rows(found.groups).flatMap((item) => item.matchedModels ?? []),
     [{ id: 'requests', role: 'implementation', path: 'forma/attempts/implementations/requests.spock' }]);
   const files = await doIt('view', 'files', '--filter', 'notifier');
+  // A file that no theory uses is listed without a separator that leads nowhere.
+  assert.doesNotMatch(print('view', await doIt('view', 'files', '--filter', 'component.json')), / · $/m);
   assert.deepEqual(labels(files.groups), [
     'src/notify/notifier.js', 'attempts/implementations/requests.spock',
     'forma/system.json', 'intent/description/src/notify/notifier.js.md',
@@ -244,7 +246,7 @@ test('exact addresses, unknown labels and an invalid view leave the record reada
   assert.equal((await doIt('view')).warnings, undefined);
   write(file, '{');
   const broken = read(file);
-  await assert.rejects(doIt('view'), /forma\/view.json.*forma map/s);
+  await assert.rejects(doIt('view'), /forma\/view.json.*Use forma --project \. map/s);
   assert.deepEqual(await doIt('read', 'forma/attempts'), initial);
   assert.deepEqual(await doIt('review', 'forma/attempts', '--strict'), { theories: 1, work: [] });
   const map = await doIt('map');

@@ -23,7 +23,7 @@ export function filesUnder(root, prefix = '') {
  * every file under library/src and apps/cli/src, in sorted path order, each as its path, a NUL, its length in bytes, a NUL,
  * and its bytes.
  */
-export function sourceDigest(root = fileURLToPath(new URL('../../', import.meta.url))) {
+function sourceDigest(root = fileURLToPath(new URL('../../', import.meta.url))) {
   const hash = createHash('sha256');
   for (const path of [...filesUnder(root, 'apps/cli/src'), ...filesUnder(root, 'library/src')]) {
     const bytes = readFileSync(join(root, path));
@@ -34,7 +34,7 @@ export function sourceDigest(root = fileURLToPath(new URL('../../', import.meta.
 }
 
 /** Forma's package.json, read once. */
-export const PACKAGE = Object.freeze(JSON.parse(readFileSync(new URL('../../apps/cli/package.json', import.meta.url), 'utf8')));
+const PACKAGE = Object.freeze(JSON.parse(readFileSync(new URL('../../apps/cli/package.json', import.meta.url), 'utf8')));
 
 /** Forma as every basis names it: `{ version, source }`, its package version and its source digest. */
 export const FORMA = Object.freeze({ version: PACKAGE.version, source: sourceDigest() });

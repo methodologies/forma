@@ -1,9 +1,9 @@
 // Shared identities in an individual project. An author owns each declaration
 // once. Readers and saved answers have different needs for the same facts.
-import { lstatSync } from 'node:fs';
+import { basename } from 'node:path';
 import { keys, list, terms } from './definition.mjs';
-import { applicationPath, id, inside, read, requireThat as check } from './project.mjs';
-import { accountMap, connectBehaviours } from './accounts/meaning.mjs';
+import { applicationPath, attempt, entryID, id, inside, read, requireThat as check, stat } from './project.mjs';
+import { accountMap, connectParticipants } from './accounts/meaning.mjs';
 import { loadAccounts } from './accounts/records.mjs';
 import { landmark } from './intent.mjs';
 import { uniqueJSON } from './checks/json.mjs';
@@ -30,7 +30,7 @@ function relatedFiles(project, area, item, warn) {
   for (const name of terms(item.files === undefined ? [] : item.files, item.id + '.files')) {
     const path = applicationPath(area, name);
     try {
-      const found = lstatSync(inside(project.root, path), { throwIfNoEntry: false });
+      const found = stat(inside(project.root, path));
       if (!found?.isFile()) warn('No regular file at ' + path + '.');
       if (files.some((f) => f.path === path)) continue;
       files.push({ path, available: !!found?.isFile() });
@@ -44,20 +44,26 @@ function context(project, area, item, warn) {
   const intent = [], seen = new Set();
   for (const ref of list(item.intent === undefined ? [] : item.intent, item.id + '.intent')) {
     keys(ref, ['root', 'record'], item.id + '.intent');
-    const key = JSON.stringify([ref.root, ref.record]);
+    const { root = '.', record } = ref;
+    const key = JSON.stringify([root, record]);
     check(!seen.has(key), 'Duplicate Intent reference for ' + item.id + '.');
     seen.add(key);
-    try { intent.push(landmark(project, ref.root, ref.record)); }
+    try { intent.push(landmark(project, root, record)); }
     catch (error) { warn(error.message); }
   }
   return { files, intent };
 }
 
 function assemble(project) {
-  const pending = new Map(), meanings = new Map(), entries = new Map(), issues = [];
+  const pending = new Map(), meanings = new Map(), entries = new Map(), issues = [], unread = new Set();
   function problem(source, id, message, action, state = 'blocked') {
     issues.push({ theory: source, id, kind: 'system', state, reasons: [message],
-      action: action ?? 'Review ' + source + ' and its references. See forma guide system.' });
+      action: action ?? 'Review ' + source + ' and its references. See forma guide ' + (source.includes('/components') ? 'accounts' : 'system') + '.' });
+  }
+  // Elsewhere a closed folder is only a place nobody searched. In an area
+  // it holds records of this project for certain.
+  for (const path of project.closed) {
+    if (/(^|\/)forma(\/[^/]+)?$/.test(path)) problem(path, basename(path), 'Cannot open ' + path + '.', 'Check its permissions. The other records remain available.');
   }
   for (const area of project.systemAreas) {
     const source = area + '/system.json';
@@ -69,13 +75,16 @@ function assemble(project) {
         if (!(field in doc)) continue;
         for (const item of list(doc[field], field)) {
           try {
-            const key = id(item?.id, field + ' ID');
+            const key = id(entryID(item, field), field + ' ID');
             if (!pending.has(key)) pending.set(key, []);
             pending.get(key).push({ item, source, area, edge: field === 'interactions' });
           } catch (error) { problem(source, field, error.message); }
         }
       }
-    } catch (error) { problem(source, 'system', error.message); }
+    } catch (error) {
+      unread.add(area);
+      problem(source, 'system', error.message, 'Repair ' + source + ' first. The components in ' + area + '/components need the participants it declares.');
+    }
   }
   for (const [key, rows] of pending) {
     const { source, area, item, edge } = rows[0];
@@ -93,7 +102,7 @@ function assemble(project) {
 
   // Resolve containment iteratively. An interaction needs both ends, even
   // when a theory only names the interaction. Never infer event ordering.
-  function resolve(ids = [], program) {
+  function resolve(ids = [], program, lost) {
     const result = new Map();
     function include(key, kind) {
       const part = meanings.get(key);
@@ -111,12 +120,12 @@ function assemble(project) {
         kind = 'component';
       }
     }
-    for (const key of ids) {
+    for (const key of ids) attempt(lost, () => {
       const item = include(key);
       if (item.kind) participant(key);
       else { participant(item.from); participant(item.to); }
-    }
-    if (program) participant(program, 'component');
+    });
+    if (program) attempt(lost, () => participant(program, 'component'));
     return sortedBy(result.values(), (s) => s.id);
   }
   for (const [key, item] of entries) {
@@ -126,7 +135,7 @@ function assemble(project) {
       entries.delete(key);
     }
   }
-  const accounts = loadAccounts(project, entries, relatedFiles, problem);
+  const accounts = loadAccounts(project, entries, relatedFiles, problem, unread);
   return { entries, resolve, accounts, issues };
 }
 
@@ -142,14 +151,13 @@ export function representation(model, q) {
 
 // Retain the selected interpretation. An unused target, a regrouping,
 // a moved declaration or a new path to a Blueprint is immaterial.
-export function interpret(project, models, q) {
+export function interpret(project, models, q, lost) {
   const inputs = models.map(({ variants, represents, ...model }, i) => {
-    const selected = variants && Object.hasOwn(variants, q.target);
-    const choice = i === 0 && (selected || represents) ? representation({ variants, represents }, q) : represents;
+    const choice = i ? represents : representation({ variants, represents }, q);
     return { ...model, ...(choice && { represents: choice }) };
   });
   const ids = inputs.flatMap((m) => m.about ?? []);
-  const structure = system(project).resolve(ids, q.program);
+  const structure = system(project).resolve(ids, q.program, lost);
   return { models: inputs, structure };
 }
 
@@ -162,8 +170,7 @@ export function systemMap(project, theories, single = false) {
     const direct = new Set([...(t.about ?? []), ...t.models.flatMap((m) => m.about ?? []),
       ...t.experiments.map((q) => q.program).filter(Boolean)]);
     for (const item of [t, ...t.experiments]) {
-      const { behaviours, claims, subjects } = item.account ?? {};
-      for (const ref of [...(behaviours ?? []), ...(claims ?? []), ...(subjects ?? [])]) direct.add(ref.split('/')[0]);
+      for (const ref of Object.values(item.account ?? {}).flat()) direct.add(ref.split('/')[0]);
     }
     const touched = new Set();
     for (const key of direct) {
@@ -184,8 +191,8 @@ export function systemMap(project, theories, single = false) {
   }
   const included = accountMap(accounts, theories, single || project.area ? visible : new Set(entries.keys()));
   for (const a of included) {
-    for (const b of a.behaviours) {
-      for (const part of resolve([...(b.participants ?? []), ...(b.interactions ?? [])])) visible.add(part.id);
+    for (const entry of [...a.behaviours, ...a.assumptions]) {
+      for (const part of resolve([...(entry.participants ?? []), ...(entry.interactions ?? [])])) visible.add(part.id);
     }
   }
   const participants = [], interactions = [];
@@ -193,5 +200,5 @@ export function systemMap(project, theories, single = false) {
     if ((single || project.area) && !visible.has(item.id)) continue;
     (item.kind ? participants : interactions).push({ ...item, theories: membership.get(item.id) ?? [] });
   }
-  return connectBehaviours(participants, interactions, included);
+  return connectParticipants(participants, interactions, included);
 }

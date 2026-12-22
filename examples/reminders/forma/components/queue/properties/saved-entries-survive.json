@@ -1,0 +1,19 @@
+{
+  "title": "Saved entries survive a stop",
+  "statement": "Once the queue reports an entry as saved, the entry is there after any later stop of the app.",
+  "behaviours": [
+    "save"
+  ],
+  "assumes": [
+    "rename-lasts"
+  ],
+  "origin": "requirement",
+  "rationale": "A reminder shown as set has to fire even if the app is killed in the next instant.",
+  "intent": [
+    {
+      "record": "assurance:no-reminder-shown-set-ever-lost",
+      "check": "kept-through-crash",
+      "relationship": "formalises"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "subjects": [
     {
       "id": "entity:shipment",
-      "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order. The smaller queue model follows A alone.",
+      "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order.",
       "bindings": [
         {
           "term": "type Shipment",
@@ -17,7 +17,7 @@
       ]
     },
     {
-      "id": "premise:same-command",
+      "id": "assumption:same-command",
       "meaning": "The retried request retains its shipment identity and cartons. A fresh identity for the same physical handoff could bypass receipt lookup.",
       "dependsOn": [
         "entity:shipment"
@@ -34,14 +34,55 @@
           ]
         }
       ],
-      "failsWhen": "The same physical handoff can acquire a different shipment identity on retry."
+      "failsWhen": "The same physical handoff can acquire a different shipment identity on retry.",
+      "refersTo": "dispatch/same-shipment"
     },
     {
-      "id": "premise:serial-commits",
-      "meaning": "One authorised handoff changes stock and accounts in a single commit. The models assume this boundary. They cannot expose partial database commits.",
+      "id": "assumption:serial-commits",
+      "meaning": "One authorised handoff changes stock and accounts in a single commit. The model has this boundary built in, so it cannot show a partial commit.",
       "bindings": [
         {
           "term": "fn collect(self",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ],
+      "refersTo": "dispatch/one-commit",
+      "failsWhen": "Another transaction can read or change the stock, the receipt or the accounts partway through a handoff."
+    },
+    {
+      "id": "assumption:exact-handoff",
+      "meaning": "The carrier takes exactly the authorised cartons, at the moment Dispatch authorises them.",
+      "failsWhen": "A carrier leaves with other cartons, or leaves after someone has withdrawn the authorisation.",
+      "dependsOn": [
+        "entity:shipment"
+      ],
+      "bindings": [
+        {
+          "term": "on_hand: self.on_hand - cartons(s),",
+          "file": "designs/collection.spock",
+          "experiments": [
+            "before-and-after-issue",
+            "check-collection-receipts",
+            "prove-collection-receipts",
+            "forget-issued-work"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assumption:durable-receipt",
+      "refersTo": "dispatch/receipt-lasts",
+      "meaning": "The receipt of a collection never leaves the records. The model has no action that removes one.",
+      "failsWhen": "Receipts expire, or an archive moves them out of reach.",
+      "bindings": [
+        {
+          "term": "let collected = s in self.receipts;",
           "file": "designs/collection.spock",
           "experiments": [
             "before-and-after-issue",
@@ -104,7 +145,7 @@
       "id": "action:collect",
       "meaning": "A successful handoff removes the cartons, records dispatch and opens the obligation to invoice.",
       "dependsOn": [
-        "premise:serial-commits"
+        "assumption:serial-commits"
       ],
       "bindings": [
         {
@@ -139,7 +180,7 @@
       "id": "action:retry",
       "meaning": "The caller sends the same collection command again. Dispatch checks its durable receipt. The faulty accounts rule checks only work still pending.",
       "dependsOn": [
-        "premise:same-command"
+        "assumption:same-command"
       ],
       "bindings": [
         {
@@ -199,8 +240,8 @@
       ]
     },
     {
-      "id": "claim:authorised-handoff",
-      "meaning": "The first collection needs an open order, reserved cartons and a released batch. The smaller simulation leaves competing holds and cancellation out.",
+      "id": "property:authorised-handoff",
+      "meaning": "The first collection needs an open order, reserved cartons and a released batch.",
       "dependsOn": [
         "action:collect"
       ],
@@ -209,7 +250,6 @@
           "term": "fn first_collection_is_authorised",
           "file": "designs/collection.spock",
           "experiments": [
-            "before-and-after-issue",
             "check-collection-receipts",
             "prove-collection-receipts",
             "forget-issued-work"
@@ -218,7 +258,7 @@
       ]
     },
     {
-      "id": "claim:one-posting",
+      "id": "property:one-posting",
       "meaning": "Every successful shipment accounts for one stock movement and one invoice obligation, however many replies are lost.",
       "dependsOn": [
         "action:collect",
@@ -229,37 +269,37 @@
           "term": "fn one_of_each",
           "file": "designs/collection.spock",
           "experiments": [
-            "before-and-after-issue",
             "check-collection-receipts",
             "prove-collection-receipts",
             "forget-issued-work"
           ]
         }
-      ]
+      ],
+      "refersTo": "dispatch/one-posting"
     },
     {
-      "id": "claim:recoverable-invoice",
-      "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. This covers only the recoverability part of the wider invoice claim.",
+      "id": "property:recoverable-invoice",
+      "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. The model covers two shipments of one order.",
       "dependsOn": [
         "action:issue",
-        "claim:one-posting"
+        "property:one-posting"
       ],
       "bindings": [
         {
           "term": "fn finance_can_find_it",
           "file": "designs/collection.spock",
           "experiments": [
-            "before-and-after-issue",
             "check-collection-receipts",
             "prove-collection-receipts",
             "forget-issued-work"
           ]
         }
-      ]
+      ],
+      "refersTo": "finance/traceable-debt"
     },
     {
-      "id": "claim:eventual-issue",
-      "meaning": "Finance eventually issues every invoice it owes. The models permit indefinite delay and supply no progress argument.",
+      "id": "property:eventual-issue",
+      "meaning": "Finance eventually issues every invoice it owes. The model allows any delay and makes no argument about progress.",
       "dependsOn": [
         "action:issue"
       ]

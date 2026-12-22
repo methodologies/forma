@@ -71,8 +71,8 @@ test('a finding names the declaration, the recorded program and the exact saved 
   await expect(evidence.locator('.inferred')).toContainText('Unobserved fields at this step');
   await expect(evidence.locator('.inferred')).toContainText('occurrence');
   await expect(evidence.getByRole('table', { name: 'Recorded · line 2' })).not.toContainText('occurrence');
-  await evidence.getByRole('button', { name: 'Changed model description · requests' }).click();
-  await expect(evidence).toContainText('At the time of the run');
+  await evidence.getByRole('button', { name: 'Reworded since this run' }).click();
+  await expect(evidence).toContainText('Meaning as run');
   await expect(evidence).toContainText('known only to this model');
   await expect(evidence).toContainText('The model adds an occurrence number the notifier never receives');
   const where = page.url();
@@ -89,8 +89,8 @@ test('a finding names the declaration, the recorded program and the exact saved 
 
 test('a focused map shows just the selected material and a model identifies its alternative target', async ({ page }) => {
   await page.goto(reminders + '#theory=forma%2Fattempts');
-  await expect(page.locator('main')).toContainText('counterexample as expected');
-  await expect(page.locator('main')).toContainText('diverges as expected');
+  await expect(page.locator('main')).toContainText('Expected to fail · duplicate · counterexample as expected');
+  await expect(page.locator('main')).toContainText('Expected to fail · diverges as expected');
   await expect(page.locator('main')).not.toContainText('duplicate · duplicate');
   await expect(page.locator('main')).toContainText('Model requests · target requests');
   await page.getByRole('button', { name: /^Findings 2/ }).click();
@@ -138,7 +138,7 @@ test('equal replies can settle two different predictions, even after selecting a
   await expect(comparison).toContainText('Both histories have the same requests');
   await expect(comparison).toContainText('No differing step');
   await expect(comparison).toContainText('The experiments reached different results');
-  await expect(page.locator('.compareAnswer').last()).toContainText('Alternative · Model queue · target just_once');
+  await expect(page.locator('.compareAnswer').last()).toContainText('Expected to fail · Alternative · Model queue · target just_once');
   await expect(page.locator('.compareAnswer').last()).toContainText('diverges as expected');
   await page.getByRole('slider').press('End');
   await expect(comparison.getByRole('row', { name: 'calls 2 2' })).toBeVisible();
@@ -172,7 +172,7 @@ test('the return from a repeated interruption stays distinct from the last displ
 
 test('the drive and the model it contradicts keep distinct names through a filter change', async ({ page }) => {
   await page.goto(reminders + '#theory=forma%2Fattempts&view=experiments&experiment=one-call&run=retry-after-stop&path=1&step=2');
-  await expect(page.locator('.experiment .eyeline').first()).toContainText('Alternative prediction');
+  await expect(page.locator('.experiment .eyeline').first()).toContainText('Expected to fail · Alternative · one-call');
   await expect(page.locator('.answer')).toContainText('Drive test · Scheduler · Alternative');
   await expect(page.locator('.answer')).toContainText('diverges');
   await page.getByRole('button', { name: /^Conformance/ }).click();

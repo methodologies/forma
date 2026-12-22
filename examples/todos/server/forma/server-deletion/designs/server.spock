@@ -1,3 +1,5 @@
+const CHECK_MARKER: Bool;
+
 struct State {
     server_live: Bool,
     committed: Bool,
@@ -17,7 +19,7 @@ impl State {
     action write(self) -> State {
         Self {
             ..self,
-            server_live: !self.committed,
+            server_live: !(CHECK_MARKER && self.committed),
             write_after_commit: self.committed,
         }
     }
@@ -40,6 +42,7 @@ impl State {
 }
 
 model safety {
+    const CHECK_MARKER = true;
     init = State::init;
     next = State::next;
     invariants = [State::never_reappears];
@@ -48,7 +51,14 @@ model safety {
     deadlock = false;
 }
 
+// One write path that never looks at the marker.
+model unchecked {
+    ..safety;
+    const CHECK_MARKER = false;
+}
+
 model later_write {
+    const CHECK_MARKER = true;
     init = State::init;
     next = State::next;
     properties = [State::write_reached];

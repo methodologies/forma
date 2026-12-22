@@ -1,9 +1,10 @@
 // The folders give an experiment an address and a role. They are the index.
 // The same native source may contain several competing targets.
-import { lstatSync } from 'node:fs';
-import { id, inside, entries, read, requireThat as check } from './project.mjs';
+import { join } from 'node:path';
+import { attempt, id, inside, entries, read, requireThat as check, stat } from './project.mjs';
 import { uniqueJSON } from './checks/json.mjs';
 
+export const FORMAT = 4;
 export const roles = { specifications: 'specification', designs: 'design', implementations: 'implementation' };
 export const groups = { analysis: ['check', 'prove'], refinements: ['refine'], conformance: ['trace', 'test'] };
 
@@ -25,16 +26,33 @@ export function inDefinition(file, readEntry) {
   catch (error) { throw Object.assign(new Error(error.message, { cause: error }), { definitionFile: file }); }
 }
 
+// An experiment in the wrong folder would be lost without a word, among the
+// models as well. What else a team keeps beside a theory is its own affair.
+const known = new Set([...Object.keys(groups), 'runs', 'contrasts', 'reviews', 'findings', 'links', 'theory.json', 'vocabulary.json']);
+export function strays(folder) {
+  const others = entries(folder).filter((entry) => !known.has(entry.name) && !entry.name.startsWith('.'));
+  // A folder nobody may open keeps its files to itself.
+  const files = others.flatMap((entry) => !entry.isDirectory() ? [entry.name] :
+    attempt([], () => entries(join(folder, entry.name)), []).map((file) => entry.name + '/' + file.name));
+  return files.filter((file) => {
+    if (!file.endsWith('.json')) return false;
+    try {
+      const doc = uniqueJSON(read(folder, file, 4 * 1024 * 1024));
+      return ['statement', 'operation', 'target'].every((field) => typeof doc?.[field] === 'string');
+    } catch { return false; }
+  });
+}
+
 export function assemble(folder) {
   const load = (file) => inDefinition(file, () => uniqueJSON(read(folder, file, 4 * 1024 * 1024)));
   const doc = load('theory.json');
-  check(doc?.format === 3, 'Use format 3 in theory.json.');
-  const stat = (path) => lstatSync(inside(folder, path), { throwIfNoEntry: false });
+  check(doc?.format === FORMAT, `Use format ${FORMAT} in theory.json.`);
+  const found = (path) => stat(inside(folder, path));
   const experiments = [];
   for (const [dir, operations] of Object.entries(groups)) {
-    const info = stat(dir);
+    const info = found(dir);
     if (!info) continue;
-    check(info.isDirectory(), dir + ' must be a directory.');
+    check(info.isDirectory(), dir + ' must be a folder.');
     for (const file of entries(inside(folder, dir))) {
       if (file.name.startsWith('.')) continue;
       const path = dir + '/' + file.name;
@@ -47,6 +65,8 @@ export function assemble(folder) {
       const experiment = load(path);
       check(experiment && operations.includes(experiment.operation), path + ' requires ' + operations.join(' or ') + '.');
       check(!('id' in experiment) || experiment.id === name, path + ' must agree with its experiment ID.');
+      const twin = experiments.find((q) => q.id === name);
+      inDefinition(path, () => check(!twin, twin && experimentFile(twin) + ' has the same ID. Give one of the two another name.'));
       experiments.push({ id: name, ...experiment });
     }
   }
@@ -55,7 +75,7 @@ export function assemble(folder) {
     check(!(key in doc), 'Move ' + key + ' out of theory.json. Use ' +
       (key === 'experiments' ? 'analysis/, refinements/ or conformance/.' : words + '.'));
   }
-  const terms = stat(words) ? load(words) : {};
+  const terms = found(words) ? load(words) : {};
   inDefinition(words, () => {
     check(terms && typeof terms === 'object' && !Array.isArray(terms) &&
       Object.keys(terms).every((k) => ['subjects', 'transitions'].includes(k)),

@@ -3,19 +3,19 @@
   "theory": "collection-retry",
   "kind": "links",
   "id": "d623c9b60794369e2bb05ff660ae200f041160c02ae321a8a602047aae46fcc0",
-  "at": "2026-12-17T23:15:01.470Z",
+  "at": "2026-12-22T15:57:37.192Z",
   "root": ".",
   "check": "behavior:collect-shipment:one-obligation",
   "claim": "Repeating collection never creates a second invoice obligation or removes the cartons twice.",
-  "because": "The models count movements and obligations together and expose what happens when invoice issue erases the only record of collection.",
-  "limits": "Atomic handoff, stable shipment identity and serial commits are model premises. The payment rail and the physical handoff are outside the result.",
+  "because": "The model counts movements and obligations together and shows what happens when Finance looks for a repeat among its pending work alone.",
+  "limits": "Atomic handoff, stable shipment identity and serial commits are assumptions of the model. The payment rail and the physical handoff are outside the result.",
   "relies": [],
   "pins": [
     {
       "id": "check-collection-receipts",
       "basis": {
         "execution": "c3f2f0a8857ed008db40aa41430bb0c26d6c1a25dc56e12e1c34c97d4a357297",
-        "interpretation": "216c16ba67c102b8d713456f2d9fb36bc6b0140faaa6b19a1d053677e3d82aab",
+        "interpretation": "5319bf27e420559355de478667f651d092c6d74fdc82cfdb2cbfaff95b51fa27",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -30,7 +30,41 @@
           ]
         },
         "meaning": {
-          "experiment": "9854ef6e10cccb16e766c12767b99c0ca7db64ca50ea8b84e59af94fe8b46fbc",
+          "experiment": "c910c7a909a4696ccaaf7e8c0b2f9d3e55788641b81c6c04561ebe877d1ad3e2",
+          "account": [
+            {
+              "ref": "assumption dispatch/one-commit",
+              "hash": "42695ba8866ae4ac03e578bc20e54ec05024ac91ac8a2cc2e09c7c82e0942d9a"
+            },
+            {
+              "ref": "assumption dispatch/receipt-lasts",
+              "hash": "778359dc38f39d358f1a06f7bb9734fde341a1dd4ba031f1d9ca683574ca3c36"
+            },
+            {
+              "ref": "assumption dispatch/same-shipment",
+              "hash": "7227f23153e1568628148bcb1a243b403ffc1addf1c58d327f5f0f1ea9f72307"
+            },
+            {
+              "ref": "behaviour dispatch/collection",
+              "hash": "d03ed01466b8f2ae550e972da825973fc48302567f344967610c958982e6d935"
+            },
+            {
+              "ref": "behaviour dispatch/repeated-report",
+              "hash": "7557fed455c411bdebd7192bd6fcf12b2fd1726285da69ab506c145883aa0e7e"
+            },
+            {
+              "ref": "behaviour finance/issue",
+              "hash": "d38fb330e28db7efcde141e322821fc41b8078d7e6dc6fba515380dd4bf9b644"
+            },
+            {
+              "ref": "property dispatch/one-posting",
+              "hash": "4fe55069a94ef8984d5dc47c26b005d547545f3eca73c1c28bd3cddafa9e4e5b"
+            },
+            {
+              "ref": "property finance/traceable-debt",
+              "hash": "6642120788d72eb9b633e19a2aead9fcaef44bc26f5250a7d1794a9fae608669"
+            }
+          ],
           "structure": [
             {
               "ref": "bill",
@@ -64,21 +98,53 @@
           "models": [
             {
               "ref": "forma/collection-retry#collection",
-              "hash": "df3b1b468c43031df36d766eab20086dc756f8e1d61260a81e8abfdaf44a744b"
+              "hash": "1ac61f5e7c272425a69b977cec9eeefd0a8536ba0cf4ea703f5bb86775c85520"
             }
           ],
           "subjects": [
             {
+              "ref": "forma/collection-retry#assumption:serial-commits",
+              "hash": "496627a0997191db3ac7335994dd0579ee15b8105a576a0dc8db665765216feb"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "a6cf24fdeb42fa10fd43114405b75557729c0d07ba8cb55d13140d79c370457f"
+            },
+            {
               "ref": "forma/collection-retry#entity:shipment",
-              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+              "hash": "4762eea63455d1893778297462b2982c3a3b455d1602d6c7b05e834683979228"
             },
             {
-              "ref": "forma/collection-retry#premise:same-command",
-              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+              "ref": "forma/collection-retry#assumption:same-command",
+              "hash": "345951b3a52c0d4bcd0a61a13e2256fb1ee98c726bff361c5bb91b56adeb5301"
             },
             {
-              "ref": "forma/collection-retry#premise:serial-commits",
-              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "fe2a02fcb87a81a17ba1329ec805b79373649efa21fd41d379bc82cf62e79849"
+            },
+            {
+              "ref": "forma/collection-retry#property:one-posting",
+              "hash": "f02f69f95f0c57c29291985f7aa4b4ba07f7c11204f67398efa08eb6d583b0f3"
+            },
+            {
+              "ref": "forma/collection-retry#action:issue",
+              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
+            },
+            {
+              "ref": "forma/collection-retry#property:recoverable-invoice",
+              "hash": "a5e1bd1d738e0f69fbf6b8bcc339ece4f1f4e04de49e200c629bf064297dbaf5"
+            },
+            {
+              "ref": "forma/collection-retry#property:authorised-handoff",
+              "hash": "e1da7680ab047589f51a48d95e152cb5e2f103aba97d1d97c75bf0cdf5dcf0f0"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:exact-handoff",
+              "hash": "098e70e94f1799bb7f8fef5f14247dc806ae229de0f912cf7fbaf759eee20bb9"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:durable-receipt",
+              "hash": "a3281001d471373e2f2677b4af49c71c0f610c2781f5bd245cba1dfa1d0682e7"
             },
             {
               "ref": "forma/collection-retry#state:ready",
@@ -93,39 +159,24 @@
               "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
             },
             {
-              "ref": "forma/collection-retry#action:collect",
-              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
-            },
-            {
               "ref": "forma/collection-retry#action:lose-reply",
               "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
             },
             {
-              "ref": "forma/collection-retry#action:retry",
-              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
-            },
-            {
-              "ref": "forma/collection-retry#action:issue",
-              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
-            },
-            {
               "ref": "forma/collection-retry#model:shipment-receipt",
               "hash": "5170f0e6dcf7789369fe18e1be0d924990b00500e7131d419f2af52965a96b37"
-            },
-            {
-              "ref": "forma/collection-retry#claim:authorised-handoff",
-              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
-            },
-            {
-              "ref": "forma/collection-retry#claim:one-posting",
-              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
-            },
-            {
-              "ref": "forma/collection-retry#claim:recoverable-invoice",
-              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
             }
           ],
           "watched": []
+        },
+        "fields": {
+          "examines": "24b85083b0f4832ce6014538737cd6c95efb3dece554759edea263bcff331a95",
+          "limits": "9432580f3f39a55083f872937ef8f48d835cbcaba877e29e4bfb609e9840b9fd",
+          "model": "fe934a0dca42a0d8d4199da38ce35d5d8c19e63f659963a6791b82c13494b0a0",
+          "operation": "977a0be5b459b8914ab7c286cbb34e0945c0b1e0044ae532daaf1857fb6e8779",
+          "scope": "c571ba2e92c0c4fbb1467b32076f5cb5122563dfd977c374a89ea2e940c92c31",
+          "statement": "ab3a9fca8973cd161b0c915ff83111e6bc38ccdb2270728caf161691e7a7f803",
+          "target": "f4302fb91e3e88f72ccac3852516b323cfd5c3999464ecd0ce08c5d823da17df"
         }
       }
     },
@@ -133,7 +184,7 @@
       "id": "prove-collection-receipts",
       "basis": {
         "execution": "0e8c70bc14b7a7fe7dc834ff238a1c0537ee37715c748fe9c63850bba94d2837",
-        "interpretation": "1dfab9c21c2a83de14ff526b630d3399d36be80b2601f8d8519744aca7d0803c",
+        "interpretation": "c60ce870f40f915105cdf830e9f462f811ad75665bdeef00282b36f787fb1e46",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -149,7 +200,41 @@
           ]
         },
         "meaning": {
-          "experiment": "2187b6800430f2e2f9657f17205fd005d1deccddb241be7ecb15892abc22914d",
+          "experiment": "b12c67fae25e096def6a5821059791f1cf1b494ad1b45b99fa133968eeec1f2d",
+          "account": [
+            {
+              "ref": "assumption dispatch/one-commit",
+              "hash": "42695ba8866ae4ac03e578bc20e54ec05024ac91ac8a2cc2e09c7c82e0942d9a"
+            },
+            {
+              "ref": "assumption dispatch/receipt-lasts",
+              "hash": "778359dc38f39d358f1a06f7bb9734fde341a1dd4ba031f1d9ca683574ca3c36"
+            },
+            {
+              "ref": "assumption dispatch/same-shipment",
+              "hash": "7227f23153e1568628148bcb1a243b403ffc1addf1c58d327f5f0f1ea9f72307"
+            },
+            {
+              "ref": "behaviour dispatch/collection",
+              "hash": "d03ed01466b8f2ae550e972da825973fc48302567f344967610c958982e6d935"
+            },
+            {
+              "ref": "behaviour dispatch/repeated-report",
+              "hash": "7557fed455c411bdebd7192bd6fcf12b2fd1726285da69ab506c145883aa0e7e"
+            },
+            {
+              "ref": "behaviour finance/issue",
+              "hash": "d38fb330e28db7efcde141e322821fc41b8078d7e6dc6fba515380dd4bf9b644"
+            },
+            {
+              "ref": "property dispatch/one-posting",
+              "hash": "4fe55069a94ef8984d5dc47c26b005d547545f3eca73c1c28bd3cddafa9e4e5b"
+            },
+            {
+              "ref": "property finance/traceable-debt",
+              "hash": "6642120788d72eb9b633e19a2aead9fcaef44bc26f5250a7d1794a9fae608669"
+            }
+          ],
           "structure": [
             {
               "ref": "bill",
@@ -183,21 +268,53 @@
           "models": [
             {
               "ref": "forma/collection-retry#collection",
-              "hash": "df3b1b468c43031df36d766eab20086dc756f8e1d61260a81e8abfdaf44a744b"
+              "hash": "1ac61f5e7c272425a69b977cec9eeefd0a8536ba0cf4ea703f5bb86775c85520"
             }
           ],
           "subjects": [
             {
+              "ref": "forma/collection-retry#assumption:serial-commits",
+              "hash": "496627a0997191db3ac7335994dd0579ee15b8105a576a0dc8db665765216feb"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "a6cf24fdeb42fa10fd43114405b75557729c0d07ba8cb55d13140d79c370457f"
+            },
+            {
               "ref": "forma/collection-retry#entity:shipment",
-              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+              "hash": "4762eea63455d1893778297462b2982c3a3b455d1602d6c7b05e834683979228"
             },
             {
-              "ref": "forma/collection-retry#premise:same-command",
-              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+              "ref": "forma/collection-retry#assumption:same-command",
+              "hash": "345951b3a52c0d4bcd0a61a13e2256fb1ee98c726bff361c5bb91b56adeb5301"
             },
             {
-              "ref": "forma/collection-retry#premise:serial-commits",
-              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "fe2a02fcb87a81a17ba1329ec805b79373649efa21fd41d379bc82cf62e79849"
+            },
+            {
+              "ref": "forma/collection-retry#property:one-posting",
+              "hash": "f02f69f95f0c57c29291985f7aa4b4ba07f7c11204f67398efa08eb6d583b0f3"
+            },
+            {
+              "ref": "forma/collection-retry#action:issue",
+              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
+            },
+            {
+              "ref": "forma/collection-retry#property:recoverable-invoice",
+              "hash": "a5e1bd1d738e0f69fbf6b8bcc339ece4f1f4e04de49e200c629bf064297dbaf5"
+            },
+            {
+              "ref": "forma/collection-retry#property:authorised-handoff",
+              "hash": "e1da7680ab047589f51a48d95e152cb5e2f103aba97d1d97c75bf0cdf5dcf0f0"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:exact-handoff",
+              "hash": "098e70e94f1799bb7f8fef5f14247dc806ae229de0f912cf7fbaf759eee20bb9"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:durable-receipt",
+              "hash": "a3281001d471373e2f2677b4af49c71c0f610c2781f5bd245cba1dfa1d0682e7"
             },
             {
               "ref": "forma/collection-retry#state:ready",
@@ -212,39 +329,24 @@
               "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
             },
             {
-              "ref": "forma/collection-retry#action:collect",
-              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
-            },
-            {
               "ref": "forma/collection-retry#action:lose-reply",
               "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
             },
             {
-              "ref": "forma/collection-retry#action:retry",
-              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
-            },
-            {
-              "ref": "forma/collection-retry#action:issue",
-              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
-            },
-            {
               "ref": "forma/collection-retry#model:shipment-receipt",
               "hash": "5170f0e6dcf7789369fe18e1be0d924990b00500e7131d419f2af52965a96b37"
-            },
-            {
-              "ref": "forma/collection-retry#claim:authorised-handoff",
-              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
-            },
-            {
-              "ref": "forma/collection-retry#claim:one-posting",
-              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
-            },
-            {
-              "ref": "forma/collection-retry#claim:recoverable-invoice",
-              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
             }
           ],
           "watched": []
+        },
+        "fields": {
+          "examines": "24b85083b0f4832ce6014538737cd6c95efb3dece554759edea263bcff331a95",
+          "limits": "af5e8b462f1e2a95768562c9cd60c5c1835fb94018f03b1a1cd8ec52a15ed0a7",
+          "model": "fe934a0dca42a0d8d4199da38ce35d5d8c19e63f659963a6791b82c13494b0a0",
+          "operation": "502b32762826289fffcf528060a66dd67bedc24bf9ae0bd56b6819ae321598d6",
+          "scope": "e5ed26bb88fb83020275e2a2a7ec1298bfb06b9cdfda96dd55492a9122fc2b41",
+          "statement": "6f3621804575533e4b18c4f578250a6e1d6e5856252b8c9524fba3f51c3d55c2",
+          "target": "f4302fb91e3e88f72ccac3852516b323cfd5c3999464ecd0ce08c5d823da17df"
         }
       }
     },
@@ -252,7 +354,7 @@
       "id": "forget-issued-work",
       "basis": {
         "execution": "3da84515e5b318825617afc356dbdf81e702eee455984dff84988c0c0b525095",
-        "interpretation": "7a133301ead9f3689c66b19861508d35a3e35c9bffe27be51f7eab431e0a7c28",
+        "interpretation": "49708c12f0eda71e5e05061e1bd855ca54d395d8c149459f1a66b4dadb8c7d76",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -267,7 +369,41 @@
           ]
         },
         "meaning": {
-          "experiment": "e07b35703ec8fbb9873bb9ad1fbd607780246956a50f46083960f797f934d762",
+          "experiment": "870c732c2117b2ec6e3fbe5cf2db7d84e8ea2bad59909eae16669135150b7001",
+          "account": [
+            {
+              "ref": "assumption dispatch/one-commit",
+              "hash": "42695ba8866ae4ac03e578bc20e54ec05024ac91ac8a2cc2e09c7c82e0942d9a"
+            },
+            {
+              "ref": "assumption dispatch/receipt-lasts",
+              "hash": "778359dc38f39d358f1a06f7bb9734fde341a1dd4ba031f1d9ca683574ca3c36"
+            },
+            {
+              "ref": "assumption dispatch/same-shipment",
+              "hash": "7227f23153e1568628148bcb1a243b403ffc1addf1c58d327f5f0f1ea9f72307"
+            },
+            {
+              "ref": "behaviour dispatch/collection",
+              "hash": "d03ed01466b8f2ae550e972da825973fc48302567f344967610c958982e6d935"
+            },
+            {
+              "ref": "behaviour dispatch/repeated-report",
+              "hash": "7557fed455c411bdebd7192bd6fcf12b2fd1726285da69ab506c145883aa0e7e"
+            },
+            {
+              "ref": "behaviour finance/issue",
+              "hash": "d38fb330e28db7efcde141e322821fc41b8078d7e6dc6fba515380dd4bf9b644"
+            },
+            {
+              "ref": "property dispatch/one-posting",
+              "hash": "4fe55069a94ef8984d5dc47c26b005d547545f3eca73c1c28bd3cddafa9e4e5b"
+            },
+            {
+              "ref": "property finance/traceable-debt",
+              "hash": "6642120788d72eb9b633e19a2aead9fcaef44bc26f5250a7d1794a9fae608669"
+            }
+          ],
           "structure": [
             {
               "ref": "bill",
@@ -301,21 +437,41 @@
           "models": [
             {
               "ref": "forma/collection-retry#collection",
-              "hash": "37a89b7529f459f6ab4b01dab54c8535c5b16f2965c00e4abff056be01b3247f"
+              "hash": "455c80bac048508728c15c2bb943b41872503e9f8e21a67435d568d76b187094"
             }
           ],
           "subjects": [
             {
+              "ref": "forma/collection-retry#assumption:serial-commits",
+              "hash": "496627a0997191db3ac7335994dd0579ee15b8105a576a0dc8db665765216feb"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "a6cf24fdeb42fa10fd43114405b75557729c0d07ba8cb55d13140d79c370457f"
+            },
+            {
               "ref": "forma/collection-retry#entity:shipment",
-              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+              "hash": "4762eea63455d1893778297462b2982c3a3b455d1602d6c7b05e834683979228"
             },
             {
-              "ref": "forma/collection-retry#premise:same-command",
-              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+              "ref": "forma/collection-retry#assumption:same-command",
+              "hash": "345951b3a52c0d4bcd0a61a13e2256fb1ee98c726bff361c5bb91b56adeb5301"
             },
             {
-              "ref": "forma/collection-retry#premise:serial-commits",
-              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "fe2a02fcb87a81a17ba1329ec805b79373649efa21fd41d379bc82cf62e79849"
+            },
+            {
+              "ref": "forma/collection-retry#property:one-posting",
+              "hash": "f02f69f95f0c57c29291985f7aa4b4ba07f7c11204f67398efa08eb6d583b0f3"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:exact-handoff",
+              "hash": "098e70e94f1799bb7f8fef5f14247dc806ae229de0f912cf7fbaf759eee20bb9"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:durable-receipt",
+              "hash": "a3281001d471373e2f2677b4af49c71c0f610c2781f5bd245cba1dfa1d0682e7"
             },
             {
               "ref": "forma/collection-retry#state:ready",
@@ -330,16 +486,8 @@
               "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
             },
             {
-              "ref": "forma/collection-retry#action:collect",
-              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
-            },
-            {
               "ref": "forma/collection-retry#action:lose-reply",
               "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
-            },
-            {
-              "ref": "forma/collection-retry#action:retry",
-              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
             },
             {
               "ref": "forma/collection-retry#action:issue",
@@ -350,19 +498,27 @@
               "hash": "2333c5033f4f644d7d38d58a3b5f7bbfbaee67bb9b875fdb900fabc4d09bbf1f"
             },
             {
-              "ref": "forma/collection-retry#claim:authorised-handoff",
-              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
+              "ref": "forma/collection-retry#property:authorised-handoff",
+              "hash": "e1da7680ab047589f51a48d95e152cb5e2f103aba97d1d97c75bf0cdf5dcf0f0"
             },
             {
-              "ref": "forma/collection-retry#claim:one-posting",
-              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
-            },
-            {
-              "ref": "forma/collection-retry#claim:recoverable-invoice",
-              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
+              "ref": "forma/collection-retry#property:recoverable-invoice",
+              "hash": "a5e1bd1d738e0f69fbf6b8bcc339ece4f1f4e04de49e200c629bf064297dbaf5"
             }
           ],
           "watched": []
+        },
+        "fields": {
+          "control.for": "961a62cd0e6255f1c8872b37b21ee602c884c3bd151850143b21c0c014021217",
+          "control.kind": "53dbc822768e0d32015d9989e498c4a3516200dc24ee1a4f493c7098fb6c043d",
+          "control.name": "2b17343fd366ff8ffe0717f4d220393637886e99f721e3810b54fbdb6b5146c7",
+          "examines": "9d7ca0dc7ce4ee038381f82cd996e48f1967ef2e3845eb91efe944099833db25",
+          "limits": "fbf66c6bf085e465792dfc402f5291fbe34972aa554ff5c10def854005e0a7a9",
+          "model": "fe934a0dca42a0d8d4199da38ce35d5d8c19e63f659963a6791b82c13494b0a0",
+          "operation": "977a0be5b459b8914ab7c286cbb34e0945c0b1e0044ae532daaf1857fb6e8779",
+          "scope": "8c02d65a8a2b3ba10600d87e0c9a8a168344384a58ae59994f6fd88c8d6b9c53",
+          "statement": "115bde414265ca4aef50809fc11f5fa4b09719d6591dac86dc6d7882dbb37f25",
+          "target": "6011472e5e65b090ce7420a3ff94f9748fa5b84c6ada0ca3de200ee9cb25c2d7"
         }
       }
     },
@@ -370,7 +526,7 @@
       "id": "before-and-after-issue",
       "basis": {
         "execution": "7e4075af363adafe1a8815e7ef47686572bf2eaa5ee3d9754f256fd21222c0dd",
-        "interpretation": "e57373ba854d11f7a4d3729cdcc84a33aa28ee8bcf772e8dc2d603e4c4bc23e2",
+        "interpretation": "4970226637d1d71100d80aef69d6676abcf614d0f4794b9598d290576dc3e7d1",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -385,7 +541,21 @@
           ]
         },
         "meaning": {
-          "experiment": "5745b642c0c6b0780786b6ed12b3efdae88486975e4ed87cad81166c2b7b98fd",
+          "experiment": "8522053a3ce70da1169a01129e36191a1a86ddc0a1420f20d82ab835ca305959",
+          "account": [
+            {
+              "ref": "assumption dispatch/one-commit",
+              "hash": "42695ba8866ae4ac03e578bc20e54ec05024ac91ac8a2cc2e09c7c82e0942d9a"
+            },
+            {
+              "ref": "assumption dispatch/receipt-lasts",
+              "hash": "778359dc38f39d358f1a06f7bb9734fde341a1dd4ba031f1d9ca683574ca3c36"
+            },
+            {
+              "ref": "assumption dispatch/same-shipment",
+              "hash": "7227f23153e1568628148bcb1a243b403ffc1addf1c58d327f5f0f1ea9f72307"
+            }
+          ],
           "structure": [
             {
               "ref": "bill",
@@ -419,21 +589,29 @@
           "models": [
             {
               "ref": "forma/collection-retry#collection",
-              "hash": "df3b1b468c43031df36d766eab20086dc756f8e1d61260a81e8abfdaf44a744b"
+              "hash": "1ac61f5e7c272425a69b977cec9eeefd0a8536ba0cf4ea703f5bb86775c85520"
             }
           ],
           "subjects": [
             {
               "ref": "forma/collection-retry#entity:shipment",
-              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+              "hash": "4762eea63455d1893778297462b2982c3a3b455d1602d6c7b05e834683979228"
             },
             {
-              "ref": "forma/collection-retry#premise:same-command",
-              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+              "ref": "forma/collection-retry#assumption:same-command",
+              "hash": "345951b3a52c0d4bcd0a61a13e2256fb1ee98c726bff361c5bb91b56adeb5301"
             },
             {
-              "ref": "forma/collection-retry#premise:serial-commits",
-              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+              "ref": "forma/collection-retry#assumption:serial-commits",
+              "hash": "496627a0997191db3ac7335994dd0579ee15b8105a576a0dc8db665765216feb"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:exact-handoff",
+              "hash": "098e70e94f1799bb7f8fef5f14247dc806ae229de0f912cf7fbaf759eee20bb9"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:durable-receipt",
+              "hash": "a3281001d471373e2f2677b4af49c71c0f610c2781f5bd245cba1dfa1d0682e7"
             },
             {
               "ref": "forma/collection-retry#state:ready",
@@ -449,7 +627,7 @@
             },
             {
               "ref": "forma/collection-retry#action:collect",
-              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
+              "hash": "a6cf24fdeb42fa10fd43114405b75557729c0d07ba8cb55d13140d79c370457f"
             },
             {
               "ref": "forma/collection-retry#action:lose-reply",
@@ -457,7 +635,7 @@
             },
             {
               "ref": "forma/collection-retry#action:retry",
-              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
+              "hash": "fe2a02fcb87a81a17ba1329ec805b79373649efa21fd41d379bc82cf62e79849"
             },
             {
               "ref": "forma/collection-retry#action:issue",
@@ -466,21 +644,20 @@
             {
               "ref": "forma/collection-retry#model:shipment-receipt",
               "hash": "5170f0e6dcf7789369fe18e1be0d924990b00500e7131d419f2af52965a96b37"
-            },
-            {
-              "ref": "forma/collection-retry#claim:authorised-handoff",
-              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
-            },
-            {
-              "ref": "forma/collection-retry#claim:one-posting",
-              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
-            },
-            {
-              "ref": "forma/collection-retry#claim:recoverable-invoice",
-              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
             }
           ],
           "watched": []
+        },
+        "fields": {
+          "control.for": "961a62cd0e6255f1c8872b37b21ee602c884c3bd151850143b21c0c014021217",
+          "control.kind": "0597015a7a61479bd227b89d3d5e21380756b78325f4837434c8b2ce8126338b",
+          "control.name": "f38f79fa6006ce759d095d8e8001c8678f70b4912ef5c17c76fbc18d4f389381",
+          "limits": "3b1b1e1e803ba9d0c7717025b79dbeaa84d32ab5ef9d15d859491248f17a5ccf",
+          "model": "fe934a0dca42a0d8d4199da38ce35d5d8c19e63f659963a6791b82c13494b0a0",
+          "operation": "977a0be5b459b8914ab7c286cbb34e0945c0b1e0044ae532daaf1857fb6e8779",
+          "scope": "a2f15a56e6f79c99b4253178e4a703291c9828d94cf909ce85f80007848f20ba",
+          "statement": "2546daf5d6b61d7304e745e852e9ee70b0aa1333744da20089b3c18a4287f4ac",
+          "target": "cf45340f4097399cf4a242a716dafbc289c30749c5def8c17170389fbc1b256e"
         }
       }
     }
@@ -516,5 +693,5 @@
     "tests": [],
     "records": []
   },
-  "digest": "ae1f0dfc4f8f6ac999e2c67edfb46bface0287b7ec5c68a947ea0eda6cb569c0"
+  "digest": "68b4065f75fb065d610ef0438ae7aa46dc8e519b19092d53f62f5ea8f8e068e1"
 }

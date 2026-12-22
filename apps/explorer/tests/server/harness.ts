@@ -11,15 +11,17 @@ import { exportReading as capture, type ExportOptions } from '../../src/server/e
 import { runtime } from '../../src/server/runtime.ts';
 import { serve as listen, type ServeOptions } from '../../src/server/serve.ts';
 
-export const exportReading = (options: ExportOptions) =>
-  Effect.runPromise(capture(options).pipe(Effect.provide(runtime)));
+const services = (reader?: ProjectReader['Service']) =>
+  reader ? Layer.merge(NodeFileSystem.layer, Layer.succeed(ProjectReader, reader)) : runtime;
+
+export const exportReading = (options: ExportOptions, reader?: ProjectReader['Service']) =>
+  Effect.runPromise(capture(options).pipe(Effect.provide(services(reader))));
 
 export async function serve(options: ServeOptions, reader?: ProjectReader['Service']) {
-  const services = reader ? Layer.merge(NodeFileSystem.layer, Layer.succeed(ProjectReader, reader)) : runtime;
   const scope = Scope.makeUnsafe();
   const close = Scope.close(scope, Exit.void);
   const server = await Effect.runPromise(Effect.gen(function* () {
-    const context = yield* Layer.build(services);
+    const context = yield* Layer.build(services(reader));
     return yield* listen(options).pipe(Effect.provide(context));
   }).pipe(Scope.provide(scope), Effect.onError(() => close)));
   const token = Redacted.value(server.token);

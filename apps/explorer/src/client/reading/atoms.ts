@@ -10,8 +10,14 @@ import { ReadingSource, type ReadFailure } from './source.ts';
 export function readingAtoms(source: Layer.Layer<ReadingSource, ReadFailure>, offline: boolean) {
   const runtime = Atom.runtime(source);
   const sheet = runtime.atom(Effect.flatMap(ReadingSource, (source) => source.sheet));
-  const details = Atom.family((generation: string) => Atom.family((id: string) =>
-    runtime.atom(Effect.flatMap(ReadingSource, (source) => source.theory(generation, id)))));
+  // A family keeps its members by weak references, and a page that shows a
+  // member keeps it alive. Nothing would keep a family inside another one.
+  // Its loss would ask for an open theory again, after the server let it go.
+  const detail = Atom.family((address: string) => {
+    const [generation, id] = JSON.parse(address) as [string, string];
+    return runtime.atom(Effect.flatMap(ReadingSource, (source) => source.theory(generation, id)));
+  });
+  const details = (generation: string, id: string) => detail(JSON.stringify([generation, id]));
   // A new sheet starts a new status stream. Even a late response for
   // the old generation cannot change the refresh prompt on its successor.
   // A failed poll is a status, so the stream can recover on its next tick.

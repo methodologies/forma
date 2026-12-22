@@ -1,446 +1,535 @@
 # Reading across theories
 
-The [model](SPEC.md#the-relationships) distinguishes a relationship
-between models from an observation of software. The map is a
-read-only view of those relationships in one [project](project.md#tree).
-It requires no index, running server, engine or Intent installation.
+One [theory](SPEC.md#a-theory) knows the queue, another knows the provider,
+and a change can touch both. The map gathers the connections a team has
+declared across a [project](project.md#tree) and leaves the missing ones
+visible. It is read-only and needs no index, server, engine or Intent
+installation.
+
+[The map](#project) · [One argument](#one-argument) ·
+[Gaps](#gaps-in-the-argument) · [Focused readings](#a-focused-reading) ·
+[The system](#the-system) · [Components](#component-readings) ·
+[Changed files](#from-a-changed-file) · [Project views](#the-project-view)
 
 ## Project
 
-`forma map [THEORY]` selects all visible theories or one theory. With
-`--area`, include just the selected area. An imported reference retains
-its full project path even when its owner is outside this selection.
-The project map lists unreadable
-theories in `issues`. A single-theory map refuses an unreadable
-selection. It cannot report other theories’ problems or the use
-they make of this theory's terms. For a limited map or an area-limited
-impact report, include the filter and a notice in `selection`.
-A missing experiment, an absent
-relationship or an unreadable part of the project supplies no evidence.
+`forma map` reads every visible theory, and `forma map THEORY` reads one.
+`--area` limits it to one area. An imported model keeps its full address
+even when its owner is outside the selection.
 
-Return `theories`, `issues`, `files`, `unresolved`, `subjects`,
-`checks`, `system` and `view`. Subjects and Checks group occurrences by typed subject ID and by the pair of Intent root
-and full Check ID respectively. A subject's meaning belongs to its own
-theory. A Check can gather evidence from several theories. Keep each
-reason and limitation with the link it qualifies. Never add the
-outcomes together or transfer a proof across a shared name.
+| In the result | It holds |
+| --- | --- |
+| `theories` | Each [argument](#one-argument), with its gaps and its open work |
+| `system` | The [participants, interactions](#the-system) and [component accounts](#component-readings) |
+| `subjects` | Terms grouped by typed ID, each with its meaning in every theory that uses it |
+| `checks` | Intent Checks grouped by collection root and full ID, with the theories that link to them |
+| `files`, `unresolved` | [Declared inputs](#from-a-changed-file), and declarations that lead nowhere |
+| `issues` | Theories, accounts and system files that could not be read, with the state `blocked`. Words from Intent that await a [review](accounts.md#intent-context) are here too. |
+| `closed` | Folders that [nobody could open](project.md#tree) |
+| `unexamined`, `circular` | [Properties, assumptions and reasons](#gaps-in-the-argument) that nothing settles, on a complete reading only. Any other has `incomplete`. |
+| `view` | The [ways through the project](#the-project-view) |
 
-When a model brings a subject with it, show the importing experiments
-under the meaning at its origin. Distinguish these `consumers` from
-the local `experiments`, even when both theories use the same ID.
-The index covers the selected theories and their resolved uses.
-Retain a subject’s optional `refersTo` with that local meaning.
+**A limited reading says so.** `selection` holds the filter and a notice.
+A map of one theory cannot report problems elsewhere or who else uses its
+terms, and it refuses a theory it cannot read. A missing experiment, a
+missing connection, an unreadable file and a closed folder are never
+evidence of anything.
+
+**Meanings stay with their owner.** One term can mean different things in
+two theories, so each meaning keeps its theory. When a model carries a term
+into another theory, the experiments there appear as `consumers`, apart
+from the local `experiments`. A term also keeps its `refersTo`.
+
+**Results are never added up.** One Check can gather evidence from several
+theories. Each reason and limit stays with the link it belongs to. A proof
+does not cross from one theory to another through a shared name.
+
+## One argument
+
+A theory in the map holds its title, context, models, experiments,
+findings and Intent links. Each connection answers a different question.
+
+| Reading | It leads | It leaves open |
+| --- | --- | --- |
+| **Findings** | From a conclusion to the experiments and runs its author used. `available` says whether the cited answer is still there. | A citation can stay available after an edit has reopened the finding. |
+| **Formalisation** | From a Check to the experiments that bear on it, with the reason and the limit | Only Intent supplies a commitment. A draft belongs to its finding. |
+| **Models** | From a declaration to its file, purpose and role | An import makes a model available and establishes nothing else. |
+| **Analysis** | From a model and target to the outcome and its scope, with the controls | Whether the software behaves that way |
+| **Refinement** | From a model and target, through a named mapping, to a specification | Anything the mapping hides |
+| **Conformance** | From a model and target to a recording or a driver, the observed fields and the software paths | Executions nobody observed |
+
+Failed and alternative mappings stay in the map beside the successful one.
+A completed check belongs to its own mapping.
+
+**A boundary between two refinements.** One comparison can end at a
+specification while the next starts from another target in the same file.
+`boundary` lists those next experiments with their targets. Compare the
+initial states, actions and constants before joining the results. No number
+of successful comparisons shows that the two middle models behave alike.
+
+**A different target.** A test of one target supports another only through
+an argument that relates the two. Agreeing observations do not supply it.
+
+**The exact text.** An experiment that examines a component's entry carries
+`checked`. It lists each property the tool selected, with its file, line and
+text, the entry it states where a binding says so, and `brokenBy`, the
+experiments that show it false today. `undecided` marks a property the
+[result leaves open](evidence.md#the-exact-properties).
+
+The map is built again from the current files on every reading.
+
+## Gaps in the argument
+
+A gap names something the argument leaves open. It is a prompt for
+judgement. A design can be useful on its own, and an unanswered Check can
+be the start of a theory. Gaps add no work to `review` and never change an
+exit status.
+
+Within a theory they come in the order of this table. What weakens a result
+stands before what nobody has started. Text names several models together
+when the same sentence applies to them.
+
+| `kind` | It says |
+| --- | --- |
+| `fault` | Nothing here breaks a property that passed, so nothing shows that it can fail. |
+| `control` | A fault is meant to break a property that the experiment it tests does not check. |
+| `assumption` | An assumption in use says nothing about what would make it false, and refers to no component entry that could. One that comes with an imported model has the address of its theory in `owner`. |
+| `property` | A `property:` in the vocabulary of the theory that no experiment here examines, by name or through a binding. |
+| `boundary` | A refinement ends where others begin. Check the [middle](#one-argument). |
+| `check` | A Check link has no experiment here with a matching run. |
+| `conformance` | An implementation model, or a model or target marked `existing` or `prototype`, has no recording or drive test here with a matching run. |
+| `refinement` | A design has no comparison with a simpler specification here that has a matching run. Or an implementation model shares a participant or an interaction with a design or specification here, and none relates it to a simpler model. |
+
+An `assumption` gap closes as soon as its event is written down, a
+`property` as soon as an experiment examines it and a `control` as soon as
+the fault names a property its main experiment checks. A `boundary` stays
+for as long as both comparisons are declared. The others take an answer
+that still matches today's files, and a declaration alone closes none of
+them. A missing source leaves an `assumption`, a `property` and a
+`boundary` in place, because they rest on declarations alone.
+
+Several theories can bring the same assumption along. Over the whole project
+it is one gap, under the theory that states it if that theory relies on it
+too, and `theories` lists all of them.
+
+A property counts as broken when the selected answer of some experiment in
+the theory shows it false, whatever kind of experiment that was and whatever
+its author intended. Two experiments speak about the same property when the
+same function states it. A fault can therefore stand in a file of its own
+and import the design it weakens. The tool stops at the first violation, so
+a list with several properties needs a fault for one of them before this gap
+closes. Read which one it was. A result that checked for a deadlock and
+nothing else gets no such gap.
+
+A complete reading of the project looks further. It covers every theory,
+every theory, component and system file can be read, and no experiment is
+blocked, because the missing part could hold the answer. Otherwise
+`forma gaps` says that this list is left out, and `incomplete` is true in
+JSON. That holds for a request about one theory or one area as well. A
+closed folder outside the areas leaves the list in place and is named below
+it, because most such folders hold nothing of the kind.
+
+| In a complete reading | It names |
+| --- | --- |
+| `unexamined` | A property of a component that no experiment examines and no finding judges. An assumption that something relies on, for which the same is true and which no judged property of another component supports. |
+| `circular` | A chain of properties and assumptions that comes back to where it started. Each can look supported by the next. The chain is named whatever has examined its members, until one of its links is taken out. When two chains share a part, one is named. |
+| `outside` | Participants and interactions that no theory mentions, in `forma gaps` only |
+
+What a theory assumes for itself alone is left out, because nothing there
+could examine it. The list says so, and `forma assumptions` has it. Give it
+an entry of a component when somebody should examine it.
+
+`forma gaps [THEORY]` lists them all. The same gaps appear in the map, the
+readings and the handoff of each theory. `review` ends by counting the same
+list, kind by kind. An empty list says nothing about undeclared
+relationships, and nothing about how strong a property is.
 
 ## A focused reading
 
-The terminal map names the connections in a theory. It follows the
-Checks into models, analysis, refinement and conformance, then traces
-findings to the run behind each result. For complete definitions,
-reasons and limits use `map --json` or `read THEORY`.
+Most readers need one thing. These readings start from it and lead
+outwards. Text gives the short form, and `--json` gives every field.
 
-The text reading of a theory starts with its situation and conclusions.
-Keep each condition with the experiments it qualifies. An identical
-condition can appear once under a list of applicable experiments.
-Preserve every experiment's original conditions in structured output.
-Name the Check owner alongside every link. A handoff includes the
-experiments through which each Check applies to the theory.
-Include `records` for each link in `checks` and in either handoff.
-Each entry has the relied-on ID, its project-relative `linkedFile`
-from the saved context when available and `file` only when the live
-context resolves. A Check handoff identifies its current owner and
-test ties. A tie declares a test. It supplies no execution result.
+### A theory
 
-A theory handoff includes each deliberately retained [contrast](evidence.md#retention).
-Keep these separate from selected answers and from citations. Give the
-run name, digest, reason and the IDs of the experiments in that run.
-On a Check handoff, include a contrast under a link only where at least
-one saved experiment ID occurs on that link. List just those IDs.
-A shared ID alone gives no assurance that the earlier model or meaning
-still applies. A contrast never extends the link’s scope.
+`read THEORY` starts with the situation and the conclusions, then the
+results and then the conditions that qualify them. An identical condition is
+printed once, below a heading that names the experiments it applies to. JSON
+keeps the conditions of every experiment.
 
-`read THEORY --model ID` starts with one declared model. Its
-interactions and participants come from the effective `about`. The
-experiments starting from that model include the native target,
-the role of each prediction and the observed program, when declared.
-Keep an import separate from a refinement. Follow direct imports and
-importers and show comparisons in both directions, matching the
-qualified model reference. Each incoming comparison belongs to its
-own theory. Compare constants and actions at the boundary before
-joining results. A shared model does not mean a test exercised all of
-its interactions.
+`handoff THEORY` prepares the same argument for a colleague. It adds the
+exact properties, the experiments behind each Check, the open work and each
+deliberately kept [contrast](evidence.md#retention) with its run, digest,
+reason and experiments. A contrast is never a current answer and never a
+citation.
 
-This reading checks the whole project for other users. Show their
-issues, or the narrower scope when `--area` selects only one part.
-Include the Checks and findings that refer to the selected experiments.
-Keep the meanings they use in `subjects`, including terms from
-imported models. Preserve each meaning's owning theory.
-A finding can cite a different run. Follow it to read the original.
-The [Library](../library/README.md) provides the same projection of a
-project map with `readModel(map, theoryKey, modelID)`.
+`handoff CHECK` starts from an Intent Check and gathers the evidence from
+every theory that links to it. It names the owner of the Check and its
+tied tests. A tie says that a test exists. It says nothing about its
+result. A contrast appears only under a link with which it shares an
+experiment ID, and lists only those. The shared ID gives no assurance that
+the earlier model or meaning still applies.
 
-`read THEORY --finding ID` starts from the saved conclusion. Give the
-reason, reopening condition and references to other findings. For
-each pin, take the statement, scope, limits, expectation and outcome
-from that exact answer. Label the prediction separately from the
-conclusion. A finding can cite a disagreement the author expected.
-A missing or changed citation stays unavailable. The terminal points
-to each result by name, even if its experiment has since changed.
+Every link carries `records`, the Intent records it relies on. `linkedFile`
+gives the path at the time of linking, and `file` appears only while the
+record can be found.
 
-`read THEORY EXPERIMENT` follows one experiment. Keep the current
-declaration, controls, review and Check links separate from the
-selected result. Report the scope, limits, assumptions and meanings as
-run. When the current interpretation differs, identify changed wording
-and conditions separately, even after a confirmation. For observations,
-distinguish a declared recorder from the recorded file and the program
-that a drive test ran. A watched file's hash identifies its contents.
-It cannot establish that a particular binary was built from that source.
+### A model
 
-Use [the shared selection rule](evidence.md#selection).
-List parallel choices and leave the result open until the reader
-chooses one. Add `--run NAME` to follow a particular history.
-An older run can still name an experiment that has left the theory.
-Only show incoming citations to the selected result at its exact digest.
-A link concerns the experiment and can exist before any result.
+`read THEORY --model ID` shows what the model stands for, who takes part
+and every experiment that starts from it, with the target, the role of its
+prediction and the program observed. `assumptions` holds what is built into
+the model and into its imports, each with the event that would end it. An
+experiment on the model takes the same for granted, whatever it adds. The
+reading lists direct imports and importers, and comparisons in both
+directions, each with the theory that owns it. An import is no comparison.
+Terms from imported models keep their owner.
 
-The selected result's `status` gives its place in the reading.
-Use `selected` for the answer chosen on today's execution inputs,
-`previous` for the previous result without a match, `parallel` for a
-choice among competing results and `historical` for an earlier answer
-outside that selection. For a [contrast](evidence.md#retention) include
-the reason in `result.keep`, regardless of status. Distinguish the
-outcome from the expectation.
-For instance Spock can report disagreement with the model, and Forma
-can report that the experiment correctly predicted that disagreement.
+This reading looks through the whole project for other users and shows
+their issues, or states a narrower scope under `--area`. Findings and
+Checks appear when they refer to the experiments shown. A model that is
+shared has not necessarily had all of its interactions tested. The
+[Library](../library/README.md) gives the same reading of a map with
+`readModel(map, theoryKey, modelID)`. What stays open about the experiments
+shown and about their assumptions stands at the end.
 
-A reader opening an earlier answer can be looking at two designs.
-Name the run selected today separately when it differs from the
-requested result. When the experiment still resolves, compare that
-specific result with the current inputs. Use `result.changes` for
-the differences and `result.sourceChanges` for the first differing
-line of each corresponding model whose source changed. When a
-corresponding model’s `meaning` changed, also include
-`result.descriptionChanges`. Each entry names the current `ref`
-and the full `before` and `after` descriptions. A change to the
-description alone leaves `sourceChanges` empty. In the reading of
-a whole theory the experiment's `descriptionChanges` uses the result
-in `run`, or `previous` when there is no matching result. Omit it
-when the inputs cannot be read or the descriptions agree. A named
-historical answer can therefore have a different comparison.
-Match a local model by ID and an import by qualified address. An added or removed
-model has no pair of lines to show. Omit the comparison for a missing
-or blocked declaration. Never read from an old file path to reconstruct
-the earlier text.
+### A conclusion
 
-`result.histories` gives the index, label and step count for each
-history. Select a history with `--path N`. By default use the first
-history, preferring the original failing episode in a driven test.
-Mark later reduction attempts. A Spock report can describe a shorter
-failure. If `original_steps` and `shrunk_steps` give a reduction, these
-are action counts. Its line numbers refer to the shorter history, with
-reset at line one. Label the report separately from the selected episode.
-Length alone cannot identify the attempt that failed.
+`read THEORY --finding ID` shows the conclusion, the reasoning, the entries
+it supports or challenges, what would reopen it and the findings it cites.
+The prediction is labelled apart from the conclusion.
 
-In `result.path`, keep the index, label
-and structured steps. For a recording, use only observed values.
-Keep a model loop's closing action and destination separately. Show
-the terms as recorded, including the meanings of state fields.
-Show short histories in full and mark any omitted steps in text.
-`--step N` selects one position and shows the preceding step where
-available. Count both paths and steps from one. Include the initial
-state or reset. Reject an unavailable position or ambiguous run.
+`evidence` has an entry for each cited answer. The statement, the exact
+properties in `checked`, the scope, limits, assumptions, restrictions,
+expectation and outcome come from that answer, whatever the files say
+today. `refutes` or `reaches` names the property it broke or the witness it
+found, and `problem` says why today's reader cannot vouch for it. A missing
+or changed citation stays unavailable.
 
-`compare` uses the same paths. If one drive test failed and the other
-did not, start with the original failure. With neither path specified,
-choose the other episode whose requests begin with the entire failing
-sequence, including the reset and at least one step. Require a unique
-match. Otherwise leave the defaults alone. Report `requests.aligned`
-as `left` or `right` when this selects a different path. An explicit
-path on either side suppresses this choice.
+An entry carries the `fault` and `control` [gaps](#gaps-in-the-argument) of
+its experiment while the experiment still selects the cited answer. A later
+answer can leave something else open.
 
-For two drive tests, report the
-common request prefix including reset and the lengths of both
-request sequences. If the requests diverge, identify alternatives
-that begin with the other path's entire request sequence of at
-least two requests. Keep both selections unchanged. The ordinary
-first difference concerns the recorded actions, arguments and
-states. Report a changed loop separately.
+Text quotes the properties and restrictions of a result when they are short
+together, and names them otherwise. The command beside each result opens it
+by name, even after its experiment has changed.
 
-Set `comparable` to true only when both selected answers have paths.
-Then `firstDifference` gives the first differing step, including the
-end of a shorter history, or `null` when the steps agree. When either side
-lacks a path, return `comparable: false` and `firstDifference: null`.
-Make the missing history explicit in text.
+### An experiment
 
-Use `--json` to read the selected answer in full. The digest in
-this reading identifies the entire saved run. Omit the experiment
-with `--run NAME` to recover the sealed record itself.
+`read THEORY EXPERIMENT` follows one experiment to its result.
+
+| Part | It holds |
+| --- | --- |
+| `experiment`, `current` | The ID, and today's declaration with its state |
+| `choices` | The runs a reader has to choose between, when several remain |
+| `result` | The selected answer, as it was recorded |
+| `controls` | The witness and the faults that test it. `reaches` or `refutes` names what each found, and `steps` the step. `unrelated` marks a fault that is meant for a property this experiment does not check. |
+| `citations` | The findings that cite exactly this answer |
+| `links` | The Checks linked to the experiment. They can exist before any result. |
+| `gaps`, `review` | What stays open about it, and its outstanding work. A `historical` answer has no gaps, because they are about the answers that count today. |
+
+`result` puts the [exact properties, restrictions, fairness and
+constants](evidence.md#answers) beside the outcome. `result.checked` holds
+the text and `result.assumptions` holds what was taken for granted, each in
+the words that applied to the run. When today's words differ, the changes
+are shown separately, even after a confirmation. `result.refutes` names the
+property the answer broke, `result.reaches` the witness it found and
+`result.steps` the length of that history.
+
+`result.problem` appears when an answer does not say what it checked, or
+when today's reader [reads its report
+differently](evidence.md#review). Such an answer can still be read. Nothing
+rests on it.
+
+`result.status` says how this answer was chosen.
+
+| `status` | The answer is |
+| --- | --- |
+| `selected` | The one that matches today's inputs |
+| `previous` | The latest one, when none counts today |
+| `parallel` | One of several that a reader has to choose between |
+| `historical` | Another one, named with `--run` or left from an experiment that has been removed |
+
+`result.keep` gives the reason for a contrast. The outcome and the
+expectation are separate facts. Spock can report a disagreement that the
+author predicted.
+
+**Compared with today.** While the experiment can still be resolved, the
+reading compares this answer with today's files.
+
+- `result.changes` lists what differs, down to the field of an edited
+  experiment.
+- `result.wordChanges` has an entry for each changed field of the
+  experiment, its models, its terms, the component entries it names and the
+  parts of the system in its scope. An entry has `reason`, the line of
+  `changes` it belongs to, `field`, and `before` and `after`. An added
+  sentence has no `before` and a removed one no `after`. With neither, the
+  field changed and holds no sentence.
+- `result.sourceChanges` gives the first differing line of each model whose
+  source changed.
+
+A model or term of the theory itself is matched by its ID, and an imported
+one by its full address. An added or removed model has no pair of lines. A
+blocked or missing declaration has no comparison. In the reading of a whole
+theory, `wordChanges` compares with the answer in `run`, or in `previous`
+when nothing matches, so a named historical answer can differ from it. No
+reading opens an old path to rebuild earlier text.
+
+**Runs that say something else.** `current.expectedBefore` lists the runs
+that [surprised their author](evidence.md#states-of-an-experiment) before
+the expectation was edited. `current.disagreements` lists the runs that gave
+another outcome for the same inputs. `current.moved` names one that failed
+as expected on another step or property.
+
+**Observations.** The recorder that was declared, the recorded file and
+the program a test drove stay apart. The hash of a watched file identifies
+its contents. It cannot show which program was built from them.
+
+With `--run NAME` and no experiment, `read` returns the sealed record
+itself.
+
+### A history
+
+`result.histories` lists the paths in an answer with an index, a label and
+a step count. `--path N` selects one. The default is the first, or the
+original failing episode of a drive test. Attempts to shorten a failure are
+marked.
+
+`result.path` holds the chosen history. A recording shows observed values
+only. The closing action of a loop and the step it returns to stand apart.
+Text shows a short history in full and marks what it leaves out. `--step N`
+shows one position and the step before it. Paths and steps count from one,
+and the initial state or reset is step one. A position that does not exist
+is refused.
+
+Spock can report a shortened failure. `original_steps` and `shrunk_steps`
+count actions, and its line numbers refer to the shorter history, with the
+reset on line one. The report stays apart from the chosen episode. Length
+alone cannot tell which attempt failed.
+
+**A failed proof** has no history. Below the outcome stand the state before
+the step that does not hold and the state after it, with how far the tool
+looked for a history that leads to the first. `result.answer.native.failures`
+holds them as `pre`, `post` and `reachability`. An initial state has only
+`post`. A property that the induction does not imply has only `pre`.
+
+### Two histories
+
+`compare` puts two saved answers side by side. `comparable` is true when
+both have a history. `firstDifference` then gives the first differing step,
+which can be the end of the shorter one, or `null` when they agree.
+Without a history on one side, `comparable` is false and `firstDifference`
+is `null`. A difference in a loop is reported apart.
+
+`changes` names what differs between the inputs of the two answers, and the
+fairness they assumed. Each side carries its own fairness and restrictions,
+and a `problem` when nothing can rest on it.
+
+**Two drive tests** can only be compared where the program was asked the
+same things. `requests` gives the length of the common start, reset
+included, and the length of each sequence. If they part, it names other
+histories that begin with the whole of the opposite sequence, when that has
+at least two requests. The chosen histories stay as they were.
+
+When one test failed and the other did not, the failing side opens at the
+original failure. Forma then looks on the other side for the one episode
+that begins with all of the failing requests, the reset and at least one
+step. If exactly one does, that episode is chosen, and `requests.aligned`
+says on which side. Naming a path on either side turns this off.
 
 ## The system
 
-A [system](system.md) groups participants and their interactions by ID.
-Each entry names its declaring file, application files, resolved Intent
-references and the theories that refer to it. A project's system can
-include participants without theories. A theory selection includes the
-parts that theory describes. An area also includes the declarations made
-there, with their endpoints and parents. Report structural issues for
-the whole project on an area reading since declarations are shared.
+`system` in the map groups [participants and interactions](system.md) by ID.
+Each names its declaring file, its application files, its Intent references
+and the theories that refer to it. A project can have participants before
+it has theories. A theory selection includes what that theory describes. An
+area selection adds what the area declares, with endpoints and enclosing
+components. Structural issues are those of the whole project, because
+declarations are shared. A map of one theory leaves them out. Its own
+experiments still name whatever blocks them.
 
-`forma system ID` follows containment and endpoint references. List
-nearby participants and the direct interactions at the selected ID.
-Give each related theory its own route. A model in scope leads to its
-own reading. A directly observed program leads to an experiment.
-Distinguish a recording and a
-drive test of a named program from work about an adjacent interaction.
-For an answered experiment, give the outcome and name of the run.
-A divergence can be current and expected. A parent component names
-the program actually observed. An unanswered or stale experiment
-remains visible with its state.
-A reference to the program supplies no evidence of execution.
+`forma system ID` follows containment and endpoints from one of them. Each
+related theory is a way on. A model in scope leads to its own reading, and
+an observed program leads to the experiment that observed it. The outcome
+and the run stand beside an answered experiment, and the state beside any
+other. A divergence can be current and expected.
+
+Three facts look alike and stay apart. One is a recording of a program,
+another is a test that drove it and the third is work about an interaction
+next to it. An enclosing component names the program that was really
+observed. A reference to a program shows no execution.
 
 ## Component readings
 
-A component can have a [behavioural account](accounts.md) before it
-has a theory. Include visible accounts in `system.accounts`. Group
-each behaviour’s and claim’s current uses in `treatments` by theory.
-A theory can declare an interest without naming an experiment. List
-only the experiments that address the entry. An experiment addressing
-a claim also addresses each of its behaviours.
+[Component accounts](accounts.md) appear in `system.accounts`, with or
+without a theory. Each entry lists where it is used.
 
-A claim leads to the findings that explicitly support or challenge it.
-Keep the cited answers separate from each experiment’s current reading.
-A behaviour can also lead straight to a finding through an experiment.
-Use the positions on its claims to avoid repeating the same finding.
-On each participant or interaction, `participatesIn` lists related
-behaviours by `component`, `id` and `title`. Include the participants
-named on the behaviour, each named interaction and both endpoints.
-List each behaviour once, excluding the component’s own behaviours.
-Omit empty lists. A parent component has no such role solely by
-containment. These routes give no authority over the owner’s claims.
+| Field | On | It lists |
+| --- | --- | --- |
+| `treatments` | Every entry | Theories that examine it, with the experiments that do. A theory can name an entry without an experiment. |
+| `assumedIn` | Properties, assumptions | Theories that take it for granted, with their experiments |
+| `assumedBy` | Properties, assumptions | Properties that rest on it |
+| `positions` | Properties, assumptions | Findings that support or challenge it, with their state |
 
-Direct and indirect file references can both lead to an account. A file
-listed for navigation alone creates no execution dependency.
+An experiment that examines a property also counts for the behaviours of
+that property.
+
+An entry leads to the findings that took a position on it. A behaviour can
+also lead to a finding through an experiment alone. A finding is listed
+once. The answers it cites stay apart from the current reading of each
+experiment.
+
+**From the other side.** `participatesIn` on a participant or interaction
+lists the behaviours of other components that name it, directly or through
+an interaction. `expectedBy` lists the assumptions that others make about
+it. Each is given once by `component`, `id` and `title`, and an empty list
+is omitted. Enclosing a component gives no such role.
+
+A file can lead to an entry directly or through an experiment. A file
+listed for navigation alone creates no dependency.
+
+## From a changed file
+
+`files` lists every declared input once, by its path from the project root.
+It covers model sources and their imports, definitions, recordings,
+drivers, watched files, account files and the files behind saved and
+current Check context. Each keeps its roles for each experiment and link.
+A theory's own files are listed before it has an experiment. A missing
+watched file still has a role. A file that is absent from this list can
+still matter to the design.
+
+**Where a file is named.** `declarations` gives each place that can be
+edited, with the `file`, the `id` of the entry there and the `field`. In a
+theory these are model `file`, `bindings[].file`, `trace`, `driver`,
+`recorder.entry`, `watch` and the watches that come with an imported term.
+In a `system.json` and in a component they are `files` and `intent`. Each
+place appears once. A broken import leaves the local places visible. The
+list does not search application code, model sources, sealed records or
+prose.
+
+**`impact`** uses the same index for one or more files and answers what an
+edit could affect.
+
+| Field | It lists |
+| --- | --- |
+| `affected` | Experiments, each with its `effect`. A changed source, driver, recording or implementation of a drive test calls for a rerun. A changed declaration or interpretation calls for review. If both apply, it is a rerun. |
+| `affected[].checks` | Checks reached through that experiment |
+| `assumptions` | Assumptions that follow one of the files, each with the event that would end it. Text puts them first. |
+| `accounts` | Component entries to reconsider |
+| `findings` | Findings that depend on an affected experiment, and findings that cite those. `via` names the steps between. |
+| `links` | Checks reached directly, through an Intent record or a tied test |
+| `declarations` | The places that name the files |
+| `missing` | Files that were named and do not exist |
+| `unused` | Files that no declaration names |
+| `unresolved` | Experiments with a part of their declaration that leads nowhere, and the reason. Their other connections are in the lists above. The missing one may lead to the file. |
+
+A Check can appear by both routes and is counted once for each. With
+several files, experiments, findings and links are merged and keep the
+role of each file under `files`.
+
+These are possible consequences of an edit. `review` compares today's
+files with the recorded ones.
 
 ## The project view
 
-`forma/view.json` declares the [root](project.md#tree). Its required
-`format` is 1. An optional single-line `title` names the project.
-The file can occupy up to 1 MiB. Unknown fields and unknown rules
-are errors. A reader never writes calculated memberships to the file.
+`forma/view.json` gives a team its own ways through the same theories. It
+also marks the [root](project.md#tree) of the project. A view changes
+nobody's evidence.
 
-A malformed declaration still marks a boundary. The explicit `view`
-command reports the error. The map and Explorer use the default rules
-and show a warning. Keep the evidence, its review and all the usual
-path checks intact. Return any warnings in `view.warnings` on the map
-and `warnings` on `areas`, `index` and a successful `view`.
+| Field | | Contents |
+| --- | --- | --- |
+| `format` | required | 1 |
+| `title` | optional | The name of the project, on one line |
+| `views` | optional | One or more named trees. The first opens by default. |
+| `groupBy` | optional | How the other pages are grouped |
 
-`views` names one or more trees. The first tree opens by default.
-Use a single-line name for each tree and branch. Each tree uses one
-of the following rules.
+The file can hold up to 1 MiB. Unknown fields and rules are errors. Readers
+never write to it. A damaged file still marks the boundary. `forma view`
+reports the error, while the map and the Explorer show the default trees
+with a warning. Warnings appear in `view.warnings` on the map and in
+`warnings` on `areas`, `index` and `view`.
 
-- `groups` maps branch names to further groups or nonempty lists of
-  theory labels. Use `delivery` for the root theory and
-  `editor/delivery` for its neighbour. Also accept `./delivery` and
-  the full addresses `forma/delivery` and `editor/forma/delivery`.
-  These are exact addresses inside this project. Report a missing
-  label with its branch, even if the branch becomes empty. Check labels
-  before limiting the reading to an area or a theory. Omit empty branches
-  from the reading. Collect unassigned theories
-  under the reserved top-level name **Other theories**.
-- `by` lists one or more of `area`, `topic`, `stage`, `participant` and
-  `interaction`, each at most
-  once. Each rule adds levels below the previous rule. For an area,
-  follow the enclosing folder names in order, or use **Project root**
-  at the boundary. Topics and stages follow the rules below.
+### Trees
 
-Without `views` use **Topics**, **Areas** and **Models** with one rule
-apiece. When the project declares a system, start with **Participants**
-and include **Interactions** too. A participant route follows containment
-from the outermost component. An interaction groups theories by the
-declared effect. When combining the two rules, place each exchange only
-at its endpoints. Equal display labels can share a branch. Their IDs
-stay distinct. A theory without a matching declaration remains visible
-under **No participant yet** or **No interaction yet**.
+A tree uses one of two rules.
 
-A theory may occur in several branches. A parent collects distinct
-theories below it. Show a theory once in a parent's list. Use child
-headings only when the children partition the list. Otherwise use a
-single parent heading and show the counts for each route separately.
-The count on a branch always includes its shared members. Keep the
-declared order for named groups and sort derived group names by UTF-8.
-The map returns `view.branches` with each branch's `name`, `path`,
-`parent` and full `theories` addresses. The empty parent marks a tree.
-Paths start at the tree and join names with `/`. Within a name, write
-`~` as `~0` and `/` as `~1`.
+- **`groups`** maps branch names to further groups or to lists of theories.
+  A theory is named by its short label, `delivery` at the root and
+  `editor/delivery` in an area. `./delivery` and the full addresses work
+  too. A label that matches nothing is reported with its branch, and the
+  empty branch is left out. Theories without a place appear under **Other
+  theories**, a reserved name.
+- **`by`** lists one or more of `area`, `topic`, `stage`, `participant` and
+  `interaction`, each once. Each adds a level below the one before. An area
+  follows the names of its enclosing folders, or **Project root**.
 
-The optional `groupBy` object controls the other pages within each
-branch. Omit a field to use its default.
+Without `views`, a project has **Topics**, **Areas** and **Models**. Once it
+declares a system, **Participants** comes first and **Interactions** is
+added. A participant route follows containment from the outside in. An
+interaction groups theories by the effect. Combined, an interaction appears
+only under its two ends. Two things with one display name can share a
+branch and keep their IDs. A theory without a declaration appears under
+**No participant yet** or **No interaction yet**.
 
-| Page | Default | Other rules |
+A theory can sit in several branches. A parent lists it once, and its count
+covers distinct theories. Child headings appear only when the children
+share nothing. Named groups keep their order. Derived names are in UTF-8
+order.
+
+`view.branches` gives each branch its `name`, `path`, `parent` and full
+`theories`. An empty parent marks a tree. A path joins names with `/` and
+writes `~` as `~0` and `/` as `~1` inside a name.
+
+**Topics and stages.** A theory can name its topic. An unnamed one takes the
+topic of the theories it is connected to by imports and citations, directly
+or through others, if they name exactly one. Otherwise it takes its most
+detailed model stage. Under a `stage` rule a theory appears under every
+stage it declares. A shared term or Check connects nothing here.
+
+### Pages
+
+`groupBy` controls the pages inside each branch.
+
+| Page | Default | Other rule |
 | --- | --- | --- |
 | `checks` | `layer` | `record` |
 | `subjects` | `kind` | `use` |
 | `files` | `role` | `folder` |
 | `review` | `kind` | `theory` |
 
-A theory can name its own topic. For unnamed theories follow declared
-model imports and resolved finding citations in both directions within
-the reading. Use a topic shared by the connected set only if exactly
-one distinct topic was named. Otherwise use the most detailed model
-stage declared locally, from specification through design to
-implementation. In a view with a `stage` rule, place the theory under
-**every** stage it declares, including intermediate designs. A theory
-with no model has its own group. A shared subject or Check alone
-supplies no connection for this purpose.
-Group membership has no effect on an experiment, link or finding.
+Checks are grouped by Intent layer or by record. A linked claim that has
+changed keeps the earlier words in `savedClaim`, and `unavailable` marks a
+Check that is gone. Terms are grouped by type, or by use in several
+theories, in one or in none. A file is listed once under its first role, in
+the order of recorder, recording or driver, model source, definition,
+component account, watched software, system context, Intent record, tied
+test and cited finding. Its details keep all of them. Outstanding work and
+gaps are grouped apart.
 
-Group Checks by Intent layer or owning record. Show the current
-claim, retain `savedClaim` when it differs and mark saved text
-`unavailable` when there is no current Check. Group subjects by type
-or by use in several theories, a single theory or none. A file can
-serve several purposes. List it once, preferring a recorder, recording
-or driver, then model source, definition, watched software, system
-context, Intent record, tied test or cited finding. Keep all roles in the file's
-details. Group outstanding work separately from gaps.
+`view.pages` is built from the selected map on every reading. A page holds
+groups with a `name` and `items`. An item has an `id`, a short `label`, a
+`detail`, its theories and the words a search uses. Labels leave out the
+`forma/` part of a path, and so does a command while the short form is
+unambiguous. Addresses and saved evidence keep it.
 
-Build `view.pages` again from the selected map on each reading. Each
-page contains nonempty groups with a `name` and `items`. An item gives
-its `id`, a short `label`, a `detail`, the related theory addresses
-and search terms. Labels omit the `forma/` segment. Addresses, paths
-used in commands, saved evidence and file details retain it. Review
-references index the work and gap lists of this reading only.
+### Selection
 
-`forma view --tree` lists paths and counts of distinct theories.
-`--under PATH` selects one branch. In text, a bare `forma view`
-offers the views. With one view or a selected path, show the next
-branches and any theories directly at this level. At a leaf list
-the entries. Naming a page such as `view theories`, selecting a
-group or theory, or filtering asks for entries at any level.
-In JSON always give the selected page. On the theories page `here`
-lists the IDs of displayed theories outside any child branch when
-a parent has both kinds of membership.
+`forma view --tree` lists every path with its count. A bare `forma view`
+offers the trees. `--under PATH` selects a branch. Text shows the next
+branches and any theories at that level, and the entries at a leaf. Naming
+a page, a group or a theory, or filtering, asks for entries at any level.
+JSON always gives the page. On `theories`, `here` lists theories that
+belong to a parent and to none of its children.
 
-`forma view [PAGE]` reads the same
-groups as Explorer. The default page is `theories`. A branch keeps
-any item related to one of its theories. Within that selection
-intersect a named group, a theory and all words of
-the text filter, ignoring case in text. On the theories page, `--group`
-can select an immediate child even when its members also belong to a
-sibling. Filter theories by branch names and the names, paths and
-meanings of their models as well as their own text. For a text filter on
-theories, show any individual matching models in `matchedModels` with
-their ID, role and full path. Match file entries by path, role and the
-models declared at that path. A theory filter includes shared items.
-An entry retains its other connections. The CLI omits the search terms
-from structured output. Filtering never changes strict
-review. Retain unreadable-theory notices outside a filtered list.
+`forma view [PAGE]` shows the same groups as the Explorer, `theories` by
+default. A branch keeps every item that relates to one of its theories.
+Within it, `--group`, `--theory` and the words of `--filter` all have to
+match. The case of letters matters for `--theory` alone, which takes a name
+or an address as it is written. On `theories`, `--group` can name a child
+branch even when its members also belong to a sibling.
 
-## Gaps in the argument
-
-`forma gaps [THEORY]` lists limits of the declared connections.
-Each entry identifies its theory, kind, subject and explanation.
-The same `gaps` appear in each theory's map, reading and handoff.
-
-- A design has no local refinement to a simpler specification.
-- An implementation model has no local trace or drive experiment.
-- An implementation model shares an explicit participant or interaction
-  with a design or specification in this theory, with no refinement
-  from the implementation to any simpler model.
-- A refinement ends in a source with further refinements. Check the
-  [intermediate targets](#one-argument) before combining the results.
-- A Check link has no experiment with a matching execution.
-
-On a complete project reading with no issues, `gaps` also names
-participants and interactions that no theory mentions, in `outside`.
-Those entries are separate from gaps within theories. Omit this list
-when it is empty or when the selection could hide a consumer.
-
-These are prompts to exercise judgement. An unanswered Check may be
-the starting point of a new theory. A design can be useful on its own.
-A gap by itself adds no work to `review`. An empty list supplies no
-evidence for undeclared relationships or the completeness of a model.
-Unreadable theories remain visible as issues.
-
-## From a changed file
-
-`files` gives each declared input one project-relative path. Include
-the model sources and their imports, definitions, observations, drivers,
-watched files and the files identified by saved or current Check
-context. Keep the roles of each file for each experiment and each
-direct Check link. A theory's own definition, populated vocabulary,
-model files and watched paths are visible before its first experiment.
-A declaration alone contributes its owner to file navigation and no
-experiment, finding or review work. A missing watched file still has a role. List
-unresolved declarations in `unresolved`. The rest of the map stays
-available. A file absent from this list can still matter to the design.
-
-Each file's `declarations` lists the editable locations that name it
-in local declarations and resolved imports. A broken import leaves
-the local declarations visible. Give the project-relative `file`, the
-model, experiment or subject `id` and the `field`. Include model
-`file`, applicable `bindings[].file`, `trace`, `driver`,
-`recorder.entry` and `watch`, including watches inherited from
-another theory. List a location once however many experiments use
-it. A location points to a field to inspect. Its contents may name
-several files. This index does not search application code, native
-source text, sealed records or prose for references.
-
-`impact` uses that same index for one or more files. Return the
-matching locations in `declarations`, with the selected input's
-`path` on each one. For an experiment that uses a source,
-driver, observation or drive test implementation, a change calls for a
-rerun. Changes to a declaration or the interpretation of a recording
-call for review. If both apply, show the rerun. Show dependent findings
-and Checks separately from links that use the file directly.
-`affected[].checks` names the Checks reached through each experiment.
-`links` lists connections through Intent records and tied tests. A Check
-can appear by both routes. For the summary count each link once per
-route, using the theory, collection root and Check ID.
-For cited findings, include their record paths. Follow citations from
-each affected finding to other selected findings that use its
-conclusion. List each affected finding once per file with its direct
-`experiments` and the intermediate references under `via`. In
-`impact`, aggregate experiments, findings and direct links across
-the selected files. Retain each file's role under the corresponding
-item's `files`. A rerun takes precedence over review for the same
-experiment. `unused` lists paths absent from the index. These are
-consequences of a possible edit. The review state compares the
-actual inputs with the recorded ones.
-
-## One argument
-
-Each theory retains its key, title, context, findings, Intent links,
-models and experiments. The map distinguishes these readings.
-
-- **Discoveries** lead from conclusions to the experiment IDs and
-  specific runs the author used, with a reason to reconsider.
-  `available` on each citation tells whether the saved run, digest,
-  experiment and outcome match. A citation can remain available when
-  an edit reopens the finding.
-- **Formalisation** leads from a Check to relevant experiments with the
-  reason, limit and review state of that connection. A draft belongs
-  to its finding. Only Intent can supply a commitment.
-- **Models** give the declaration's path, ID, purpose and role. A
-  native target identifies a variant in that source. An import
-  establishes availability alone.
-- **Analysis** names the model and target, the experiment, outcome
-  and scope. A witness or fault names its intended experiment when the
-  author declared that relationship.
-- **Refinements** go from the selected model and target to a specific
-  imported model and specification through the named mapping. Show
-  what the mapping preserves and hides. Retain failed and alternative
-  mappings separately. A completed check stays with that mapping.
-  If the imported model is the starting point of further refinements,
-  show their experiment IDs and native targets under `boundary`.
-  This is a reading aid. No number of successful comparisons certifies
-  that the intermediate specification and model have the same behaviour.
-- **Conformance** pairs a model and target with a trace or driver,
-  observed fields and declared software paths. A test of a different
-  target needs an argument about the relation between targets.
-  Agreement of observations does not establish the relation.
-
-The project view groups by theory first. When opening an experiment from
-another view, retain the full theory key, experiment and run. Expose
-the distinction between an earlier answer and a current interpretation,
-including any changed premise. Reconstruct the map from current
-definitions and recorded evidence on each new reading. See
-[review](evidence.md#review) and [the reader](reader.md).
+A filter on `theories` searches branch names and the names, paths and
+meanings of models as well as the theory's own words. A model that matched
+appears in `matchedModels` with its ID, role and path. `files` matches
+paths, roles and the models declared at a path. A shared item stays and
+keeps its other connections. Notices about unreadable theories stay outside
+a filtered list. Filtering never changes a strict review.

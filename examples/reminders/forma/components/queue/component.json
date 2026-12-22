@@ -1,0 +1,3 @@
+{
+  "responsibility": "Keep each reminder that is set, and whether it has fired, across a restart."
+}

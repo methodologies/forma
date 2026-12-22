@@ -1,160 +1,205 @@
-# Writing a theory
+# Writing a theory in a project
 
-For an existing investigation, use `forma guide using` to read a result
-or `forma guide agent` to assess a change. Use `forma guide flows` to
-choose a single task and see its inputs and stopping point.
-To find a response in the software, start with `forma system`
-and `forma component ID`.
+Use this guide when a decision depends on an order of events, a stop between
+two steps, what a participant can tell apart, or a condition somebody else
+controls. It leads from the decision to a conclusion a colleague can
+challenge.
 
-A shopper presses **Pay**. The server accepts the purchase, but the
-reply never reaches the browser. To recognise a retry, the server
-needs to remember the request key. A developer about to shorten
-that retention period needs to know how late a retry can arrive.
+| Other work | Guide |
+| --- | --- |
+| Run a model for the first time | `forma guide first` |
+| Read an existing result or check an edit | `forma guide using` |
+| Give an agent an assignment | `forma guide agent` and `forma guide flows` |
+| See each kind of file written, one after another | `forma guide first-model` |
 
-Write the account that developer will need. A **theory** keeps a
-decision with the evidence behind it and the circumstances that
-would change it. Start with the shortest history that could break
-the promise. Here a single retry could put two orders on the bill.
+[Decision](#1-name-the-decision) · [Home](#2-find-its-home) ·
+[Properties and assumptions](#3-say-what-must-be-true) ·
+[Model](#4-model-the-steps) · [Experiments](#5-test-the-property-and-the-test) ·
+[Connections](#6-connect-it) · [Conclusion](#7-save-what-explains-the-decision) ·
+[Example](#example-of-a-retry-after-a-lost-reply)
 
-Use `forma guide base` to work through this case in an empty folder.
-For changes to an existing theory use `forma guide using`. The steps
-below start a new theory in your project.
+## 1 Name the decision
 
-Use declarative titles and framing by default. Name the concern in
-the title. Give each experiment a statement someone could challenge.
-Put your conclusion in a finding. Leave an unknown explicit, for
-example “The longest possible retry delay is unknown.”
+Write down the decision and the shortest **history** that would make it a
+mistake. A history is the sequence of states that software passes through,
+one step after another. Name who would notice.
 
-## Choose a home
+One property that an order of events could make false is enough for a theory.
+One input with one right result needs a test, and speed needs a measurement.
 
-Run `forma areas` from the project. Confirm the root before writing.
-Use `--project DIR` to set it explicitly. Run `forma system` to locate
-a participant or exchange. Read `forma component ID` for the responses
-that component owns. Follow `forma system ID` for interactions and models.
-If there are no declarations, try `forma view --tree` and `forma map THEORY`.
-A theory belongs with the code whose changes should prompt a review.
-It can span several components.
+Name each quantity and each event you do not know, so that the next reader can
+look for it.
 
-For the server, start with the behaviour “A retry after a lost reply”.
-An author can investigate that behaviour directly. Give “At most one
-purchase per key” its own claim only if the team will keep asking
-designs to meet it. Keep a prediction about one simulated delay in the
-experiment. See `forma guide accounts` for the files and links to Intent.
-The component account works on its own, including before the first model.
+## 2 Find its home
 
-A project can offer different routes to the same decision.
-Look for components and domains in `forma view --tree`.
-Choose the existing routes that lead to the theory. Use
-`forma guide navigation` to organise them in `forma/view.json`.
-For an independent program with its own agreement, run `forma root`
-in that program before adding theories. Describe what the host
-must provide in local premises.
+A **theory** is a folder of small files about one concern. It belongs with
+the code whose changes should make someone look at it again, and it can
+span several components.
 
-From the folder that owns the code, try
-`forma init retries "Request keys across retries"`.
-Use the path in the reply, usually `forma/retries/theory.json`.
-In projects with component accounts or a `theories/` folder the new
-file is `forma/theories/retries/theory.json`. Put the situation in
-`context`. State what can go wrong, who could observe it and what
-decision depends on it. A title and context are enough to begin.
-Use the selector `api/retries` to distinguish
-theories in different areas.
+1. Run `forma areas` and confirm the project root. Use `--project DIR` to
+   set it.
+2. Run `forma system`, then `forma component ID`, to see what the component
+   already says about itself. With no system declared, use
+   `forma view --tree`.
+3. From the folder that owns the code, run
+   `forma init NAME "TITLE"`. The output gives the path of the new
+   `theory.json`.
+4. Put the situation in `context`. Say what can go wrong, who could observe
+   it and what depends on it. Name the participants and interactions it
+   concerns in `about`, if the project has declared them.
 
-## Locate the behaviour
+A title that names the concern survives any result. A theory with a title
+and a context is already worth committing.
 
-Give the exchange a name when the decision concerns several
-participants or depends on the boundary between them. In
-`forma/system.json`, identify who sends a request, who receives it
-and what crosses that boundary. The [client and server exercise](../base/navigation.md#the-client-and-server)
-also ships with `forma guide navigation`.
+For an independent program inside a larger one, run `forma root` there
+first. To name who takes part, see `forma guide system`. To give readers
+their own ways in, see `forma guide navigation`.
 
-In an existing theory add `"about": ["submit"]` to the header once
-`submit` is declared. For a new theory use `init` with `--about submit`.
-Let a model override this scope if it explains only one interaction.
-Refer to an existing Intent Blueprint or Description for context.
-If an edit should prompt review, name the file in `watch` or name
-the record as a dependency of a Check link.
-See `forma guide system` for the difference.
+## 3 Say what must be true
 
-## Make the claim executable
+Three kinds of sentence look alike and do different work.
 
-1. Choose a distinction the software must preserve. Describe the
-   smallest history that could erase it. Include a failure between
-   operations that can commit separately. In Spock, model the steps
-   and the property that would exclude the bad history. See
-   `forma guide model` for files and a complete declaration.
-2. Put the source in `specifications/`, `designs/` or
-   `implementations/` according to what it describes. List it under
-   `models` in the header. Say whether it represents an existing
-   program, a proposal, a prototype, an alternative or a fault.
-   Use `vocabulary.json` for terms, premises and references to their
-   source. Name a circumstance that would break each important premise.
-3. Give each search or proof a file under `analysis/`. Write a
-   `statement` such as “The server applies the change at most once
-   across both attempts.” Give the scope, assumptions and limits of the
-   result. Use `forma guide checks` for the fields. Seek a history
-   that reaches the retry. Then make the server apply the change
-   without recording the key. Check that the property catches the
-   second order. See `forma guide investigate`.
-4. With Spock 0.18.0 available, run `forma trial retries` to try the
-   experiments without saving results. Inspect the paths and rejected
-   cases. A witness that never reaches the retry tells you little
-   about the lifetime of the key.
+| Sentence | Where it goes |
+| --- | --- |
+| **Behaviour.** What the component does, as someone outside can observe it. | `components/ID/behaviours/` |
+| **Property.** What must be true of those behaviours. | `components/ID/properties/` |
+| **Assumption.** What the component takes for granted, with the event that would make it false. | `components/ID/assumptions/` |
 
-The deliberately faulty server should produce a counterexample.
-Give that experiment a `fault` control naming the exact property it
-must violate. For a separate investigation that aims to reproduce a
-known failure, `"expect": "counterexample"` accepts any violation.
-For the server that should prevent duplicates, keep the default
-expectation and investigate any counterexample. Read
-`forma guide evidence` for the results.
+Write a property for the component if someone would still rely on it after
+the model is gone. Say who stands behind it in `origin`. Keep a prediction
+about one experiment in that experiment.
 
-## Follow the decision
+Every favourable result will depend on the assumptions, so write them
+before the model. For each, look for the participant that has to keep it
+true. If that is another component of the project, ask whether one of its
+properties already states it.
 
-**Refinement.** A database can commit an order and record its key in
-separate steps. A simpler specification may treat both as a single
-action. Name the specification and the mapping from detailed states.
-Identify which changes disappear and why. Give each comparison its
-own experiment under `refinements/`. Try a design you expect to break the mapping.
-See `forma guide refinement`.
+A theory can hold a property or an assumption of its own in
+`vocabulary.json`. `forma guide accounts` and `forma guide checks` give the
+fields.
 
-**Conformance.** Record what a test can actually see.
-Put a trace experiment under `conformance/`, or let Spock drive an
-implementation. Name the observed component in `program`. A test can
-challenge a proposal with observations from the current app.
-Inspect the raw observation for omitted distinctions.
-Inspect the driver or recorder and its effects before authorising
-execution with `--allow-exec`. To compare fresh recordings see
-`forma guide observe`. For drive tests see `forma guide implementation`.
+## 4 Model the steps
 
-**Commitments.** A promise to retry safely for 24 hours requires
-evidence about time. A model that counts attempts alone leaves the
-deadline open. Record what the experiments contribute to a Check in
-Intent or propose a commitment for the team to decide. See
-`forma guide intent` for both directions.
+A **model** has a **state**, which is the values it remembers at one moment.
+It names the states the system can start in and the steps that change them,
+each with the condition under which it can happen. Keep every value that the
+property or a condition reads, and every step that can change one of these
+values. Leave out the rest.
 
-## Leave a conclusion someone can challenge
+A step happens as a whole. The model therefore takes for granted that nothing
+interrupts it.
 
-For the model experiments, use `forma run retries --name lost-reply`
-to keep the results together. If you have added drive tests, select
-the model experiments by ID or authorise the whole batch after
-inspecting the code.
-Name the distinction a reader will need later. An expected fault
-can be decisive evidence. Read the native answer, assumptions and
-unexamined cases before drawing a conclusion. Use `forma find` to
-name the conclusion, the experiments behind it, your reasoning and
-what would reopen it. See `forma help find` for arguments.
+- Make two steps of two operations that can commit separately, and allow a
+  stop between them.
+- Give the property a function of its own, true or false in a state, so that
+  a reader can find it.
+- Put the source in `specifications/`, `designs/` or `implementations/` and
+  list it under `models`. Say in `represents` whether it stands for
+  existing software, a proposal, a prototype, an alternative or a fault.
 
-Run `forma handoff retries`. A colleague shortening retention should
-be able to see whether a retry after expiry is possible, and which
-evidence about client delays is still missing. State any such limit
-in the finding.
+`forma guide first-model` writes a model line by line. `forma guide model`
+helps to judge one. `"$FORMA_SPOCK" skill` prints the reference of the
+language.
 
-Check `forma runs retries` for the role of each saved run and
-`forma prune retries` for superseded files. If a result explains why you
-abandoned a design, use
-`forma keep retries NAME --because TEXT` while the file is still
-available. Commit the sources and the records together.
+## 5 Test the property and the test
 
-Use `forma help guide` for all topics, `forma help COMMAND` for a
-particular operation and `forma guide agent` for an agent assignment.
+An **experiment** puts one statement to the test.
+
+| Field | It holds |
+| --- | --- |
+| `statement` | A sentence someone could challenge |
+| `operation` | The kind of test. `check` is a search. |
+| `model`, `target` | The model, and the block in it that this test runs. One file can hold several. |
+| `examines`, `assumes` | The property under test, and what the test takes for granted |
+| `scope`, `limits` | What the result covers, and what it leaves out |
+
+A **binding** ties your words to the model. It joins a term in
+`vocabulary.json` to the line that states the property or builds the
+assumption in, for the experiments it names. A reading then prints your words
+directly above the text the tool checked. Write the experiment first, because
+a binding to one that does not exist stops the whole theory from being read.
+
+Then test the experiment. A favourable answer supports the design when two
+things hold. The model reaches the history in which the failure would occur,
+and the same property is false in a design without the protection.
+
+1. **A witness.** Search for a history that reaches the situation.
+2. **A fault.** Take one protection away. The same property has to be false
+   there. Name that property in the `control` of this experiment.
+3. Run `forma trial NAME`. It saves nothing. Repeat it while the model
+   changes.
+
+Read four things in each answer before the outcome persuades you.
+
+- The exact text of the property that was checked. Compare it with your
+  words.
+- Each line that says where the search stopped.
+- What the experiment assumed.
+- Which fault broke the property.
+
+`forma guide investigate` develops this judgement. `forma guide evidence`
+defines every outcome.
+
+## 6 Connect it
+
+A model alone says nothing about running software or about a commitment.
+Connect it where the decision needs that.
+
+| The decision depends on | Do | Read |
+| --- | --- | --- |
+| A simpler specification that a detailed design has to stay within | Compare the two models by a **refinement**. A function maps each state of the design to a state of the specification. Try a design you expect to fail. | `forma guide refinement` |
+| What the software does | Check a recording, or let the model drive the program | `forma guide implementation` |
+| A commitment in Intent | Link the experiments to its Check, or propose a change | `forma guide intent` |
+| A limit in time | Put a clock in the model. Counting attempts leaves a deadline open. | `forma guide deadline` |
+
+Recorders and drivers run project code. Read them and their effects before
+you pass `--allow-exec`.
+
+## 7 Save what explains the decision
+
+1. Save the answers that belong together with
+   `forma run NAME --name RUN`. Choose a name a colleague will recognise.
+   An expected failure can be the decisive one.
+2. Read what stays open with `forma gaps NAME`.
+3. Record the conclusion with `forma find`. Give the experiments, the
+   reasoning and the event that would reopen it. If the property belongs to
+   a component, say with `--supports` or `--challenges` how the conclusion
+   bears on it. A cited experiment has to have examined it.
+4. Read `forma handoff NAME` as if you had not written it. Whatever a
+   stranger would get wrong belongs in the scope, the limits or the
+   finding.
+5. Commit the sources, the runs and the findings together.
+
+Keep the run of a design you gave up, with
+`forma keep NAME RUN --because TEXT`. It saves someone from trying it
+again.
+
+## Titles and statements
+
+Use declarative titles and statements throughout. Name the concern in a
+title. State what must hold in an experiment, even when you expect it to
+fail. State the possibility for a witness. Put what you concluded in the
+finding and nowhere else.
+
+## Example of a retry after a lost reply
+
+A shopper pays. The server accepts, and the reply never reaches the
+browser. A developer wants to shorten the time the server remembers request
+keys.
+
+| Step | In this case |
+| --- | --- |
+| Decision | How long the server has to remember a key. |
+| Shortest bad history | The reply is lost, the key expires, the browser tries again and the order is placed twice. |
+| Property | One request changes the server at most once, however often it arrives. |
+| Assumption | The server can recognise the request for as long as a retry can arrive. It fails when a retry outlives the key. |
+| Model | Applying the change and recording the key are one action. Losing the reply is another. |
+| Experiment | At most one change across both attempts. |
+| Witness | The second attempt really happens. |
+| Fault | A server that never records the key makes a second change, so the property is false there. |
+| Finding | Recording the key with the change prevents a second one, for one client and two attempts. |
+| Reopen | A retry can outlive the key, race the first attempt or follow a change whose key was not recorded. |
+| Still open | How late a retry can arrive. This model has no clock. |
+
+`forma init delivery --example` creates the model and its three experiments.
+`forma guide first` leads from them to the finding.

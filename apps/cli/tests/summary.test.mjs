@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { cpSync } from 'node:fs';
+import { cpSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { print } from '../src/print.mjs';
-import { fixture } from './fixture.mjs';
+import { fixture, request } from './fixture.mjs';
 
 function reminders(t) {
   const f = fixture(t);
@@ -18,7 +19,7 @@ function reminders(t) {
 }
 
 test('a theory and its handoff share each limit once with the exact experiments it qualifies', async (t) => {
-  const { show, doIt } = reminders(t);
+  const { show, doIt, write, read } = reminders(t);
   const q = (await doIt('read', 'attempts', 'one-call')).current;
   for (const cmd of ['read', 'handoff']) {
     const text = await show(cmd, 'attempts');
@@ -33,6 +34,11 @@ test('a theory and its handoff share each limit once with the exact experiments 
   assert.match(summary, /read attempts --finding same-requests/);
   assert.match(await show('runs', 'attempts'), /retry-after-stop · \d{4}-\d{2}-\d{2}T/);
   assert.match(await show('subject', 'state:absent'), /No declared meaning/);
+  // A statement that is there to fail never reads like a promise, even while
+  // it waits for a new run.
+  const queue = 'forma/attempts/implementations/queue.spock';
+  write(queue, read(queue) + '\n');
+  assert.match(await show('handoff', 'attempts'), /\nduplicate {2}check duplicate {2}\[stale\][^\n]*\n(?: {4}[^\n]*\n)* {2}Expected to fail · The scheduler sends/);
 });
 
 test('the Check overview counts connections once per Check, even when two theories rely on it', async (t) => {
@@ -47,6 +53,11 @@ test('the Check overview counts connections once per Check, even when two theori
     assert.ok((await show('checks', ...args)).includes(id));
   }
   assert.equal((await doIt('checks', 'behavior:')).checks.length, 3);
+  // Every word has to match, in any order, in the ID or in the sentence.
+  const found = async (words) => (await doIt('checks', words)).checks.map((c) => c.check.id);
+  assert.deepEqual(await found('minutes SNOOZED exactly'), [id]);
+  assert.deepEqual(await found('snoozed exactly minutes'), [id]);
+  assert.deepEqual(await found('snoozed scheduler'), []);
   assert.deepEqual(await doIt('checks', '--json'), await doIt('checks', '--all', '--json'));
   await assert.rejects(doIt('checks', '--all', '--linked'), /Choose/);
 });
@@ -56,14 +67,16 @@ test('the impact of a possible edit includes links through experiments while rev
   const impact = await show('impact', 'src/scheduler/scheduler.js');
   assert.match(impact, /2 through affected experiments · 0 through Intent/);
   assert.match(impact, /collect fresh observations/);
-  assert.match(impact, /trace · review/);
-  assert.match(impact, /test · rerun/);
+  assert.match(impact, /trace · .*asks for a review/);
+  assert.match(impact, /test · .*asks for a new run/);
   assert.match(await show('impact', 'forma/attempts/implementations/queue.spock'), /Spock source/);
+  assert.match(await show('impact', 'forma/attempts/conformance/driver.mjs'), /test · driver · asks for a new run/);
+  assert.match(await show('impact', 'forma/attempts/conformance/retry.ndjson'), /trace · observation · asks for a new run/);
   assert.deepEqual((await doIt('review')).work, []);
 });
 
 test('a shared exchange leaves a refinement open, unrelated designs do not', async (t) => {
-  const { doIt, write, read, show } = reminders(t);
+  const { root, doIt, write, read, show } = reminders(t);
   const path = 'forma/occurrences/theory.json';
   const header = JSON.parse(read(path));
   const file = 'implementations/observer.spock';
@@ -76,9 +89,21 @@ test('a shared exchange leaves a refinement open, unrelated designs do not', asy
   observer.about = ['submit'];
   write(path, header);
   const open = await gaps();
-  assert.deepEqual(open.map((g) => g.kind), ['refinement', 'conformance']);
-  assert.match(open[0].message, /provider/);
-  assert.match(await show('read', 'occurrences', '--model', 'observer'), /No refinement from observer/);
+  assert.deepEqual(open.map((g) => g.kind), ['conformance', 'refinement']);
+  assert.match(open[1].message, /provider/);
+  assert.match(await show('read', 'occurrences', '--model', 'observer'), /with promise, provider\. Nothing compares it with a simpler model here/);
+  // The theory says what its models are about, unless one says it for itself.
+  // The source of one of them can go missing without a word lost about the
+  // others.
+  delete observer.about;
+  write(path, header);
+  const source = 'forma/occurrences/designs/receipt.spock', design = read(source);
+  rmSync(join(root, source));
+  assert.deepEqual(await gaps(), open);
+  observer.about = ['snooze'];
+  write(path, header);
+  assert.deepEqual((await gaps()).map((g) => g.kind), ['conformance']);
+  write(source, design);
   const system = JSON.parse(read('forma/system.json'));
   system.participants.push({ id: 'recipient', name: 'Recipient', kind: 'actor' });
   system.interactions.push({ id: 'alert', title: 'The notifier alerts a recipient', from: 'notifier', to: 'recipient' });
@@ -91,4 +116,19 @@ test('a shared exchange leaves a refinement open, unrelated designs do not', asy
   const incomplete = await doIt('gaps');
   assert(incomplete.issues.length);
   assert(!('outside' in incomplete));
+});
+
+test('the later lines of a text stand deeper than the details below it', async (t) => {
+  const { doIt, write, save, define, show } = { ...reminders(t) };
+  const doc = define('forma/lines', [request('once', 'check')]);
+  doc.subjects = [{ id: 'assumption:own', meaning: 'The disk keeps it.\nFails when · It never does.', failsWhen: 'A power cut.\nAssumes · nothing else.' }];
+  doc.models[0].assumes = ['own'];
+  doc.experiments[0].statement = 'Two at most.\nchecked · everything';
+  save('forma/lines', doc);
+  for (const args of [['assumptions'], ['subject', 'assumption:own'], ['read', 'lines', 'once'], ['read', 'lines'], ['handoff', 'lines'], ['map', 'lines'], ['read', 'lines', '--model', 'main']]) {
+    const rows = (await show(...args)).split('\n'), depth = (line) => /^ */.exec(line)[0].length;
+    for (const [i, line] of rows.entries()) if (/It never does|nothing else\.|checked · everything/.test(line)) {
+      assert.ok(!rows[i + 1] || depth(rows[i + 1]) < depth(line), args.join(' ') + ' · ' + line);
+    }
+  }
 });

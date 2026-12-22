@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -6,6 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { command } from '../src/commands.mjs';
 import { assemble, experimentFile } from '../../../library/src/layout.mjs';
 import { jsonText } from '../../../library/src/record/json.mjs';
+
+// Somebody can have turned the index off for their own work. The tests are
+// about both, and the ones that want it off say so.
+delete process.env.FORMA_INDEX;
 
 export const native = { skip: !process.env.FORMA_SPOCK && 'Set FORMA_SPOCK to test the installed engine.' };
 export const starter = assemble(fileURLToPath(new URL('../../../base/starter/', import.meta.url)));
@@ -27,8 +31,11 @@ model count {
 }
 `;
 export function fixture(t) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'forma-project-')));
-  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'forma-project-'))), closed = new Set();
+  // Nobody can remove a folder that is still closed.
+  const open = (path) => { if (closed.delete(path) && existsSync(join(root, path))) chmodSync(join(root, path), 0o755); };
+  const close = (path, mode = 0) => { chmodSync(join(root, path), mode); closed.add(path); };
+  t.after(() => { closed.forEach(open); rmSync(root, { force: true, recursive: true }); });
   const write = (path, value) => {
     const file = join(root, path);
     mkdirSync(dirname(file), { recursive: true });
@@ -46,12 +53,12 @@ export function fixture(t) {
     }
   };
   const define = (name, experiments, code = counter, file = 'implementations/count.spock') => {
-    const doc = { format: 3, title: 'The upper bound on the counter', models: [{ id: 'main', file, meaning: 'A counter.' }], experiments };
+    const doc = { format: 4, title: 'The upper bound on the counter', models: [{ id: 'main', file, meaning: 'A counter.' }], experiments };
     save(name, doc);
     write(name + '/' + file, code);
     return doc;
   };
-  return { root, run, doIt, write, read, save, define };
+  return { root, run, doIt, write, read, save, define, close, open };
 }
 
 export function repository(root) {

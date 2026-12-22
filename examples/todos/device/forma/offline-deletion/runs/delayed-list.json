@@ -3,14 +3,14 @@
   "theory": "offline-deletion",
   "kind": "runs",
   "id": "delayed-list",
-  "at": "2026-12-17T23:15:03.767Z",
-  "build": "0.3.0+74568a969656",
+  "at": "2026-12-22T15:57:37.341Z",
+  "build": "0.4.0+f5acc2bb61b7",
   "answers": [
     {
       "id": "filter-list",
       "basis": {
         "execution": "bb8d31389ddc8e94a6839b9e8b7a7a0eea7ceedff3de308956bae05d7ade2162",
-        "interpretation": "dce1a87687fb9a25e09b3ba7f3817ed73373c52c1fdc625522e2ab0967a284dd",
+        "interpretation": "a1a3f209ffc010cbb0b3a35c9aabefecd99e89d768f92e1453abd4b7cf7282dc",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -25,7 +25,7 @@
           ]
         },
         "meaning": {
-          "experiment": "e139cebb850e86edd2238d3b2919d6b79400a2041afdaefac77bafc6e41060ac",
+          "experiment": "09f6703f0051b8ba0658bf3efdf9090e754d2fa2f169ee8bdb8a87fd33c0a8e7",
           "structure": [
             {
               "ref": "commit",
@@ -55,7 +55,7 @@
           "models": [
             {
               "ref": "device/forma/offline-deletion#design",
-              "hash": "e115377a5dc4105da6878e58395c401c134bd9c98a818dded83a6f8cdbc1e692"
+              "hash": "eaff0fe0f9a9c71f2b0ce1acf47710966efca7576de83ad3adec50c26aafdc3b"
             }
           ],
           "subjects": [
@@ -64,8 +64,16 @@
               "hash": "47b4a09762bef04ec465ff3f89ce0b590ea151b05415fcbd0bfd44dfa339bacd"
             },
             {
-              "ref": "device/forma/offline-deletion#claim:never-reappears",
-              "hash": "db3ebdd94980a1caee26275ae1f3bccf7be90fbd998617380fef09b0f234f7d9"
+              "ref": "device/forma/offline-deletion#property:never-reappears",
+              "hash": "fd29cd13e7622b5cb6787129cfeb10ee34b518196cf2d0b80f758a813f6f9c47"
+            },
+            {
+              "ref": "device/forma/offline-deletion#assumption:marker-kept",
+              "hash": "b85f87c9a9c424fdee7de1e182f50b613a5ec756b4be58b7ffeeab21c27aacdf"
+            },
+            {
+              "ref": "device/forma/offline-deletion#assumption:commit-first",
+              "hash": "da7251ce277235aff5166df1f3bcdfbbafd59357ac4ab5fbb50e05100fb975ff"
             }
           ],
           "watched": []
@@ -76,23 +84,27 @@
           "id": "filter-list",
           "statement": "Filtering locally deleted IDs keeps the task hidden on this device.",
           "operation": "check",
+          "model": "design",
           "target": "filtered",
-          "scope": "One device, one initially visible task ID, at most one list request and one offline deletion.",
-          "assumptions": [
-            "A reply retains the server snapshot taken at request time and may arrive after reconnect.",
-            "Deleting offline immediately hides the task. Reconnecting commits the delete before any delayed reply arrives.",
-            "The device retains its local deletion marker through commit and filters that ID from every reply."
+          "examines": [
+            "never-reappears"
           ],
+          "assumes": [
+            "marker-kept"
+          ],
+          "scope": "One device, one initially visible task ID, at most one list request and one offline deletion.",
           "limits": [
             "No retries, undo, ID reuse, marker expiry or other devices."
-          ],
-          "model": "design"
+          ]
         },
         "models": [
           {
             "id": "design",
             "file": "designs/device.spock",
             "meaning": "A device receives a reply after the user deletes the task.",
+            "assumes": [
+              "commit-first"
+            ],
             "about": [
               "commit",
               "delete",
@@ -156,7 +168,7 @@
             "theory": "device/forma/offline-deletion"
           },
           {
-            "id": "claim:never-reappears",
+            "id": "property:never-reappears",
             "meaning": "After the user deletes this task offline it never becomes visible again on that device.",
             "dependsOn": [
               "state:deleted"
@@ -167,6 +179,39 @@
                 "term": "self.local_deleted ==> !self.visible",
                 "lines": [
                   52
+                ]
+              }
+            ],
+            "theory": "device/forma/offline-deletion"
+          },
+          {
+            "id": "assumption:marker-kept",
+            "meaning": "The device keeps its own record of the deletion after the server commits it, and checks every reply against that record.",
+            "failsWhen": "The device clears its record once the server confirms, or someone reinstalls the app.",
+            "dependsOn": [
+              "state:deleted"
+            ],
+            "bindings": [
+              {
+                "file": "designs/device.spock",
+                "term": "const FILTER_DELETED = true;",
+                "lines": [
+                  70
+                ]
+              }
+            ],
+            "theory": "device/forma/offline-deletion"
+          },
+          {
+            "id": "assumption:commit-first",
+            "meaning": "After the device reconnects, the server commits the deletion before any delayed list reply arrives.",
+            "failsWhen": "A reply can reach the device while its deletion is still waiting to be sent.",
+            "bindings": [
+              {
+                "file": "designs/device.spock",
+                "term": "require self.pending && (!self.local_deleted || self.committed);",
+                "lines": [
+                  38
                 ]
               }
             ],
@@ -186,7 +231,7 @@
         "distinct": 12,
         "generated": 12,
         "depth": 5,
-        "seconds": 0.000168208,
+        "seconds": 0.00017925,
         "unchecked": [],
         "trace": [],
         "expected": "ok",
@@ -200,8 +245,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "FILTER_DELETED",
+          "value": "true"
+        }
+      ],
       "outcome": "no-counterexample",
-      "detail": "Spock check returned ok for filtered. 12 distinct states, 12 generated, depth 5.",
+      "detail": "Spock check returned ok for model filtered. 12 distinct states, 12 generated, depth 5.",
       "steps": [],
       "expected": "no-counterexample",
       "asExpected": true
@@ -210,7 +262,7 @@
       "id": "late-delivery",
       "basis": {
         "execution": "e4a38581068a95d62f03906cda7b13afdfe18beafe762f58fb4f02d9ea6290fc",
-        "interpretation": "afd69936b906face52a2f969013ee7bc316e3db0ba5d8b151dabf29a318a480f",
+        "interpretation": "c86dd0a2484c08abf8f41431d4b9be1b738ff70775c23c4d07fc4635ce7f03c3",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -225,7 +277,7 @@
           ]
         },
         "meaning": {
-          "experiment": "3f72528da8f3c163e3b4deca411c406b09d0e1d125f20028249c8d0369a694dd",
+          "experiment": "e3bc2c15deba8595da39bca2dc82b2859c66c60703a842d5154e451e12191d01",
           "structure": [
             {
               "ref": "commit",
@@ -255,13 +307,21 @@
           "models": [
             {
               "ref": "device/forma/offline-deletion#design",
-              "hash": "e115377a5dc4105da6878e58395c401c134bd9c98a818dded83a6f8cdbc1e692"
+              "hash": "eaff0fe0f9a9c71f2b0ce1acf47710966efca7576de83ad3adec50c26aafdc3b"
             }
           ],
           "subjects": [
             {
               "ref": "device/forma/offline-deletion#state:deleted",
               "hash": "47b4a09762bef04ec465ff3f89ce0b590ea151b05415fcbd0bfd44dfa339bacd"
+            },
+            {
+              "ref": "device/forma/offline-deletion#assumption:marker-kept",
+              "hash": "b85f87c9a9c424fdee7de1e182f50b613a5ec756b4be58b7ffeeab21c27aacdf"
+            },
+            {
+              "ref": "device/forma/offline-deletion#assumption:commit-first",
+              "hash": "da7251ce277235aff5166df1f3bcdfbbafd59357ac4ab5fbb50e05100fb975ff"
             }
           ],
           "watched": []
@@ -272,26 +332,29 @@
           "id": "late-delivery",
           "statement": "The filtered device can process a reply that predates the server’s deletion commit.",
           "operation": "check",
-          "target": "filtered_delivery",
-          "scope": "One reply containing the task reaches the device after commit.",
-          "assumptions": [
-            "The device retains and checks its deletion marker even after commit."
-          ],
-          "limits": [
-            "One witness says nothing about eventual delivery."
-          ],
           "model": "design",
+          "target": "filtered_delivery",
           "control": {
             "for": "filter-list",
             "kind": "witness",
             "name": "State::delivered_late"
-          }
+          },
+          "assumes": [
+            "marker-kept"
+          ],
+          "scope": "One reply containing the task reaches the device after commit.",
+          "limits": [
+            "One witness says nothing about eventual delivery."
+          ]
         },
         "models": [
           {
             "id": "design",
             "file": "designs/device.spock",
             "meaning": "A device receives a reply after the user deletes the task.",
+            "assumes": [
+              "commit-first"
+            ],
             "about": [
               "commit",
               "delete",
@@ -353,6 +416,39 @@
               }
             ],
             "theory": "device/forma/offline-deletion"
+          },
+          {
+            "id": "assumption:marker-kept",
+            "meaning": "The device keeps its own record of the deletion after the server commits it, and checks every reply against that record.",
+            "failsWhen": "The device clears its record once the server confirms, or someone reinstalls the app.",
+            "dependsOn": [
+              "state:deleted"
+            ],
+            "bindings": [
+              {
+                "file": "designs/device.spock",
+                "term": "const FILTER_DELETED = true;",
+                "lines": [
+                  70
+                ]
+              }
+            ],
+            "theory": "device/forma/offline-deletion"
+          },
+          {
+            "id": "assumption:commit-first",
+            "meaning": "After the device reconnects, the server commits the deletion before any delayed list reply arrives.",
+            "failsWhen": "A reply can reach the device while its deletion is still waiting to be sent.",
+            "bindings": [
+              {
+                "file": "designs/device.spock",
+                "term": "require self.pending && (!self.local_deleted || self.committed);",
+                "lines": [
+                  38
+                ]
+              }
+            ],
+            "theory": "device/forma/offline-deletion"
           }
         ],
         "watched": []
@@ -368,7 +464,7 @@
         "distinct": 12,
         "generated": 12,
         "depth": 5,
-        "seconds": 0.000140375,
+        "seconds": 0.00017875,
         "unchecked": [],
         "trace": [],
         "witnesses": [
@@ -464,8 +560,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "FILTER_DELETED",
+          "value": "true"
+        }
+      ],
       "outcome": "witness",
-      "detail": "Spock check returned ok for filtered_delivery. 12 distinct states, 12 generated, depth 5. A reachability witness reaches State::delivered_late in 5 states.",
+      "detail": "Spock check returned ok for model filtered_delivery. 12 distinct states, 12 generated, depth 5. A reachability witness reaches State::delivered_late in 5 states.",
       "steps": [
         {
           "label": "Initial state",
@@ -541,7 +644,7 @@
       "id": "replace-list",
       "basis": {
         "execution": "ebe76d78032a075554ff9ebe8a0c792b516c58c15427efd5da5f8005d7631d10",
-        "interpretation": "3927764895f8f6cb89418d0f16d112f3f061d3b665841256e777e4d310ba6536",
+        "interpretation": "f10004db518aafb458c4493a1451ff4039bd9ce01b9f23802dfdba78ead2623c",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -556,7 +659,7 @@
           ]
         },
         "meaning": {
-          "experiment": "8bc8cb1f179b00865c1dc56c3fbcdaf9e9fe4c519da475165737d3d30a30d287",
+          "experiment": "9d9dc54f8848140534ccc71a1c84b92d4a2dcaf64bc6dd7583db0b39a195a014",
           "structure": [
             {
               "ref": "commit",
@@ -586,7 +689,7 @@
           "models": [
             {
               "ref": "device/forma/offline-deletion#design",
-              "hash": "b9a7ed3722dbf0a98f5db447fed0af7f00d9642f3ed4644197f66f6b60a721bc"
+              "hash": "95d0acac2119f699923f3e6065682e78d5a4bc339324b2b469aca8b00fa21c4f"
             }
           ],
           "subjects": [
@@ -595,8 +698,12 @@
               "hash": "47b4a09762bef04ec465ff3f89ce0b590ea151b05415fcbd0bfd44dfa339bacd"
             },
             {
-              "ref": "device/forma/offline-deletion#claim:never-reappears",
-              "hash": "db3ebdd94980a1caee26275ae1f3bccf7be90fbd998617380fef09b0f234f7d9"
+              "ref": "device/forma/offline-deletion#property:never-reappears",
+              "hash": "fd29cd13e7622b5cb6787129cfeb10ee34b518196cf2d0b80f758a813f6f9c47"
+            },
+            {
+              "ref": "device/forma/offline-deletion#assumption:commit-first",
+              "hash": "da7251ce277235aff5166df1f3bcdfbbafd59357ac4ab5fbb50e05100fb975ff"
             }
           ],
           "watched": []
@@ -607,28 +714,29 @@
           "id": "replace-list",
           "statement": "The deleted task stays hidden even when a server reply replaces the local list.",
           "operation": "check",
-          "target": "replace",
-          "scope": "One device, one initially visible task ID, at most one list request and one offline deletion.",
-          "assumptions": [
-            "A reply retains the server snapshot taken at request time and may arrive after reconnect.",
-            "Deleting offline immediately hides the task. Reconnecting commits the delete before any delayed reply arrives.",
-            "A reply replaces the local list without consulting local deletions."
-          ],
-          "limits": [
-            "No retries, undo, ID reuse or other devices."
-          ],
           "model": "design",
+          "target": "replace",
           "control": {
             "for": "filter-list",
             "kind": "fault",
             "name": "State::never_reappears"
-          }
+          },
+          "examines": [
+            "never-reappears"
+          ],
+          "scope": "One device, one initially visible task ID, at most one list request and one offline deletion. A reply replaces the whole local list.",
+          "limits": [
+            "No retries, undo, ID reuse or other devices."
+          ]
         },
         "models": [
           {
             "id": "design",
             "file": "designs/device.spock",
             "meaning": "A device receives a reply after the user deletes the task.",
+            "assumes": [
+              "commit-first"
+            ],
             "about": [
               "commit",
               "delete",
@@ -692,7 +800,7 @@
             "theory": "device/forma/offline-deletion"
           },
           {
-            "id": "claim:never-reappears",
+            "id": "property:never-reappears",
             "meaning": "After the user deletes this task offline it never becomes visible again on that device.",
             "dependsOn": [
               "state:deleted"
@@ -703,6 +811,21 @@
                 "term": "self.local_deleted ==> !self.visible",
                 "lines": [
                   52
+                ]
+              }
+            ],
+            "theory": "device/forma/offline-deletion"
+          },
+          {
+            "id": "assumption:commit-first",
+            "meaning": "After the device reconnects, the server commits the deletion before any delayed list reply arrives.",
+            "failsWhen": "A reply can reach the device while its deletion is still waiting to be sent.",
+            "bindings": [
+              {
+                "file": "designs/device.spock",
+                "term": "require self.pending && (!self.local_deleted || self.committed);",
+                "lines": [
+                  38
                 ]
               }
             ],
@@ -723,7 +846,7 @@
         "distinct": 10,
         "generated": 10,
         "depth": 5,
-        "seconds": 0.00014825,
+        "seconds": 0.000176209,
         "unchecked": [],
         "trace": [
           {
@@ -808,6 +931,13 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "FILTER_DELETED",
+          "value": "false"
+        }
+      ],
       "outcome": "counterexample",
       "detail": "Spock check found a run in model replace that violates invariant State::never_reappears. 10 distinct states, 10 generated, depth 5.",
       "steps": [
@@ -883,5 +1013,5 @@
     }
   ],
   "after": [],
-  "digest": "a089841c62f4937ffe5846bd29b2f862f8ff4de15781d5be48c37ea688f4ce27"
+  "digest": "091e5d9300be8c8d20845beafaf9b471962ee636003969ac49143aab29adbcd9"
 }

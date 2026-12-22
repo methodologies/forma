@@ -1,18 +1,18 @@
 {
   "statement": "A write attempt can follow a committed deletion.",
   "operation": "check",
-  "target": "later_write",
-  "scope": "One initially live task ID and a write after deletion.",
-  "assumptions": [
-    "The server can receive a write even after marking an ID deleted."
-  ],
-  "limits": [
-    "One possible order gives no progress guarantee."
-  ],
   "model": "design",
+  "target": "later_write",
   "control": {
     "for": "server-safety",
     "kind": "witness",
     "name": "State::write_reached"
-  }
+  },
+  "assumes": [
+    "every-write-checks"
+  ],
+  "scope": "One initially live task ID and a write after deletion. The server can receive that write at any time.",
+  "limits": [
+    "One possible order gives no progress guarantee."
+  ]
 }

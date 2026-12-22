@@ -69,12 +69,12 @@ test('existing multi-area projects split without leaking unrelated Checks, subje
   await command(['--project', 'child', 'root', 'Child'], root);
   const isolated = await doIt('map');
   assert.equal(isolated.theories.length, 1);
-  assert(!isolated.subjects.some((s) => s.id === 'premise:observer'));
+  assert(!isolated.subjects.some((s) => s.id === 'assumption:observer'));
   assert(isolated.files.every((f) => !f.path.startsWith('child/')));
   // The former host link is a historical claim. The owner needs to act.
   assert.equal(isolated.theories[0].links[0].state, 'review');
   assert.equal(isolated.theories[0].links[0].root, 'child');
-  assert.equal((await doIt('subject', 'premise:observer')).meanings.length, 0);
+  assert.equal((await doIt('subject', 'assumption:observer')).meanings.length, 0);
   const q = 'forma/theories/host/analysis/once.json';
   write(q, { ...JSON.parse(read(q)), watch: ['project:child/src/scheduler/scheduler.js'] });
   const now = await doIt('map');

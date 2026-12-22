@@ -5,7 +5,7 @@ import { accountFiles, affectedAccounts } from './accounts/files.mjs';
 import { systemMap, system } from './system.mjs';
 import { inAnotherRoot } from './project.mjs';
 import { address } from './references.mjs';
-import { declared, localInputs } from './inputs.mjs';
+import { declared, loadTheory, localInputs } from './inputs.mjs';
 import { sortedBy } from './record/json.mjs';
 
 function rolesByPath() {
@@ -117,35 +117,33 @@ export function dependencies(project, theories, single = false) {
       const { paths, add } = rolesByPath();
       add(t.key + '/theory.json', 'definition');
       add(q.definition, 'definition');
-      try {
-        const plan = declared(project, project.theories.get(t.key), q);
-        for (const [path, places] of plan.declarations) {
-          for (const place of places) declare(path, place.file, place.id, place.field);
-        }
-        for (const m of plan.models) {
-          add(m.path, 'source');
-          add(m.theory + '/theory.json', 'definition');
-        }
-        for (const part of plan.structure) add(system(project).entries.get(part.id).source, 'system');
-        for (const path of plan.account.paths) add(path, 'account');
-        add(plan.trace, 'observation');
-        add(plan.recorder, 'recorder');
-        add(plan.driver, 'driver');
-        for (const path of plan.watched) add(path, 'watched file');
-        for (const s of plan.subjects) {
-          add(s.theory + '/vocabulary.json', 'definition');
-          const meaning = meanings.get(s.theory + '#' + s.id);
-          if (!meaning) continue; // The owner can lie outside an area selection.
-          if (s.theory === t.key) meaning.experiments.push(q.id);
-          else {
-            const other = meaning.consumers;
-            if (other.at(-1)?.theory !== t.key) other.push({ theory: t.key, experiments: [] });
-            other.at(-1).experiments.push(q.id);
-          }
-        }
-      } catch (error) {
-        unresolved.push({ theory: t.key, experiment: q.id, reason: error.message });
+      // One part that leads nowhere leaves the connections of the others.
+      const lost = [], plan = declared(project, project.theories.get(t.key), q, lost);
+      for (const [path, places] of plan.declarations) {
+        for (const place of places) declare(path, place.file, place.id, place.field);
       }
+      for (const m of plan.models) {
+        add(m.path, 'source');
+        add(m.theory + '/theory.json', 'definition');
+      }
+      for (const part of plan.structure) add(system(project).entries.get(part.id)?.source, 'system');
+      for (const path of plan.account.paths) add(path, 'account');
+      add(plan.trace, 'observation');
+      add(plan.recorder, 'recorder');
+      add(plan.driver, 'driver');
+      for (const path of plan.watched) add(path, 'watched file');
+      for (const s of plan.subjects) {
+        add(s.theory + '/vocabulary.json', 'definition');
+        const meaning = meanings.get(s.theory + '#' + s.id);
+        if (!meaning) continue; // The owner can lie outside an area selection.
+        if (s.theory === t.key) meaning.experiments.push(q.id);
+        else {
+          const other = meaning.consumers;
+          if (other.at(-1)?.theory !== t.key) other.push({ theory: t.key, experiments: [] });
+          other.at(-1).experiments.push(q.id);
+        }
+      }
+      if (lost.length) unresolved.push({ theory: t.key, experiment: q.id, reason: [...new Set(lost)].join(' ') });
       for (const [path, roles] of paths) {
         attach(path, q.account);
         file(path).experiments.push({ theory: t.key, id: q.id, roles: [...roles], effect: effect(roles, q.operation) });
@@ -182,11 +180,26 @@ function group(rows, field) {
 
 const union = (files, field) => [...new Set(files.flatMap((f) => f[field]))];
 
-export function impact(project, theories, paths) {
-  return consequences(theories, paths, dependencies(project, theories));
+// An assumption with a watched file is there to be read when that file
+// changes. Its sentence settles more than the name of what depends on it.
+function reliances(project, declarations) {
+  const { accounts } = system(project), found = new Map();
+  const entries = [...accounts.values()].flatMap((a) => a.assumptions.map((s) => [s.source, { ...s, ref: a.component + '/' + s.id }]));
+  const bySource = new Map(entries), byRef = new Map(entries.map(([, s]) => [s.ref, s]));
+  for (const { file, id, field } of declarations) {
+    if (!['watch', 'files'].includes(field)) continue;
+    const entry = bySource.get(file);
+    const theory = id.startsWith('assumption:') && project.theories.get(posix.dirname(file));
+    const term = theory && loadTheory(theory).subjects.get(id), behind = term && byRef.get(term.refersTo);
+    const failsWhen = (entry ?? term)?.failsWhen ?? behind?.failsWhen;
+    if (entry) found.set(entry.ref, { name: entry.ref, title: entry.title, statement: entry.statement, failsWhen });
+    else if (term) found.set(file + id, { theory: theory.key, name: id.slice('assumption:'.length), statement: term.meaning,
+      ...(failsWhen && { failsWhen }), ...(behind && { refersTo: behind.ref, title: behind.title }) });
+  }
+  return found.size ? { assumptions: [...found.values()] } : {};
 }
 
-export function consequences(theories, paths, { files, unresolved }) {
+export function consequences(project, theories, paths, { files, unresolved }) {
   const index = new Map(files.map((row) => [row.path, row]));
   const rows = paths.flatMap((path) => index.get(path) ?? []);
   const byKey = new Map(theories.map((t) => [t.key, t]));
@@ -210,5 +223,5 @@ export function consequences(theories, paths, { files, unresolved }) {
   });
   const unused = paths.filter((path) => !index.has(path));
   const declarations = rows.flatMap((row) => row.declarations.map((d) => ({ path: row.path, ...d })));
-  return { affected, links, findings, declarations, ...affectedAccounts(rows), unused, unresolved };
+  return { affected, links, findings, ...reliances(project, declarations), declarations, ...affectedAccounts(rows), unused, unresolved };
 }

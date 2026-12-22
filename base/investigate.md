@@ -1,80 +1,107 @@
-# Investigate a difference that matters
+# Find the difference that decides
 
-At 09:00 a reminder app asks the notifier to send reminder 7.
-At 09:13 it asks again. The second request carries a late flag.
-A filter could discard it to spare someone a duplicate alert.
-Before adopting that rule, try to make it discard a reminder
-someone wanted.
+Two explanations can fit everything you have seen. Collecting more of the
+same evidence then makes you surer and no wiser. The work is to find the
+one observation on which they disagree, and to make it.
+
+This page is for the moment before a decision, when the obvious fix looks
+right and you want to know what it would cost.
 
 ## Put two histories on the table
 
-In the first history, the notifier accepts the 09:00 request.
-The app stops before marking the entry as fired. At 09:13 it
-restarts, reads the still-pending entry and tries again.
+1. Write the history everybody has in mind.
+2. Write a second one that ends in the same place for a different reason.
+   Look for a legitimate action that the fix would mistake for the fault.
+3. Line them up from the point of view of whoever has to act. List what
+   that participant receives, and nothing else.
 
-In the second, the app records the send. The person presses Snooze
-at 09:02 for ten minutes and closes the app. At 09:13 it restarts
-and sends the reminder due at 09:12.
+If the two lists are identical, no rule based on them can treat the
+histories differently. You have learned something about every possible
+filter, without building one.
 
-Each scheduled reminder is an **occurrence**. A retry makes another
-attempt at the first occurrence. A snooze creates a new one.
+A model helps here because it knows more than the participant. It can
+label which history is which. Keep that label out of the comparison. The
+model may be right about something the program will never find out.
 
-The notifier receives the ID, time of attempt and late flag. The
-recorder expresses the time in minutes and counts calls. Both
-histories produce the same recording.
+## Vary one thing
+
+Move one event, or change one field, and see whether the two histories come
+apart. Small changes of the same size can have opposite effects, so try
+more than one.
+
+Then attack the difference you found. Ask whether it is always there, or
+only in this pair. A value that separates two histories today can repeat
+tomorrow, and a clock that is rounded can hide what a precise one shows.
+
+Look at the complete message. A recorder that keeps four fields will report
+that a fifth made no difference.
+
+## Look for the cost of the fix
+
+A remedy that stops the fault may stop something else as well. Give the
+model the remedy and ask for a witness of the history you want to keep.
+
+If there is none, you have the most useful result of the day. Save it as a
+counterexample to the remedy, and say in the finding what it would have
+silenced.
+
+## Write down who could not see what
+
+A finding from this kind of work names the observer and the distinction it
+lacks. Keep the proposed remedy apart from it. A richer message, a different
+promise or a decision made somewhere else could each change the
+conclusion, and the finding should survive to say so.
+
+| The discovery | Goes to |
+| --- | --- |
+| Shows a choice nobody has made | A [proposal](intent.md) for the owner |
+| Shows that a design needs another step | A [comparison](refinement.md) with the simpler specification |
+| Disagrees with the program | A look at the [observer and the model](implementation.md) |
+
+## Example of a filter that would silence a snooze
+
+At 09:00 an app asks a notifier to send reminder 7. At 09:13 it asks again,
+and the request carries a flag that says it is late. A filter could discard
+the second request.
+
+**First history.** The app stops after sending and before it records the
+send. At 09:13 it starts, finds the entry still due and tries again.
+
+**Second history.** The app records the send. The person presses Snooze at
+09:02 for ten minutes and closes the app. At 09:13 it starts and sends the
+reminder that was due at 09:12.
+
+The notifier receives the same thing both times.
 
 ```jsonl
 {"state":{"id":7,"minute":540,"late":false,"calls":1}}
 {"state":{"id":7,"minute":553,"late":true,"calls":2}}
 ```
 
-At 09:13 even the full requests agree. A deterministic filter using
-only those requests must make the same decision in both histories.
+Whatever the filter does with one of these requests, it does with the
+other. The first is a duplicate, and the second is a reminder somebody
+asked for.
 
-Now move just the restart to 09:12. The original reminder is late.
-The snoozed reminder is on time. The flag works here, but the single
-pair at 09:13 already rules out a policy that must work every time.
+**Vary the restart.** At 09:12 the first request is late and the second is
+on time, so the flag separates them. The pair at 09:13 already rules out a
+rule that has to work every time.
 
-## Try two changes of the same size
+**Add a field.** A time stamp of the attempt says 09:13 twice. The time the
+reminder was due says 09:00 and 09:12. Two edits of one line, and only one
+of them helps.
 
-Return to 09:13. Suppose the sender adds a timestamp. Let it be the
-time of the attempt in milliseconds. Both second calls still say
-09:13. Now let it be the scheduled due time. The second calls say
-09:00 and 09:12. A recorder that kept only the four old fields would
-miss both changes. Inspect a complete request.
+**Attack the difference.** The person completes reminder 7 and sets it
+again for 09:00. The new request carries the same ID and the same due time
+as a retry. If the app permits this, the filter can still lose a reminder.
 
-The due time separates this pair. Now complete reminder 7 after the
-first send and set it again for 09:00. On the next start the new
-reminder has the same ID and due time as a retry. If the app permits
-this sequence, a filter that drops the pair can still lose a reminder.
+**Look for another remedy.** Give each due occurrence a key of its own. A
+retry keeps it and a snooze gets a new one. Now ask how long the receiver has to
+remember the key, and let a retry arrive after it has forgotten.
 
-Use `forma guide observe` to compare fresh recordings. Look for the
-difference between the two **fresh** requests. A difference from an
-old file can mean only that the sender added the field.
+## Test to apply elsewhere
 
-## Find the smallest useful change
+Name the participant that has to decide. List what reaches it. Then name
+two histories with the same list and different right answers. If you can,
+the fix belongs somewhere that knows more.
 
-Try a key for each scheduled occurrence. Keep it across retries.
-Give a snooze a fresh key. Try a crash that changes the first key
-or loses the new one. Specify how long the receiver keeps a receipt.
-Test a retry that arrives after the receipt expires.
-
-Ask Spock, the model checker, for a *witness* to each history.
-A witness shows a path that reaches a particular situation. A search
-for duplicate calls might stop at the retry. Also ask for a path
-where the second occurrence reaches the notifier. If the candidate
-fix prevents a snooze, keep that counterexample as evidence of the cost.
-
-Write a finding after examining the histories. Name the observer and
-the distinction it cannot make. Keep the proposed remedy separate.
-A richer observer, a different product promise or a different point
-of decision could all change the conclusion.
-
-## Decide where the discovery belongs
-
-A missing distinction may expose an unresolved product decision.
-Take a [proposal to Intent](intent.md). A settled promise may need
-a more precise design. Check its [refinement](refinement.md).
-For a disagreement with the program, inspect the
-[adapter and the model](implementation.md). To start an investigation
-in your own project, use `forma guide model`.
+`forma guide flows discovery` gives this work as a bounded task.

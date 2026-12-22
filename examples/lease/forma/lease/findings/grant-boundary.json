@@ -3,35 +3,41 @@
   "theory": "lease",
   "kind": "findings",
   "id": "grant-boundary",
-  "at": "2026-12-17T23:15:01.101Z",
+  "at": "2026-12-22T15:57:36.285Z",
   "conclusion": "The fence stops an old write once the next grant commits. Expiry alone leaves a gap.",
-  "because": "The stored token changes on grant. An old delivery between expiry and grant still carries the token the store accepts. The later handover rejects that delivery.",
+  "because": "The stored token changes on grant. An old delivery between expiry and grant still carries the token the store accepts. The later handover rejects that delivery. A store that skips the comparison publishes it.",
   "reopen": "The store starts checking expiry itself, or a grant and its fence can become visible separately.",
   "pins": [
     {
       "id": "stale-write",
       "run": "late-writes",
-      "digest": "20e478dffb4192e654b5cffb31f854e9975d007b8ee34ee7e48084054eb75a8b",
+      "digest": "faff2ac90f305ed46aaaac6f227c72ee23bc0c0bdce2837d1a043d6585b4fe6b",
       "outcome": "no-counterexample"
     },
     {
       "id": "induction",
       "run": "late-writes",
-      "digest": "20e478dffb4192e654b5cffb31f854e9975d007b8ee34ee7e48084054eb75a8b",
+      "digest": "faff2ac90f305ed46aaaac6f227c72ee23bc0c0bdce2837d1a043d6585b4fe6b",
       "outcome": "proved"
     },
     {
       "id": "late-delivery",
       "run": "late-writes",
-      "digest": "20e478dffb4192e654b5cffb31f854e9975d007b8ee34ee7e48084054eb75a8b",
+      "digest": "faff2ac90f305ed46aaaac6f227c72ee23bc0c0bdce2837d1a043d6585b4fe6b",
       "outcome": "witness"
     },
     {
       "id": "expiry-gap",
       "run": "late-writes",
-      "digest": "20e478dffb4192e654b5cffb31f854e9975d007b8ee34ee7e48084054eb75a8b",
+      "digest": "faff2ac90f305ed46aaaac6f227c72ee23bc0c0bdce2837d1a043d6585b4fe6b",
       "outcome": "witness"
+    },
+    {
+      "id": "accept-stale",
+      "run": "late-writes",
+      "digest": "faff2ac90f305ed46aaaac6f227c72ee23bc0c0bdce2837d1a043d6585b4fe6b",
+      "outcome": "counterexample"
     }
   ],
-  "digest": "46494440a8903d6398f54866fae642b76d5cd719ce99cef79164f0cd5ec83d8d"
+  "digest": "6b11e3e0d4a49a51a1662a988ba8fdcb8ef1d9cc3b456d6c94b7b6196152c065"
 }

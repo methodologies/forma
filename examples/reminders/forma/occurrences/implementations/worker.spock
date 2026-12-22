@@ -65,6 +65,10 @@ model volatile_key {
     ..worker;
     const LOSE_KEY = true;
 }
+model volatile_delivery {
+    ..delivery;
+    const LOSE_KEY = true;
+}
 
 test store {
     model = worker;

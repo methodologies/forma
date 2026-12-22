@@ -1,6 +1,6 @@
 {
   "name": "@forma/explorer",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Explore a software theory, its history and the conclusions that depend on it.",
   "license": "CC0-1.0 OR 0BSD",

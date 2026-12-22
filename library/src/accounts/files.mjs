@@ -1,6 +1,6 @@
 // Follow declarations in both directions, including a behaviour with
 // no executable model. The caller alone classifies a rerun or a review.
-import { termsUsed } from './meaning.mjs';
+import { folders, termsUsed } from './meaning.mjs';
 
 export function accountFiles(system, file, declare) {
   const targets = new Map();
@@ -13,7 +13,7 @@ export function accountFiles(system, file, declare) {
   for (const a of system.accounts ?? []) {
     const { component } = a;
     const owner = { component, kind: 'component', id: component, title: parts.get(component).name };
-    for (const path of [a.source, a.vocabulary, a.context].filter(Boolean)) attach(path, owner);
+    for (const path of [a.vocabulary, a.context].filter(Boolean)) attach(path, owner);
     for (const f of parts.get(component).files) attach(f.path, owner);
     function direct(entry, target) {
       const paths = new Set([entry.source]);
@@ -30,20 +30,21 @@ export function accountFiles(system, file, declare) {
     }
     direct(a, owner);
     const inputs = new Map();
-    for (const kind of ['behaviour', 'claim']) {
-      for (const item of a[kind + 's']) {
+    for (const [kind, list] of Object.entries(folders)) {
+      for (const item of a[list]) {
         const target = { component, kind, id: item.id, title: item.title };
         const paths = direct(item, target);
         if (kind === 'behaviour') inputs.set(item.id, paths);
-        else for (const id of item.behaviours) for (const path of inputs.get(id)) attach(path, target);
-        targets.set(kind + 's/' + component + '/' + item.id, target);
+        for (const id of item.behaviours ?? []) for (const path of inputs.get(id)) attach(path, target);
+        targets.set(component + '/' + item.id, target);
       }
     }
   }
+  // An edit to an experiment's input can change what it says about the
+  // entries it tests. What it takes for granted stands on its own.
   return (path, addresses) => {
-    if (!addresses) return;
-    for (const kind of ['behaviours', 'claims']) for (const ref of addresses[kind] ?? []) {
-      const entry = targets.get(kind + '/' + ref);
+    for (const role of ['examines', 'behaviours']) for (const ref of addresses?.[role] ?? []) {
+      const entry = targets.get(ref);
       if (entry) attach(path, entry);
     }
   };

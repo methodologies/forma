@@ -1,6 +1,6 @@
 // The CLI can ask for a single subject or a few paths. The Explorer
 // gets the same relationships in one pass for the whole project.
-import { connectBehaviours } from '../accounts/meaning.mjs';
+import { connectParticipants } from '../accounts/meaning.mjs';
 import { componentAccounts } from './accounts.mjs';
 
 export function queries(db, project) {
@@ -133,7 +133,7 @@ export function queries(db, project) {
       byId.get(owner).intent.push({ root, record, title, path });
     for (const r of read('SELECT * FROM system_members ORDER BY position')) byId.get(r.owner).theories.push(r.theory);
     const accounts = componentAccounts(project, read);
-    return connectBehaviours(participants, interactions, accounts);
+    return connectParticipants(participants, interactions, accounts);
   }
 
   // A participant includes its descendants and incident interactions.
@@ -163,7 +163,7 @@ export function queries(db, project) {
   }
 
   function counts() {
-    const accountTables = read('SELECT 1 FROM accounts LIMIT 1').length ? ['accounts', 'behaviours', 'claims'] : [];
+    const accountTables = read('SELECT 1 FROM accounts LIMIT 1').length ? ['accounts', 'behaviours', 'properties', 'assumptions'] : [];
     return Object.fromEntries([...accountTables, 'participants', 'interactions', 'theories', 'models', 'experiments', 'findings', 'check_links', 'meanings', 'files'].map((name) =>
       [name, db.prepare('SELECT count(*) n FROM ' + name).get().n]));
   }

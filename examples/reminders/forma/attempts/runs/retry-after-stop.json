@@ -3,14 +3,14 @@
   "theory": "attempts",
   "kind": "runs",
   "id": "retry-after-stop",
-  "at": "2026-12-17T23:15:02.192Z",
-  "build": "0.3.0+74568a969656",
+  "at": "2026-12-22T15:57:38.538Z",
+  "build": "0.4.0+f5acc2bb61b7",
   "answers": [
     {
       "id": "duplicate",
       "basis": {
         "execution": "228ae58f24d2cf41de5887ac13342d7a806384bedc0d5cc2d58be6e6613d0546",
-        "interpretation": "3a04c2dc4899e5eec40b2b57782bef8bc0e6265d2781451c946843e4d49a1a03",
+        "interpretation": "af255e92da8ea9d26c760d8266696d38b45398d7859c1e7e646396dca78ef434",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -25,7 +25,45 @@
           ]
         },
         "meaning": {
-          "experiment": "6e7418b64a3b5b3567d88ab0684d24472aacf8a1e43b91518eb9b11a9dc256ce",
+          "experiment": "3b9fe5974f0bf3a7cb6ced7e108a030accf3c400ec22480090ec14df942ffb22",
+          "account": [
+            {
+              "ref": "behaviour scheduler/retry",
+              "hash": "0f3100fafae682697bdf06d5dbce51e4a963979f847b429f6f2bfc8d174cfb94"
+            },
+            {
+              "ref": "property scheduler/one-request",
+              "hash": "55237b6524ffca0d95523175ff9bac42a9b165a092be6fcaa4f24ba407921b0b"
+            },
+            {
+              "ref": "subject scheduler/action:record",
+              "hash": "d17ad8d0ce1283877a69303c7230f9d117054fe058c70ae87d8c2952023f8df9"
+            },
+            {
+              "ref": "subject scheduler/action:request",
+              "hash": "9c7d360ed378bf934a1f72d92a8da3344c7a7410105023a3969a04744b923b16"
+            },
+            {
+              "ref": "subject scheduler/action:restart",
+              "hash": "78454333fea3db77d5efb5992b8bca4af64f46ceac094344b0aab2210e5a638c"
+            },
+            {
+              "ref": "subject scheduler/entity:occurrence",
+              "hash": "bfbd3b65c2f0fb9323176e29f5c917b71cba1faeaed760352584937683412eee"
+            },
+            {
+              "ref": "subject scheduler/state:due",
+              "hash": "a4e8c2b8ef705b72f1d2c1af18ce9bb977a75caf2293b7be3f3800eaf03f39c7"
+            },
+            {
+              "ref": "subject scheduler/state:recorded",
+              "hash": "1c5a77fc792fea4ebb0f46e544d3c0e15e784290bf39a53585ad827037699e02"
+            },
+            {
+              "ref": "subject scheduler/state:sent",
+              "hash": "22ac0b4d0b366477f630401ceeabee84413d5e10ed419fbd9559c381aa9fbf0d"
+            }
+          ],
           "structure": [
             {
               "ref": "app",
@@ -63,13 +101,17 @@
           "models": [
             {
               "ref": "forma/attempts#queue",
-              "hash": "11ef79dea779e872cd2d9b83ca7607a9f048376b376a8b6e3b5434fec5cb3e3a"
+              "hash": "50e587dd5c48c9522037d4fdcd92c775de24533dba8284657b2a2fc7b0565ad1"
             }
           ],
           "subjects": [
             {
-              "ref": "forma/attempts#premise:after-send",
-              "hash": "443c9f4ebee040297f6c5b86c2ce2fb97394a988825c3f59e1d498d382e6549e"
+              "ref": "forma/attempts#property:one-request",
+              "hash": "ce243a4096a7ccdcccef00326b2458908434eac5f468c6daa27c2b3fb350ffe0"
+            },
+            {
+              "ref": "forma/attempts#assumption:after-send",
+              "hash": "3c96262155e15bbc1bb813441551627769b9d1110f3ba644f7817d43d9f27db3"
             }
           ],
           "watched": [
@@ -86,20 +128,23 @@
           "statement": "The scheduler sends at most one request per occurrence.",
           "operation": "check",
           "model": "queue",
+          "target": "duplicate",
+          "expect": "counterexample",
+          "examines": [
+            "one-request"
+          ],
           "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
           "limits": [
             "A call is a request to the notifier. No operating system or person is observed."
-          ],
-          "target": "duplicate",
-          "expect": "counterexample"
+          ]
         },
         "models": [
           {
             "id": "queue",
             "file": "implementations/queue.spock",
             "meaning": "A reminder is due at 09:00. The app sends it and then marks a persistent queue entry as fired.",
-            "uses": [
-              "premise:after-send"
+            "assumes": [
+              "after-send"
             ],
             "about": [
               "mark",
@@ -161,9 +206,118 @@
             "title": "A snooze schedules another occurrence"
           }
         ],
+        "account": [
+          {
+            "kind": "behaviour",
+            "ref": "scheduler/retry",
+            "title": "A retry after a stop",
+            "description": "The scheduler sends a request before it marks the queue entry as fired. If the app stops between those steps, the next start finds the entry still due.",
+            "interactions": [
+              "send",
+              "mark"
+            ],
+            "transitions": [
+              {
+                "from": "state:due",
+                "action": "action:request",
+                "to": "state:sent",
+                "effect": "The notifier receives a request."
+              },
+              {
+                "from": "state:sent",
+                "action": "action:record",
+                "to": "state:recorded",
+                "when": "The app keeps running.",
+                "effect": "The next start skips this occurrence."
+              },
+              {
+                "from": "state:sent",
+                "action": "action:restart",
+                "to": "state:due",
+                "when": "The app stops before the queue records the send.",
+                "effect": "The scheduler can request the same occurrence again."
+              }
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "scheduler/one-request",
+            "role": "examines",
+            "title": "One request per occurrence",
+            "statement": "The scheduler makes at most one request for each due occurrence, even if the app restarts.",
+            "behaviours": [
+              "retry"
+            ],
+            "origin": "hypothesis",
+            "uses": [
+              "entity:occurrence"
+            ],
+            "rationale": "Two requests for the same reminder can be legitimate after a snooze. This property counts retries of the same occurrence together."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/action:record",
+            "title": "Record the send",
+            "meaning": "Mark the queue entry as fired."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/action:request",
+            "title": "Request a notification",
+            "meaning": "Call the notifier once."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/action:restart",
+            "title": "Restart the app",
+            "meaning": "Open the persistent queue after a stop."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/entity:occurrence",
+            "title": "Occurrence",
+            "meaning": "One occasion on which a reminder is due. A snooze creates a new occurrence. A retry keeps the old one."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/state:due",
+            "title": "Due",
+            "meaning": "The occurrence is due and the queue has no record of a send.",
+            "dependsOn": [
+              "entity:occurrence"
+            ]
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/state:recorded",
+            "title": "Recorded",
+            "meaning": "The queue lists the occurrence as fired."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/state:sent",
+            "title": "Requested",
+            "meaning": "The notifier has received the request. The queue still lists the occurrence as pending."
+          }
+        ],
         "subjects": [
           {
-            "id": "premise:after-send",
+            "id": "property:one-request",
+            "refersTo": "scheduler/one-request",
+            "meaning": "The model counts requests while the original due time is still 09:00. A snooze moves the due time to 09:12 and ends this check.",
+            "bindings": [
+              {
+                "file": "implementations/queue.spock",
+                "term": "fn one_call_per_occurrence(self) -> Bool",
+                "lines": [
+                  32
+                ]
+              }
+            ],
+            "theory": "forma/attempts"
+          },
+          {
+            "id": "assumption:after-send",
             "meaning": "The notifier can accept the request before the queue is marked as fired.",
             "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
             "watch": [
@@ -200,7 +354,7 @@
         "distinct": 5,
         "generated": 5,
         "depth": 3,
-        "seconds": 0.000124334,
+        "seconds": 0.000164959,
         "unchecked": [],
         "trace": [
           {
@@ -245,6 +399,13 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "SUPPRESS_RETRY",
+          "value": "false"
+        }
+      ],
       "outcome": "counterexample",
       "detail": "Spock check found a run in model duplicate that violates invariant Queue::one_call_per_occurrence. 5 distinct states, 5 generated, depth 3.",
       "steps": [
@@ -283,7 +444,7 @@
       "id": "snoozed",
       "basis": {
         "execution": "3cf9b48b6d683ce44d5123e1831edb114f679120d69e6045621770a43422c62c",
-        "interpretation": "309165bf8efd92267efab2c115e168903f183b6a532700e04431c7043cff7bdf",
+        "interpretation": "c3958ec0445cd86278abdf5305a27e8e78e5c01f2bcf7cdb6798f19d7162dded",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -298,7 +459,17 @@
           ]
         },
         "meaning": {
-          "experiment": "38c5d0499117160ea29f7c9f8512af4976715be66c0d2ea42b25418b98793201",
+          "experiment": "333e4e143ccfbab88c9afd0b4b48343c7d47c1eeabd5877ddfb63977bad4cc73",
+          "account": [
+            {
+              "ref": "behaviour scheduler/snooze",
+              "hash": "5f7069ff9924b759d5a327fe04288e996b2b78bcf7ef057feb82087118e5dac7"
+            },
+            {
+              "ref": "subject scheduler/entity:occurrence",
+              "hash": "bfbd3b65c2f0fb9323176e29f5c917b71cba1faeaed760352584937683412eee"
+            }
+          ],
           "structure": [
             {
               "ref": "app",
@@ -336,13 +507,13 @@
           "models": [
             {
               "ref": "forma/attempts#queue",
-              "hash": "11ef79dea779e872cd2d9b83ca7607a9f048376b376a8b6e3b5434fec5cb3e3a"
+              "hash": "50e587dd5c48c9522037d4fdcd92c775de24533dba8284657b2a2fc7b0565ad1"
             }
           ],
           "subjects": [
             {
-              "ref": "forma/attempts#premise:after-send",
-              "hash": "973e319e23c61c5008b571f075a5686b62d5461b4d93161f1c0540a0925003c8"
+              "ref": "forma/attempts#assumption:after-send",
+              "hash": "a21e0555707e4da436b6db9510f2117fe9c75604f080d8ffa4420fcbf3be2d64"
             }
           ],
           "watched": [
@@ -359,24 +530,27 @@
           "statement": "A snooze can produce a second late request for a new occurrence.",
           "operation": "check",
           "model": "queue",
-          "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
-          "limits": [
-            "A call is a request to the notifier. No operating system or person is observed."
-          ],
           "target": "return_visit",
           "control": {
             "for": "duplicate",
             "kind": "witness",
             "name": "Queue::late_snooze"
-          }
+          },
+          "examines": [
+            "scheduler/snooze"
+          ],
+          "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
+          "limits": [
+            "A call is a request to the notifier. No operating system or person is observed."
+          ]
         },
         "models": [
           {
             "id": "queue",
             "file": "implementations/queue.spock",
             "meaning": "A reminder is due at 09:00. The app sends it and then marks a persistent queue entry as fired.",
-            "uses": [
-              "premise:after-send"
+            "assumes": [
+              "after-send"
             ],
             "about": [
               "mark",
@@ -438,9 +612,30 @@
             "title": "A snooze schedules another occurrence"
           }
         ],
+        "account": [
+          {
+            "kind": "behaviour",
+            "ref": "scheduler/snooze",
+            "title": "A second request after a snooze",
+            "description": "A snooze replaces the queue entry. Ten minutes later a new occurrence is due. If the app opens after that time, the scheduler sends a late request for it.",
+            "interactions": [
+              "snooze",
+              "send"
+            ],
+            "uses": [
+              "entity:occurrence"
+            ]
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/entity:occurrence",
+            "title": "Occurrence",
+            "meaning": "One occasion on which a reminder is due. A snooze creates a new occurrence. A retry keeps the old one."
+          }
+        ],
         "subjects": [
           {
-            "id": "premise:after-send",
+            "id": "assumption:after-send",
             "meaning": "The notifier can accept the request before the queue is marked as fired.",
             "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
             "watch": [
@@ -468,7 +663,7 @@
         "distinct": 6,
         "generated": 6,
         "depth": 4,
-        "seconds": 0.000132625,
+        "seconds": 0.000196458,
         "unchecked": [],
         "trace": [],
         "witnesses": [
@@ -530,8 +725,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "SUPPRESS_RETRY",
+          "value": "false"
+        }
+      ],
       "outcome": "witness",
-      "detail": "Spock check returned ok for return_visit. 6 distinct states, 6 generated, depth 4. A reachability witness reaches Queue::late_snooze in 4 states.",
+      "detail": "Spock check returned ok for model return_visit. 6 distinct states, 6 generated, depth 4. A reachability witness reaches Queue::late_snooze in 4 states.",
       "steps": [
         {
           "label": "Initial state",
@@ -578,7 +780,7 @@
       "id": "driver",
       "basis": {
         "execution": "d18232d0d900a26ebc7b08f26caf56cfa60d202a3ed2215f7d22756a57dfd914",
-        "interpretation": "f044a7a020ad6fcc3d0fe1f614f9bfa12a03655e3855492b347ebcc8b1f5d862",
+        "interpretation": "a91cfbf237883abe1f1165c1dbfd71cf12acdabd1f2a7377c2b5dbccffe8ce54",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -642,7 +844,49 @@
           ]
         },
         "meaning": {
-          "experiment": "a8e4b6237d662742ae6a01033d0803d5d0150a4339966339802647d0ab6c91ac",
+          "experiment": "e83e094cf24bf6b8bbd833fdefde6d9aef2fc145619440cfb283e0da3db33e89",
+          "account": [
+            {
+              "ref": "assumption scheduler/saved-entries-remain",
+              "hash": "0394314fbcf87dd7d157f23944884eff977b85c808e090068d691473e694ccc1"
+            },
+            {
+              "ref": "behaviour scheduler/retry",
+              "hash": "0f3100fafae682697bdf06d5dbce51e4a963979f847b429f6f2bfc8d174cfb94"
+            },
+            {
+              "ref": "behaviour scheduler/snooze",
+              "hash": "5f7069ff9924b759d5a327fe04288e996b2b78bcf7ef057feb82087118e5dac7"
+            },
+            {
+              "ref": "subject scheduler/action:record",
+              "hash": "d17ad8d0ce1283877a69303c7230f9d117054fe058c70ae87d8c2952023f8df9"
+            },
+            {
+              "ref": "subject scheduler/action:request",
+              "hash": "9c7d360ed378bf934a1f72d92a8da3344c7a7410105023a3969a04744b923b16"
+            },
+            {
+              "ref": "subject scheduler/action:restart",
+              "hash": "78454333fea3db77d5efb5992b8bca4af64f46ceac094344b0aab2210e5a638c"
+            },
+            {
+              "ref": "subject scheduler/entity:occurrence",
+              "hash": "bfbd3b65c2f0fb9323176e29f5c917b71cba1faeaed760352584937683412eee"
+            },
+            {
+              "ref": "subject scheduler/state:due",
+              "hash": "a4e8c2b8ef705b72f1d2c1af18ce9bb977a75caf2293b7be3f3800eaf03f39c7"
+            },
+            {
+              "ref": "subject scheduler/state:recorded",
+              "hash": "1c5a77fc792fea4ebb0f46e544d3c0e15e784290bf39a53585ad827037699e02"
+            },
+            {
+              "ref": "subject scheduler/state:sent",
+              "hash": "22ac0b4d0b366477f630401ceeabee84413d5e10ed419fbd9559c381aa9fbf0d"
+            }
+          ],
           "structure": [
             {
               "ref": "app",
@@ -680,13 +924,13 @@
           "models": [
             {
               "ref": "forma/attempts#queue",
-              "hash": "11ef79dea779e872cd2d9b83ca7607a9f048376b376a8b6e3b5434fec5cb3e3a"
+              "hash": "50e587dd5c48c9522037d4fdcd92c775de24533dba8284657b2a2fc7b0565ad1"
             }
           ],
           "subjects": [
             {
-              "ref": "forma/attempts#premise:after-send",
-              "hash": "443c9f4ebee040297f6c5b86c2ce2fb97394a988825c3f59e1d498d382e6549e"
+              "ref": "forma/attempts#assumption:after-send",
+              "hash": "3c96262155e15bbc1bb813441551627769b9d1110f3ba644f7817d43d9f27db3"
             }
           ],
           "watched": [
@@ -735,12 +979,28 @@
           "statement": "The queue model admits the scheduler’s observed replies on the generated schedules.",
           "operation": "test",
           "model": "queue",
+          "target": "measured",
+          "examines": [
+            "scheduler/retry",
+            "scheduler/snooze"
+          ],
+          "assumes": [
+            "scheduler/saved-entries-remain"
+          ],
+          "program": "scheduler",
+          "test": "queue",
+          "driver": "forma/attempts/conformance/driver.mjs",
+          "observes": [
+            "due",
+            "fired",
+            "calls",
+            "late"
+          ],
           "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
           "limits": [
             "A call is a request to the notifier. No operating system or person is observed.",
-            "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark. This leaves file-system durability outside the experiment."
+            "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark."
           ],
-          "driver": "forma/attempts/conformance/driver.mjs",
           "watch": [
             "src/scheduler/scheduler.js",
             "src/scheduler/queue.js",
@@ -751,24 +1011,15 @@
             "src/reminders/snooze-times.js",
             "tests/support.js",
             "forma/attempts/conformance/session.mjs"
-          ],
-          "observes": [
-            "due",
-            "fired",
-            "calls",
-            "late"
-          ],
-          "target": "measured",
-          "test": "queue",
-          "program": "scheduler"
+          ]
         },
         "models": [
           {
             "id": "queue",
             "file": "implementations/queue.spock",
             "meaning": "A reminder is due at 09:00. The app sends it and then marks a persistent queue entry as fired.",
-            "uses": [
-              "premise:after-send"
+            "assumes": [
+              "after-send"
             ],
             "about": [
               "mark",
@@ -830,9 +1081,112 @@
             "title": "A snooze schedules another occurrence"
           }
         ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "scheduler/saved-entries-remain",
+            "role": "assumes",
+            "title": "The queue remembers what it saved",
+            "statement": "When the app starts again, the queue still holds every entry it reported as saved.",
+            "failsWhen": "An entry the queue reported as saved is missing or damaged after a stop.",
+            "participants": [
+              "queue"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "scheduler/retry",
+            "title": "A retry after a stop",
+            "description": "The scheduler sends a request before it marks the queue entry as fired. If the app stops between those steps, the next start finds the entry still due.",
+            "interactions": [
+              "send",
+              "mark"
+            ],
+            "transitions": [
+              {
+                "from": "state:due",
+                "action": "action:request",
+                "to": "state:sent",
+                "effect": "The notifier receives a request."
+              },
+              {
+                "from": "state:sent",
+                "action": "action:record",
+                "to": "state:recorded",
+                "when": "The app keeps running.",
+                "effect": "The next start skips this occurrence."
+              },
+              {
+                "from": "state:sent",
+                "action": "action:restart",
+                "to": "state:due",
+                "when": "The app stops before the queue records the send.",
+                "effect": "The scheduler can request the same occurrence again."
+              }
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "scheduler/snooze",
+            "title": "A second request after a snooze",
+            "description": "A snooze replaces the queue entry. Ten minutes later a new occurrence is due. If the app opens after that time, the scheduler sends a late request for it.",
+            "interactions": [
+              "snooze",
+              "send"
+            ],
+            "uses": [
+              "entity:occurrence"
+            ]
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/action:record",
+            "title": "Record the send",
+            "meaning": "Mark the queue entry as fired."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/action:request",
+            "title": "Request a notification",
+            "meaning": "Call the notifier once."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/action:restart",
+            "title": "Restart the app",
+            "meaning": "Open the persistent queue after a stop."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/entity:occurrence",
+            "title": "Occurrence",
+            "meaning": "One occasion on which a reminder is due. A snooze creates a new occurrence. A retry keeps the old one."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/state:due",
+            "title": "Due",
+            "meaning": "The occurrence is due and the queue has no record of a send.",
+            "dependsOn": [
+              "entity:occurrence"
+            ]
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/state:recorded",
+            "title": "Recorded",
+            "meaning": "The queue lists the occurrence as fired."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/state:sent",
+            "title": "Requested",
+            "meaning": "The notifier has received the request. The queue still lists the occurrence as pending."
+          }
+        ],
         "subjects": [
           {
-            "id": "premise:after-send",
+            "id": "assumption:after-send",
             "meaning": "The notifier can accept the request before the queue is marked as fired.",
             "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
             "watch": [
@@ -1258,8 +1612,8 @@
         "actual": "ok",
         "seeds_run": 6,
         "failed_seed": null,
-        "seconds": 0.270045792,
-        "seeds_per_sec": 22.2184539724285,
+        "seconds": 0.208628792,
+        "seeds_per_sec": 28.759213637204972,
         "actions_covered": 4,
         "actions_total": 4,
         "fields_covered": 4,
@@ -1277,7 +1631,7 @@
       "id": "one-call",
       "basis": {
         "execution": "dfca220a7e48934d6317c8c17ca8970be4cedf18afa4afa9c407086bbe619361",
-        "interpretation": "14ff403e013b49782a2f6210c61f798674289b24e75de8782dfa4f10bed7b1b4",
+        "interpretation": "9f2feeb46ddb12052a6dae3debef45960620639f8c663f9d7b8ec718a354bd98",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -1341,7 +1695,49 @@
           ]
         },
         "meaning": {
-          "experiment": "f6e92895adc368581caedfff3e2bac849b04db8475b481a99576c230a3fbfb6c",
+          "experiment": "21cf37b32ce0824526667c6d70c814d6d223b431e00ced21cd8f5a68c77006e9",
+          "account": [
+            {
+              "ref": "assumption scheduler/saved-entries-remain",
+              "hash": "0394314fbcf87dd7d157f23944884eff977b85c808e090068d691473e694ccc1"
+            },
+            {
+              "ref": "behaviour scheduler/retry",
+              "hash": "0f3100fafae682697bdf06d5dbce51e4a963979f847b429f6f2bfc8d174cfb94"
+            },
+            {
+              "ref": "property scheduler/one-request",
+              "hash": "55237b6524ffca0d95523175ff9bac42a9b165a092be6fcaa4f24ba407921b0b"
+            },
+            {
+              "ref": "subject scheduler/action:record",
+              "hash": "d17ad8d0ce1283877a69303c7230f9d117054fe058c70ae87d8c2952023f8df9"
+            },
+            {
+              "ref": "subject scheduler/action:request",
+              "hash": "9c7d360ed378bf934a1f72d92a8da3344c7a7410105023a3969a04744b923b16"
+            },
+            {
+              "ref": "subject scheduler/action:restart",
+              "hash": "78454333fea3db77d5efb5992b8bca4af64f46ceac094344b0aab2210e5a638c"
+            },
+            {
+              "ref": "subject scheduler/entity:occurrence",
+              "hash": "bfbd3b65c2f0fb9323176e29f5c917b71cba1faeaed760352584937683412eee"
+            },
+            {
+              "ref": "subject scheduler/state:due",
+              "hash": "a4e8c2b8ef705b72f1d2c1af18ce9bb977a75caf2293b7be3f3800eaf03f39c7"
+            },
+            {
+              "ref": "subject scheduler/state:recorded",
+              "hash": "1c5a77fc792fea4ebb0f46e544d3c0e15e784290bf39a53585ad827037699e02"
+            },
+            {
+              "ref": "subject scheduler/state:sent",
+              "hash": "22ac0b4d0b366477f630401ceeabee84413d5e10ed419fbd9559c381aa9fbf0d"
+            }
+          ],
           "structure": [
             {
               "ref": "app",
@@ -1379,13 +1775,13 @@
           "models": [
             {
               "ref": "forma/attempts#queue",
-              "hash": "0815de6461f6e5894bfa8eed2704b5fd3e455c27fbf61ae6049a36f52b885a15"
+              "hash": "f89997a7d3370434714be68105f53bd8ca6bac85d0cbe8869264f24ca77118dc"
             }
           ],
           "subjects": [
             {
-              "ref": "forma/attempts#premise:after-send",
-              "hash": "443c9f4ebee040297f6c5b86c2ce2fb97394a988825c3f59e1d498d382e6549e"
+              "ref": "forma/attempts#assumption:after-send",
+              "hash": "3c96262155e15bbc1bb813441551627769b9d1110f3ba644f7817d43d9f27db3"
             }
           ],
           "watched": [
@@ -1434,12 +1830,28 @@
           "statement": "After a stop between sending and marking, the scheduler suppresses a second request for the same occurrence.",
           "operation": "test",
           "model": "queue",
+          "target": "just_once",
+          "expect": "diverges",
+          "examines": [
+            "scheduler/one-request"
+          ],
+          "assumes": [
+            "scheduler/saved-entries-remain"
+          ],
+          "program": "scheduler",
+          "test": "assumption",
+          "driver": "forma/attempts/conformance/driver.mjs",
+          "observes": [
+            "due",
+            "fired",
+            "calls",
+            "late"
+          ],
           "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
           "limits": [
             "A call is a request to the notifier. No operating system or person is observed.",
-            "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark. This leaves file-system durability outside the experiment."
+            "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark."
           ],
-          "driver": "forma/attempts/conformance/driver.mjs",
           "watch": [
             "src/scheduler/scheduler.js",
             "src/scheduler/queue.js",
@@ -1450,25 +1862,15 @@
             "src/reminders/snooze-times.js",
             "tests/support.js",
             "forma/attempts/conformance/session.mjs"
-          ],
-          "observes": [
-            "due",
-            "fired",
-            "calls",
-            "late"
-          ],
-          "target": "just_once",
-          "test": "assumption",
-          "expect": "diverges",
-          "program": "scheduler"
+          ]
         },
         "models": [
           {
             "id": "queue",
             "file": "implementations/queue.spock",
             "meaning": "A reminder is due at 09:00. The app sends it and then marks a persistent queue entry as fired.",
-            "uses": [
-              "premise:after-send"
+            "assumes": [
+              "after-send"
             ],
             "about": [
               "mark",
@@ -1530,9 +1932,114 @@
             "title": "A snooze schedules another occurrence"
           }
         ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "scheduler/saved-entries-remain",
+            "role": "assumes",
+            "title": "The queue remembers what it saved",
+            "statement": "When the app starts again, the queue still holds every entry it reported as saved.",
+            "failsWhen": "An entry the queue reported as saved is missing or damaged after a stop.",
+            "participants": [
+              "queue"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "scheduler/retry",
+            "title": "A retry after a stop",
+            "description": "The scheduler sends a request before it marks the queue entry as fired. If the app stops between those steps, the next start finds the entry still due.",
+            "interactions": [
+              "send",
+              "mark"
+            ],
+            "transitions": [
+              {
+                "from": "state:due",
+                "action": "action:request",
+                "to": "state:sent",
+                "effect": "The notifier receives a request."
+              },
+              {
+                "from": "state:sent",
+                "action": "action:record",
+                "to": "state:recorded",
+                "when": "The app keeps running.",
+                "effect": "The next start skips this occurrence."
+              },
+              {
+                "from": "state:sent",
+                "action": "action:restart",
+                "to": "state:due",
+                "when": "The app stops before the queue records the send.",
+                "effect": "The scheduler can request the same occurrence again."
+              }
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "scheduler/one-request",
+            "role": "examines",
+            "title": "One request per occurrence",
+            "statement": "The scheduler makes at most one request for each due occurrence, even if the app restarts.",
+            "behaviours": [
+              "retry"
+            ],
+            "origin": "hypothesis",
+            "uses": [
+              "entity:occurrence"
+            ],
+            "rationale": "Two requests for the same reminder can be legitimate after a snooze. This property counts retries of the same occurrence together."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/action:record",
+            "title": "Record the send",
+            "meaning": "Mark the queue entry as fired."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/action:request",
+            "title": "Request a notification",
+            "meaning": "Call the notifier once."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/action:restart",
+            "title": "Restart the app",
+            "meaning": "Open the persistent queue after a stop."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/entity:occurrence",
+            "title": "Occurrence",
+            "meaning": "One occasion on which a reminder is due. A snooze creates a new occurrence. A retry keeps the old one."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/state:due",
+            "title": "Due",
+            "meaning": "The occurrence is due and the queue has no record of a send.",
+            "dependsOn": [
+              "entity:occurrence"
+            ]
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/state:recorded",
+            "title": "Recorded",
+            "meaning": "The queue lists the occurrence as fired."
+          },
+          {
+            "kind": "subject",
+            "ref": "scheduler/state:sent",
+            "title": "Requested",
+            "meaning": "The notifier has received the request. The queue still lists the occurrence as pending."
+          }
+        ],
         "subjects": [
           {
-            "id": "premise:after-send",
+            "id": "assumption:after-send",
             "meaning": "The notifier can accept the request before the queue is marked as fired.",
             "failsWhen": "Sending and marking commit in a single transaction, or a durable receipt settles a retry.",
             "watch": [
@@ -1724,8 +2231,8 @@
         "actual": "diverges",
         "seeds_run": 1,
         "failed_seed": 0,
-        "seconds": 0.168839417,
-        "seeds_per_sec": 5.922787568023882,
+        "seconds": 0.182155333,
+        "seeds_per_sec": 5.489820053745009,
         "actions_covered": 1,
         "actions_total": 4,
         "fields_covered": 4,
@@ -1748,5 +2255,5 @@
     }
   ],
   "after": [],
-  "digest": "2644054d7afabd3a9f13eb9e1c206623def673bb5ea176373dca80b303aa2eb1"
+  "digest": "79c0a75ac6c0f60d518bfc9d03320e6b2a21d0d63b698c4e258e7764d3b2386d"
 }

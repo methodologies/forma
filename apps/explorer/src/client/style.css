@@ -43,6 +43,7 @@ h4, .eyeline {
 .eyeline { margin-bottom: .48rem; }
 .exactPath, .eyeline a, .eyeline:has(> a), .fileReading .eyeline { text-transform: none; letter-spacing: normal; }
 h4 + *, h3 + *, h2 + p { margin-top: .46rem; }
+h2 + dl { margin-top: .95rem; }
 p + p, p + h3, p + dl, p + h4 { margin-top: .8rem; }
 p + h4, p + h3 { margin-top: 1.25rem; }
 p { max-width: 69ch; text-wrap: pretty; }
@@ -61,6 +62,9 @@ code { font: .85em/1.5 var(--sheet-mono); color: var(--sheet-annotation); }
 [aria-current=page] { background: var(--sheet-selection); color: var(--sheet-ink); text-decoration: none; }
 [data-focus-visible], :focus-visible { outline: 2px solid var(--sheet-structure); outline-offset: 2px; }
 main:focus, [data-destination]:focus, .dialog:focus { outline: none; }
+/* An author's line break belongs to the words. Forma's own sentences have
+   none, so one rule covers every passage. */
+main { white-space: pre-line; }
 [data-disabled] { cursor: default; }
 [data-pressed] { user-select: none; }
 button, textarea, input { font: inherit; color: inherit; margin: 0; }

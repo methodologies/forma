@@ -1,0 +1,14 @@
+{
+  "title": "One acceptance per occurrence",
+  "statement": "The provider records at most one acceptance for a scheduled occurrence, even when the worker submits its key again.",
+  "behaviours": [
+    "resubmission"
+  ],
+  "assumes": [
+    "one-worker",
+    "receipt-kept",
+    "whole-writes"
+  ],
+  "origin": "constraint",
+  "rationale": "The provider can recognise a repeated submission even when the worker lost the reply. This counts provider acceptances. Delivery to a phone is outside the prototype."
+}

@@ -1,76 +1,115 @@
 # Set up Forma
 
-Use Node.js 24 or later on macOS or Linux, arm64 or x64. The package
-includes the CLI, Explorer, Library, Base and Intent 0.4.0. You can read
-saved evidence without installing Spock or Z3.
+You need Node.js 24 or later on macOS or Linux, on arm64 or x64. That is
+enough to read what others have saved. To search a model you also need
+[Spock](#install-the-model-checker), the model checker.
 
 ## Install the commands
 
-Install the 0.3.0 package from a registry carrying that version or
-from a local npm tarball. Choose one installation.
+Choose one of these.
+
+**From a registry** that carries this version.
 
 ```sh
-npm install --global @methodologies/forma@0.3.0
+npm install --global @methodologies/forma@0.4.0
 ```
+
+**From an archive** on this machine.
 
 ```sh
-npm install --global ./methodologies-forma-0.3.0.tgz
+npm install --global ./methodologies-forma-0.4.0.tgz
 ```
 
-Run `forma --version`. Expect `0.3.0+` followed by twelve hexadecimal
-digits that identify the build. Use `command -v forma` to check which
-installation your shell found.
+**Into a folder of your own.** The commands are then in
+`tools/node_modules/.bin`. Add that folder to your `PATH`.
 
-If you have a project, start with `forma guide using`. To try the
-starter in an empty directory, [run a model](#run-a-model) here or
-follow `forma guide base` in your terminal. When you’re ready to
-write your own theory, `forma guide` walks you through it.
+```sh
+npm install --prefix tools ./methodologies-forma-0.4.0.tgz
+```
+
+Check the result.
+
+```sh
+forma --version
+```
+
+Expect `0.4.0+` and twelve hexadecimal digits that identify the build. If
+you see something else, `command -v forma` shows which installation your
+shell found.
+
+You now have three commands. `forma` works in the terminal, and
+`forma guide` lists where to begin. `forma-explorer` shows a project in the
+browser. `forma-toolchain` installs the model checker. Intent, a separate
+tool for recording what a team has promised, comes along as `forma intent`.
+You can leave it alone until you want it.
+
+## Install the model checker
+
+Forma runs Spock 0.18.0. This command downloads it, compares it with a
+known digest and prints a line to run in your shell. Spock goes to
+`~/.cache/forma`, or to a folder you name with `--into`.
+
+```sh
+forma-toolchain
+```
+
+Run the printed `export FORMA_SPOCK=…` line in every terminal that runs
+models. Then confirm it.
+
+```sh
+"$FORMA_SPOCK" --version
+```
+
+- **You already have Spock 0.18.0.** Set `FORMA_SPOCK` to its absolute path.
+- **The machine has no network.** Bring the
+  [archive](../reference/toolchain.md#the-archives) and pass it with
+  `--archive`.
+- **You want to [prove something](prove.md).** A proof also needs Z3. Set
+  `FORMA_Z3` to the absolute path of a Z3 you trust. No tutorial needs it.
+
+Keep both tools outside your project. A tool inside it could be changed by
+the code you are checking, so Forma refuses to run one.
+
+## Get the example projects
+
+The [example projects](../../examples/README.md) come with the source and
+not with the package. Take a copy of the
+[source](https://github.com/methodologies/forma). From its root, the commands
+above read them.
+
+```sh
+forma --project examples/reminders read attempts --finding same-requests
+forma-explorer serve --project examples/reminders
+```
 
 ## Run from source
 
-From the repository root use pnpm 11.9.0 and the locked dependencies.
-Keep the project selection explicit when reading an example.
+This is for work on Forma itself, or for a version without a package. Use
+pnpm 11.9.0. From the root of the repository, install the locked
+dependencies and read an example.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm forma --project examples/reminders read attempts --finding same-requests
-pnpm explorer --project examples/reminders
 ```
 
-The saved finding explains why a notifier cannot reliably suppress
-a retry without losing a snooze. Look for **Reopen**. Explorer
-prints a local URL. Stop it with Ctrl+C. From the checkout root,
-`node apps/cli/src/cli.mjs` is the source equivalent of `forma`.
-For a standalone export, build the page first.
+Expect a conclusion that begins *The notifier cannot distinguish*. In this
+checkout, `pnpm forma` stands for `forma`, `pnpm toolchain` for
+`forma-toolchain` and `pnpm explorer` for `forma-explorer serve`.
+
+To write a page that opens without a server, build once and name a new or
+empty folder outside the project you export.
 
 ```sh
 pnpm build
 node apps/explorer/src/server/cli.ts export --project examples/reminders dist/reminders
 ```
 
-The export directory must be new or empty and outside the selected project.
+## Next
 
-## Run a model
-
-Use `forma-toolchain`, or `pnpm toolchain` at the source root, to install
-the pinned Spock archive. Run the printed `export FORMA_SPOCK=…` command
-in your shell. To use an existing installation, set `FORMA_SPOCK` to
-the absolute path of Spock 0.18.0. For proofs set `FORMA_Z3` to the
-absolute path of a trusted Z3 executable. Keep both outside the project.
-See [toolchain details](../reference/toolchain.md) for offline installation.
-
-In a new working directory, run
-
-```sh
-forma --project . init delivery --example
-forma --project . run delivery --name lost-reply
-forma --project . review --strict
-```
-
-Expect `no-counterexample` for `once`, `witness` for `retry` and
-`counterexample` for `forget`. The last result is a deliberate
-failure in the model that never records the key. Review reports
-no outstanding work and one gap. The design has no refinement to
-a simpler specification. Keep this directory and [compare the saved
-histories](start-a-project.md#compare-the-control) to see when the
-retry makes a second change.
+| To | Go to |
+| --- | --- |
+| Run a small model | [A first theory](../tutorials/first-theory.md) |
+| Write one | [A first model](../tutorials/first-model.md) |
+| Read evidence somebody else saved | [A first reading](../tutorials/first-reading.md) |
+| Begin in your own project | [Start a theory](start-a-theory.md) |

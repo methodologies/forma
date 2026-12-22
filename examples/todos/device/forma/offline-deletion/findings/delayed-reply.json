@@ -3,7 +3,7 @@
   "theory": "offline-deletion",
   "kind": "findings",
   "id": "delayed-reply",
-  "at": "2026-12-17T23:15:03.776Z",
+  "at": "2026-12-22T15:57:37.435Z",
   "conclusion": "The device must remember the deletion when applying an old list reply.",
   "because": "The reply can describe the task before deletion and arrive after the server commits the delete. Replacing the list revives the task on screen. Filtering the local deletion prevents that history.",
   "reopen": "The device forgets its local deletion, a second device writes, or the service reuses a task ID.",
@@ -11,21 +11,21 @@
     {
       "id": "replace-list",
       "run": "delayed-list",
-      "digest": "a089841c62f4937ffe5846bd29b2f862f8ff4de15781d5be48c37ea688f4ce27",
+      "digest": "091e5d9300be8c8d20845beafaf9b471962ee636003969ac49143aab29adbcd9",
       "outcome": "counterexample"
     },
     {
       "id": "late-delivery",
       "run": "delayed-list",
-      "digest": "a089841c62f4937ffe5846bd29b2f862f8ff4de15781d5be48c37ea688f4ce27",
+      "digest": "091e5d9300be8c8d20845beafaf9b471962ee636003969ac49143aab29adbcd9",
       "outcome": "witness"
     },
     {
       "id": "filter-list",
       "run": "delayed-list",
-      "digest": "a089841c62f4937ffe5846bd29b2f862f8ff4de15781d5be48c37ea688f4ce27",
+      "digest": "091e5d9300be8c8d20845beafaf9b471962ee636003969ac49143aab29adbcd9",
       "outcome": "no-counterexample"
     }
   ],
-  "digest": "02d5c9667327cf086a20dce74c67d06e0a5f5c3984ba6200b6c21d2067e85dce"
+  "digest": "19ff1f2433467dc49701cd388697cd7ece3cc9a1b4e6281543aefb055adfb6ad"
 }

@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { Button, Checkbox, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { kinds, kindTitle, lists, termsOf, type Entry } from '../domain/accounts.ts';
 import type { Sheet } from '../domain/reading.ts';
 import { partName } from '../domain/system.ts';
 import { matches, theoryLabel } from '../../../../library/src/browse.mjs';
-import { Search, To } from './primitives.tsx';
+import { prediction } from '../../../../library/src/wording.mjs';
+import { Search, To, Unread } from './primitives.tsx';
 import { experimentAt, systemAt, topicAt, type Route } from './route.ts';
 
 type Hit = { to: Route; title: string; detail?: string };
 type Results = Map<string, Hit[]>;
+
+function wordsOf(entry: Entry): (string | undefined)[] {
+  if ('description' in entry) return [entry.description, ...(entry.transitions ?? []).flatMap((t) => [t.action, t.when, t.effect])];
+  return [entry.statement, entry.rationale, 'origin' in entry ? entry.origin : entry.failsWhen];
+}
 
 function search(sheet: Sheet, query: string, needs: boolean) {
   const results: Results = new Map();
@@ -30,17 +37,20 @@ function search(sheet: Sheet, query: string, needs: boolean) {
   }
   if (!all) for (const a of accounts.values()) {
     const owner = partName(sheet.system, a.component);
-    for (const entry of [...a.behaviours, ...a.claims]) {
-      if (!allowed(entry.treatments.map((v) => v.theory))) continue;
-      const claim = 'statement' in entry;
-      const words = claim ? [entry.statement, entry.origin, entry.rationale, ...(entry.assumptions ?? [])] :
-        [entry.description, ...(entry.transitions ?? []).flatMap((t) => [t.action, t.when, t.effect])];
+    for (const kind of kinds) for (const entry of a[lists[kind]]) {
+      const theories = [...entry.treatments, ...('assumedIn' in entry ? entry.assumedIn : [])].map((v) => v.theory);
+      if (!allowed(theories)) continue;
+      const words = wordsOf(entry);
       if (matches(query, a.component, owner, entry.id, entry.title, ...words,
         ...entry.intent.flatMap((ref) => [ref.record, ref.check, ref.current?.claim, ref.saved?.claim]))) {
-        add(claim ? 'Claims' : 'Behaviours', topicAt(claim ? 'claim' : 'behaviour', a.component + '/' + entry.id),
-          entry.title, owner + ' · ' + words[0]);
+        add(kindTitle[kind], topicAt(kind, a.component + '/' + entry.id), entry.title, owner + ' · ' + words[0]);
       }
     }
+    const theories = sheet.system.participants.find((p) => p.id === a.component)?.theories ?? [];
+    // A component keeps its words on the pages of the entries that use them.
+    const pages = kinds.flatMap((kind) => a[lists[kind]].map((entry) => ({ to: topicAt(kind, a.component + '/' + entry.id), terms: termsOf(entry, a) })));
+    for (const term of a.subjects) if (allowed(theories) && matches(query, term.id, term.title, term.meaning))
+      add('Subjects', pages.find(({ terms }) => terms.includes(term))?.to ?? systemAt(a.component), term.title ?? term.id, owner + ' · ' + term.meaning);
   }
   if (!all) for (const i of sheet.system.interactions) {
     const endpoints = partName(sheet.system, i.from) + ' → ' + partName(sheet.system, i.to);
@@ -80,7 +90,7 @@ function search(sheet: Sheet, query: string, needs: boolean) {
         q.control?.name, q.refinement?.via, q.observation?.path, ...q.observation?.files ?? []);
       const via = experiments.get(theory + '#' + q.id);
       if (direct || via) add('Experiments', experimentAt(theory, q.id, q.run), q.id,
-        label + ' · ' + q.statement, direct ? undefined : via);
+        label + ' · ' + prediction(q) + ' · ' + q.statement, direct ? undefined : via);
     }
     for (const m of t.models) if (matches(query, m.id, m.file, m.meaning))
       add('Models', { theory, view: 'models', model: m.id }, m.file, label + ' · ' + m.id + ' · ' + m.meaning);
@@ -98,8 +108,11 @@ function search(sheet: Sheet, query: string, needs: boolean) {
         add('Review', { theory, view: 'review' }, label + ' · ' + entry.id, detail);
     }
   }
+  // What cannot be read has no theory of its own to be found in.
+  for (const { theory, kind, id, state, reasons } of sheet.issues) if (all || matches(query, theory, theoryLabel(theory), kind, id, ...reasons))
+    add('Review', { view: 'review' }, theoryLabel(theory) + ' · ' + state, reasons.join(' · '));
   const ordered: Results = new Map();
-  for (const name of ['System', 'Behaviours', 'Claims', 'Theories', 'Interactions', 'Views', 'Findings', 'Models', 'Files', 'Checks', 'Experiments', 'Subjects', 'Review']) {
+  for (const name of ['System', 'Behaviours', 'Properties', 'Assumptions', 'Theories', 'Interactions', 'Views', 'Findings', 'Models', 'Files', 'Checks', 'Experiments', 'Subjects', 'Review']) {
     if (results.has(name)) ordered.set(name, results.get(name)!);
   }
   for (const [name, rows] of related) ordered.set('Related ' + name.toLowerCase(), rows);
@@ -113,8 +126,7 @@ function Results({ sheet, query, needs, close }: {
   if (!query.trim() && !needs) return <p className="asideText">
     Search this project across all branches. Try a component name, a finding or a file path.</p>;
   const hits = search(sheet, query, needs);
-  if (!hits.size) return <p role="status">No matching entries.</p>;
-  return <>{[...hits].map(([name, rows]) => {
+  return <>{!hits.size && <p role="status">No matching entries.</p>}{[...hits].map(([name, rows]) => {
     const limit = expanded.includes(name) ? rows.length : 5;
     return <section key={name} className="hits">
       <h3>{name} <span className="caption">{rows.length}</span></h3>
@@ -124,7 +136,7 @@ function Results({ sheet, query, needs, close }: {
       {rows.length > limit && <Button className="plain" onPress={() => expand([...expanded, name])}>
         Show all {rows.length} {name.toLowerCase()}</Button>}
     </section>;
-  })}</>;
+  })}<Unread sheet={sheet} onFollow={close} /></>;
 }
 
 export function ProjectSearch({ sheet }: { sheet: Sheet }) {

@@ -16,7 +16,7 @@ export interface ServeOptions {
   readonly everyMs?: number;
 }
 
-export class ListenError extends Data.TaggedError('ListenError')<{ message: string }> {}
+class ListenError extends Data.TaggedError('ListenError')<{ message: string }> {}
 
 // The command's scope owns the socket, the polling fibre and the worker.
 // Start serving before the first computation completes so the UI can open.

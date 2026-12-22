@@ -1,0 +1,18 @@
+{
+  "statement": "A deleted ID stays absent even when one write path skips the marker.",
+  "operation": "check",
+  "model": "design",
+  "target": "unchecked",
+  "control": {
+    "for": "server-safety",
+    "kind": "fault",
+    "name": "State::never_reappears"
+  },
+  "examines": [
+    "never-reappears"
+  ],
+  "scope": "Change only the write. The deletion still removes the task and sets the marker.",
+  "limits": [
+    "One faulty path is enough to restore the task. The history does not say which paths a real server has."
+  ]
+}

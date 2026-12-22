@@ -1,0 +1,40 @@
+// Every way a target can narrow its own search. LIMIT is reachable, so
+// below_two is false in each target that explores the whole space.
+type Worker;
+const LIMIT: Nat;
+
+fn enough_workers() -> Bool { LIMIT >= 1 }
+
+struct Count { held: Map<Worker, Bool>, n: Nat }
+impl Count {
+    action start() -> Count { Count { held: {w -> false for w: Worker}, n: 0 } }
+    action take(self, w: Worker) -> Count {
+        require !self.held[w];
+        Self { ..self, held: self.held.update(w, true) }
+    }
+    action tick(self) -> Count { require self.n < LIMIT; Self { ..self, n: self.n + 1 } }
+    action next(self) -> Count { any { any w: Worker { self.take(w) }, self.tick() } }
+    fn below_two(self) -> Bool { self.n < 2 }
+    fn no_ticks(self) -> Bool { self.n < 1 }
+    fn one_step(self, next: Count) -> Bool { next.n <= 1 }
+    fn settled(self) -> Bool { self.n == LIMIT }
+    fn width(self) -> Nat { 0 }
+    fn done() -> Temporal { eventually(fn(s: Count) { s.n == LIMIT }) }
+}
+model whole {
+    type Worker = {w1, w2};
+    const LIMIT = 3;
+    init = Count::start;
+    next = Count::next;
+    invariants = [Count::below_two];
+    deadlock = false;
+}
+model bounded { ..whole; constraints = [Count::no_ticks]; }
+model stepped { ..whole; step_constraints = [Count::one_step]; }
+model renamed { ..whole; symmetry = [Worker]; }
+model inherited { ..renamed; assumptions = [enough_workers]; }
+model stopping { ..whole; deadlock = true; terminal = Count::settled; }
+model merged { ..whole; view = Count::width; }
+model progress { ..whole; invariants = []; fairness = [weakly_fair(Count::next)]; properties = [Count::done]; }
+model closure { ..progress; fairness = [weakly_fair(fn(s: Count) { s.tick() })]; }
+model capped { ..progress; constraints = [Count::no_ticks]; }

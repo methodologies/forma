@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { declared, loadTheory, localInputs } from '../inputs.mjs';
 import { system } from '../system.mjs';
 import { capture } from '../intent.mjs';
+import { strays } from '../layout.mjs';
 import { bytes, entries, inAnotherRoot, inside, records } from '../project.mjs';
 import { fingerprint, sha256, sortedBy } from '../record/json.mjs';
 import { FORMA_VERSION } from '../version.mjs';
@@ -27,17 +28,14 @@ export function inputs(project) {
       const { key } = theory;
       // assemble checks the complete directory membership, experiment
       // locations and all definitions, including an absent vocabulary.
-      theories.push([key, data]);
+      theories.push([key, data, strays(theory.folder)]);
       localInputs(theory, (path) => {
         if (!inAnotherRoot(project, path)) include(path);
         return path;
       });
-      for (const q of data.experiments) {
-        const plan = declared(project, theory, q);
-        for (const file of plan.watched) include(file);
-        include(plan.driver);
-        include(plan.trace);
-      }
+      // Its files are in the list already. A declaration that leads nowhere
+      // must not be answered from an older index.
+      for (const q of data.experiments) declared(project, theory, q);
       for (const kind of ['runs', 'contrasts', 'reviews', 'findings', 'links']) {
         const dir = inside(theory.folder, kind);
         if (!existsSync(dir)) continue;
@@ -50,7 +48,7 @@ export function inputs(project) {
       }
     }
     return fingerprint({ build: FORMA_VERSION, owner: project.root, view: JSON.stringify(project.view), nested: project.nested,
-      theories, files: sortedBy(files, ([path]) => path), contexts });
+      closed: project.closed, theories, files: sortedBy(files, ([path]) => path), contexts });
   } catch {
     // A broken address still has callers. The full reader supplies
     // diagnostics and partial navigation. Never reuse that partial index.

@@ -2,12 +2,28 @@
   "statement": "After a stop between sending and marking, the scheduler suppresses a second request for the same occurrence.",
   "operation": "test",
   "model": "queue",
+  "target": "just_once",
+  "expect": "diverges",
+  "examines": [
+    "scheduler/one-request"
+  ],
+  "assumes": [
+    "scheduler/saved-entries-remain"
+  ],
+  "program": "scheduler",
+  "test": "assumption",
+  "driver": "forma/attempts/conformance/driver.mjs",
+  "observes": [
+    "due",
+    "fired",
+    "calls",
+    "late"
+  ],
   "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
   "limits": [
     "A call is a request to the notifier. No operating system or person is observed.",
-    "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark. This leaves file-system durability outside the experiment."
+    "Six seeds with at most five steps each. An exception interrupts the scheduler between send and mark."
   ],
-  "driver": "forma/attempts/conformance/driver.mjs",
   "watch": [
     "src/scheduler/scheduler.js",
     "src/scheduler/queue.js",
@@ -18,18 +34,5 @@
     "src/reminders/snooze-times.js",
     "tests/support.js",
     "forma/attempts/conformance/session.mjs"
-  ],
-  "observes": [
-    "due",
-    "fired",
-    "calls",
-    "late"
-  ],
-  "target": "just_once",
-  "test": "assumption",
-  "expect": "diverges",
-  "program": "scheduler",
-  "claims": [
-    "scheduler/one-request"
   ]
 }

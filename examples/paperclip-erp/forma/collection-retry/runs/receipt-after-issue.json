@@ -3,14 +3,14 @@
   "theory": "collection-retry",
   "kind": "runs",
   "id": "receipt-after-issue",
-  "at": "2026-12-17T23:15:01.424Z",
-  "build": "0.3.0+74568a969656",
+  "at": "2026-12-22T15:57:36.922Z",
+  "build": "0.4.0+f5acc2bb61b7",
   "answers": [
     {
       "id": "check-collection-receipts",
       "basis": {
         "execution": "c3f2f0a8857ed008db40aa41430bb0c26d6c1a25dc56e12e1c34c97d4a357297",
-        "interpretation": "216c16ba67c102b8d713456f2d9fb36bc6b0140faaa6b19a1d053677e3d82aab",
+        "interpretation": "5319bf27e420559355de478667f651d092c6d74fdc82cfdb2cbfaff95b51fa27",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -25,7 +25,41 @@
           ]
         },
         "meaning": {
-          "experiment": "9854ef6e10cccb16e766c12767b99c0ca7db64ca50ea8b84e59af94fe8b46fbc",
+          "experiment": "c910c7a909a4696ccaaf7e8c0b2f9d3e55788641b81c6c04561ebe877d1ad3e2",
+          "account": [
+            {
+              "ref": "assumption dispatch/one-commit",
+              "hash": "42695ba8866ae4ac03e578bc20e54ec05024ac91ac8a2cc2e09c7c82e0942d9a"
+            },
+            {
+              "ref": "assumption dispatch/receipt-lasts",
+              "hash": "778359dc38f39d358f1a06f7bb9734fde341a1dd4ba031f1d9ca683574ca3c36"
+            },
+            {
+              "ref": "assumption dispatch/same-shipment",
+              "hash": "7227f23153e1568628148bcb1a243b403ffc1addf1c58d327f5f0f1ea9f72307"
+            },
+            {
+              "ref": "behaviour dispatch/collection",
+              "hash": "d03ed01466b8f2ae550e972da825973fc48302567f344967610c958982e6d935"
+            },
+            {
+              "ref": "behaviour dispatch/repeated-report",
+              "hash": "7557fed455c411bdebd7192bd6fcf12b2fd1726285da69ab506c145883aa0e7e"
+            },
+            {
+              "ref": "behaviour finance/issue",
+              "hash": "d38fb330e28db7efcde141e322821fc41b8078d7e6dc6fba515380dd4bf9b644"
+            },
+            {
+              "ref": "property dispatch/one-posting",
+              "hash": "4fe55069a94ef8984d5dc47c26b005d547545f3eca73c1c28bd3cddafa9e4e5b"
+            },
+            {
+              "ref": "property finance/traceable-debt",
+              "hash": "6642120788d72eb9b633e19a2aead9fcaef44bc26f5250a7d1794a9fae608669"
+            }
+          ],
           "structure": [
             {
               "ref": "bill",
@@ -59,21 +93,53 @@
           "models": [
             {
               "ref": "forma/collection-retry#collection",
-              "hash": "df3b1b468c43031df36d766eab20086dc756f8e1d61260a81e8abfdaf44a744b"
+              "hash": "1ac61f5e7c272425a69b977cec9eeefd0a8536ba0cf4ea703f5bb86775c85520"
             }
           ],
           "subjects": [
             {
+              "ref": "forma/collection-retry#assumption:serial-commits",
+              "hash": "496627a0997191db3ac7335994dd0579ee15b8105a576a0dc8db665765216feb"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "a6cf24fdeb42fa10fd43114405b75557729c0d07ba8cb55d13140d79c370457f"
+            },
+            {
               "ref": "forma/collection-retry#entity:shipment",
-              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+              "hash": "4762eea63455d1893778297462b2982c3a3b455d1602d6c7b05e834683979228"
             },
             {
-              "ref": "forma/collection-retry#premise:same-command",
-              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+              "ref": "forma/collection-retry#assumption:same-command",
+              "hash": "345951b3a52c0d4bcd0a61a13e2256fb1ee98c726bff361c5bb91b56adeb5301"
             },
             {
-              "ref": "forma/collection-retry#premise:serial-commits",
-              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "fe2a02fcb87a81a17ba1329ec805b79373649efa21fd41d379bc82cf62e79849"
+            },
+            {
+              "ref": "forma/collection-retry#property:one-posting",
+              "hash": "f02f69f95f0c57c29291985f7aa4b4ba07f7c11204f67398efa08eb6d583b0f3"
+            },
+            {
+              "ref": "forma/collection-retry#action:issue",
+              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
+            },
+            {
+              "ref": "forma/collection-retry#property:recoverable-invoice",
+              "hash": "a5e1bd1d738e0f69fbf6b8bcc339ece4f1f4e04de49e200c629bf064297dbaf5"
+            },
+            {
+              "ref": "forma/collection-retry#property:authorised-handoff",
+              "hash": "e1da7680ab047589f51a48d95e152cb5e2f103aba97d1d97c75bf0cdf5dcf0f0"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:exact-handoff",
+              "hash": "098e70e94f1799bb7f8fef5f14247dc806ae229de0f912cf7fbaf759eee20bb9"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:durable-receipt",
+              "hash": "a3281001d471373e2f2677b4af49c71c0f610c2781f5bd245cba1dfa1d0682e7"
             },
             {
               "ref": "forma/collection-retry#state:ready",
@@ -88,36 +154,12 @@
               "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
             },
             {
-              "ref": "forma/collection-retry#action:collect",
-              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
-            },
-            {
               "ref": "forma/collection-retry#action:lose-reply",
               "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
             },
             {
-              "ref": "forma/collection-retry#action:retry",
-              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
-            },
-            {
-              "ref": "forma/collection-retry#action:issue",
-              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
-            },
-            {
               "ref": "forma/collection-retry#model:shipment-receipt",
               "hash": "5170f0e6dcf7789369fe18e1be0d924990b00500e7131d419f2af52965a96b37"
-            },
-            {
-              "ref": "forma/collection-retry#claim:authorised-handoff",
-              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
-            },
-            {
-              "ref": "forma/collection-retry#claim:one-posting",
-              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
-            },
-            {
-              "ref": "forma/collection-retry#claim:recoverable-invoice",
-              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
             }
           ],
           "watched": []
@@ -128,23 +170,30 @@
           "id": "check-collection-receipts",
           "statement": "Each collection creates one movement and one obligation. Finance can see either the pending work or its invoice.",
           "operation": "check",
+          "model": "collection",
           "target": "shipment_receipt",
-          "scope": "Exact search from two prepared pairs of cartons on one Northline order. Interleave collection, lost replies, retries, invoice issue, holds and releases of their shared batch, and cancellation of the remainder. Count movements and obligations ever created for each shipment separately.",
-          "assumptions": [
-            "The authoritative store serialises whole operations. The carrier takes exactly the authorised cartons. Successful shipment identities are stable.",
-            "Finance replaces an outstanding obligation with its shipment's invoice in one commit. A reply can be lost repeatedly, with one reply in flight per shipment."
+          "examines": [
+            "one-posting",
+            "recoverable-invoice",
+            "authorised-handoff"
           ],
+          "scope": "Exact search from two prepared pairs of cartons on one Northline order. Interleave collection, lost replies, retries, invoice issue, holds and releases of their shared batch, and cancellation of the remainder. One reply per shipment can be in flight at a time and any number can be lost. Count movements and obligations ever created for each shipment separately.",
           "limits": [
             "A blocked first collection has no transition. The search omits refusal messages, competing orders, changed command contents and stale QA revisions.",
             "The search covers four cartons. It leaves progress, credit, payment and database recovery open."
-          ],
-          "model": "collection"
+          ]
         },
         "models": [
           {
             "id": "collection",
             "file": "designs/collection.spock",
             "meaning": "Dispatch and Finance keep a durable receipt for the same collection, independently of pending work.",
+            "assumes": [
+              "same-command",
+              "serial-commits",
+              "exact-handoff",
+              "durable-receipt"
+            ],
             "about": [
               "bill",
               "collect",
@@ -199,10 +248,140 @@
             "name": "Warehouse operator"
           }
         ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "dispatch/one-commit",
+            "role": "assumes",
+            "title": "Dispatch and Finance commit together",
+            "statement": "The stock movement, the receipt and the obligation become visible in one commit.",
+            "failsWhen": "Finance keeps its records in another store, or a reader can see one of the three before the others.",
+            "participants": [
+              "finance"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "dispatch/receipt-lasts",
+            "role": "assumes",
+            "title": "The receipt outlives every report",
+            "statement": "Dispatch keeps the receipt for as long as anyone can still report that shipment.",
+            "failsWhen": "A clean-up or an archive removes the receipt while a report is still outstanding.",
+            "participants": [
+              "warehouse"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "dispatch/same-shipment",
+            "role": "assumes",
+            "title": "A repeated report names the same shipment",
+            "statement": "The operator repeats a report with the shipment identity and the cartons of the first one.",
+            "failsWhen": "The same handoff can be reported under a new shipment identity.",
+            "participants": [
+              "warehouse"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "dispatch/collection",
+            "title": "A collection",
+            "description": "The operator reports that a carrier has taken a shipment. Dispatch moves the stock, keeps a receipt and opens one obligation to invoice.",
+            "interactions": [
+              "collect",
+              "bill"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "dispatch/repeated-report",
+            "title": "A repeated report after a lost reply",
+            "description": "The operator reports the same shipment again. Dispatch finds the receipt and returns it. The stock and the accounts stay as they were.",
+            "interactions": [
+              "collect",
+              "receipt"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "finance/issue",
+            "title": "An invoice closes pending work",
+            "description": "Finance replaces an open obligation with an invoice and removes it from pending work.",
+            "interactions": [
+              "issue"
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "dispatch/one-posting",
+            "role": "examines",
+            "title": "One movement and one obligation per shipment",
+            "statement": "Each collected shipment accounts for one stock movement and one obligation to invoice, however often its collection is reported.",
+            "behaviours": [
+              "collection",
+              "repeated-report"
+            ],
+            "assumes": [
+              "one-commit",
+              "receipt-lasts",
+              "same-shipment"
+            ],
+            "origin": "requirement",
+            "rationale": "A second movement would lose stock. A second obligation could bill the customer twice."
+          },
+          {
+            "kind": "property",
+            "ref": "finance/traceable-debt",
+            "role": "examines",
+            "title": "Every collected shipment can be billed",
+            "statement": "Finance can find each collected shipment either as pending work or as an invoice, and never as both.",
+            "behaviours": [
+              "issue"
+            ],
+            "assumes": [
+              "dispatch/one-commit"
+            ],
+            "origin": "constraint",
+            "rationale": "A shipment that Finance cannot find leaves the warehouse for nothing."
+          }
+        ],
         "subjects": [
           {
+            "id": "assumption:serial-commits",
+            "meaning": "One authorised handoff changes stock and accounts in a single commit. The model has this boundary built in, so it cannot show a partial commit.",
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn collect(self",
+                "lines": [
+                  63
+                ]
+              }
+            ],
+            "refersTo": "dispatch/one-commit",
+            "failsWhen": "Another transaction can read or change the stock, the receipt or the accounts partway through a handoff.",
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "action:collect",
+            "meaning": "A successful handoff removes the cartons, records dispatch and opens the obligation to invoice.",
+            "dependsOn": [
+              "assumption:serial-commits"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "action collect(",
+                "lines": [
+                  103
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
             "id": "entity:shipment",
-            "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order. The smaller queue model follows A alone.",
+            "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order.",
             "bindings": [
               {
                 "file": "designs/collection.spock",
@@ -215,7 +394,7 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "premise:same-command",
+            "id": "assumption:same-command",
             "meaning": "The retried request retains its shipment identity and cartons. A fresh identity for the same physical handoff could bypass receipt lookup.",
             "dependsOn": [
               "entity:shipment"
@@ -230,17 +409,124 @@
               }
             ],
             "failsWhen": "The same physical handoff can acquire a different shipment identity on retry.",
+            "refersTo": "dispatch/same-shipment",
             "theory": "forma/collection-retry"
           },
           {
-            "id": "premise:serial-commits",
-            "meaning": "One authorised handoff changes stock and accounts in a single commit. The models assume this boundary. They cannot expose partial database commits.",
+            "id": "action:retry",
+            "meaning": "The caller sends the same collection command again. Dispatch checks its durable receipt. The faulty accounts rule checks only work still pending.",
+            "dependsOn": [
+              "assumption:same-command"
+            ],
             "bindings": [
               {
                 "file": "designs/collection.spock",
-                "term": "fn collect(self",
+                "term": "action retry(",
                 "lines": [
-                  63
+                  121
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "property:one-posting",
+            "meaning": "Every successful shipment accounts for one stock movement and one invoice obligation, however many replies are lost.",
+            "dependsOn": [
+              "action:collect",
+              "action:retry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn one_of_each",
+                "lines": [
+                  213
+                ]
+              }
+            ],
+            "refersTo": "dispatch/one-posting",
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "action:issue",
+            "meaning": "Finance replaces the outstanding obligation with its invoice. This leaves the status of the reply unchanged.",
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "action issue_invoice",
+                "lines": [
+                  138
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "property:recoverable-invoice",
+            "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. The model covers two shipments of one order.",
+            "dependsOn": [
+              "action:issue",
+              "property:one-posting"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn finance_can_find_it",
+                "lines": [
+                  220
+                ]
+              }
+            ],
+            "refersTo": "finance/traceable-debt",
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "property:authorised-handoff",
+            "meaning": "The first collection needs an open order, reserved cartons and a released batch.",
+            "dependsOn": [
+              "action:collect"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn first_collection_is_authorised",
+                "lines": [
+                  243
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "assumption:exact-handoff",
+            "meaning": "The carrier takes exactly the authorised cartons, at the moment Dispatch authorises them.",
+            "failsWhen": "A carrier leaves with other cartons, or leaves after someone has withdrawn the authorisation.",
+            "dependsOn": [
+              "entity:shipment"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "on_hand: self.on_hand - cartons(s),",
+                "lines": [
+                  46
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "assumption:durable-receipt",
+            "refersTo": "dispatch/receipt-lasts",
+            "meaning": "The receipt of a collection never leaves the records. The model has no action that removes one.",
+            "failsWhen": "Receipts expire, or an archive moves them out of reach.",
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "let collected = s in self.receipts;",
+                "lines": [
+                  64
                 ]
               }
             ],
@@ -292,23 +578,6 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "action:collect",
-            "meaning": "A successful handoff removes the cartons, records dispatch and opens the obligation to invoice.",
-            "dependsOn": [
-              "premise:serial-commits"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "action collect(",
-                "lines": [
-                  103
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
             "id": "action:lose-reply",
             "meaning": "The caller misses a reply that the warehouse sent.",
             "bindings": [
@@ -323,37 +592,6 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "action:retry",
-            "meaning": "The caller sends the same collection command again. Dispatch checks its durable receipt. The faulty accounts rule checks only work still pending.",
-            "dependsOn": [
-              "premise:same-command"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "action retry(",
-                "lines": [
-                  121
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "action:issue",
-            "meaning": "Finance replaces the outstanding obligation with its invoice. This leaves the status of the reply unchanged.",
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "action issue_invoice",
-                "lines": [
-                  138
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
             "id": "model:shipment-receipt",
             "meaning": "Dispatch and Finance consult the same collection receipt, which persists after invoice issue.",
             "bindings": [
@@ -362,59 +600,6 @@
                 "term": "const USE_PENDING_AS_RECEIPT = false",
                 "lines": [
                   273
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:authorised-handoff",
-            "meaning": "The first collection needs an open order, reserved cartons and a released batch. The smaller simulation leaves competing holds and cancellation out.",
-            "dependsOn": [
-              "action:collect"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn first_collection_is_authorised",
-                "lines": [
-                  243
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:one-posting",
-            "meaning": "Every successful shipment accounts for one stock movement and one invoice obligation, however many replies are lost.",
-            "dependsOn": [
-              "action:collect",
-              "action:retry"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn one_of_each",
-                "lines": [
-                  213
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:recoverable-invoice",
-            "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. This covers only the recoverability part of the wider invoice claim.",
-            "dependsOn": [
-              "action:issue",
-              "claim:one-posting"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn finance_can_find_it",
-                "lines": [
-                  220
                 ]
               }
             ],
@@ -434,7 +619,7 @@
         "distinct": 324,
         "generated": 1177,
         "depth": 14,
-        "seconds": 0.001084291,
+        "seconds": 0.001247333,
         "unchecked": [],
         "trace": [],
         "expected": "ok",
@@ -484,8 +669,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "USE_PENDING_AS_RECEIPT",
+          "value": "false"
+        }
+      ],
       "outcome": "no-counterexample",
-      "detail": "Spock check returned ok for shipment_receipt. 324 distinct states, 1177 generated, depth 14.",
+      "detail": "Spock check returned ok for model shipment_receipt. 324 distinct states, 1177 generated, depth 14.",
       "steps": [],
       "expected": "no-counterexample",
       "asExpected": true
@@ -494,7 +686,7 @@
       "id": "before-and-after-issue",
       "basis": {
         "execution": "7e4075af363adafe1a8815e7ef47686572bf2eaa5ee3d9754f256fd21222c0dd",
-        "interpretation": "e57373ba854d11f7a4d3729cdcc84a33aa28ee8bcf772e8dc2d603e4c4bc23e2",
+        "interpretation": "4970226637d1d71100d80aef69d6676abcf614d0f4794b9598d290576dc3e7d1",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -509,7 +701,21 @@
           ]
         },
         "meaning": {
-          "experiment": "5745b642c0c6b0780786b6ed12b3efdae88486975e4ed87cad81166c2b7b98fd",
+          "experiment": "8522053a3ce70da1169a01129e36191a1a86ddc0a1420f20d82ab835ca305959",
+          "account": [
+            {
+              "ref": "assumption dispatch/one-commit",
+              "hash": "42695ba8866ae4ac03e578bc20e54ec05024ac91ac8a2cc2e09c7c82e0942d9a"
+            },
+            {
+              "ref": "assumption dispatch/receipt-lasts",
+              "hash": "778359dc38f39d358f1a06f7bb9734fde341a1dd4ba031f1d9ca683574ca3c36"
+            },
+            {
+              "ref": "assumption dispatch/same-shipment",
+              "hash": "7227f23153e1568628148bcb1a243b403ffc1addf1c58d327f5f0f1ea9f72307"
+            }
+          ],
           "structure": [
             {
               "ref": "bill",
@@ -543,21 +749,29 @@
           "models": [
             {
               "ref": "forma/collection-retry#collection",
-              "hash": "df3b1b468c43031df36d766eab20086dc756f8e1d61260a81e8abfdaf44a744b"
+              "hash": "1ac61f5e7c272425a69b977cec9eeefd0a8536ba0cf4ea703f5bb86775c85520"
             }
           ],
           "subjects": [
             {
               "ref": "forma/collection-retry#entity:shipment",
-              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+              "hash": "4762eea63455d1893778297462b2982c3a3b455d1602d6c7b05e834683979228"
             },
             {
-              "ref": "forma/collection-retry#premise:same-command",
-              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+              "ref": "forma/collection-retry#assumption:same-command",
+              "hash": "345951b3a52c0d4bcd0a61a13e2256fb1ee98c726bff361c5bb91b56adeb5301"
             },
             {
-              "ref": "forma/collection-retry#premise:serial-commits",
-              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+              "ref": "forma/collection-retry#assumption:serial-commits",
+              "hash": "496627a0997191db3ac7335994dd0579ee15b8105a576a0dc8db665765216feb"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:exact-handoff",
+              "hash": "098e70e94f1799bb7f8fef5f14247dc806ae229de0f912cf7fbaf759eee20bb9"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:durable-receipt",
+              "hash": "a3281001d471373e2f2677b4af49c71c0f610c2781f5bd245cba1dfa1d0682e7"
             },
             {
               "ref": "forma/collection-retry#state:ready",
@@ -573,7 +787,7 @@
             },
             {
               "ref": "forma/collection-retry#action:collect",
-              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
+              "hash": "a6cf24fdeb42fa10fd43114405b75557729c0d07ba8cb55d13140d79c370457f"
             },
             {
               "ref": "forma/collection-retry#action:lose-reply",
@@ -581,7 +795,7 @@
             },
             {
               "ref": "forma/collection-retry#action:retry",
-              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
+              "hash": "fe2a02fcb87a81a17ba1329ec805b79373649efa21fd41d379bc82cf62e79849"
             },
             {
               "ref": "forma/collection-retry#action:issue",
@@ -590,18 +804,6 @@
             {
               "ref": "forma/collection-retry#model:shipment-receipt",
               "hash": "5170f0e6dcf7789369fe18e1be0d924990b00500e7131d419f2af52965a96b37"
-            },
-            {
-              "ref": "forma/collection-retry#claim:authorised-handoff",
-              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
-            },
-            {
-              "ref": "forma/collection-retry#claim:one-posting",
-              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
-            },
-            {
-              "ref": "forma/collection-retry#claim:recoverable-invoice",
-              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
             }
           ],
           "watched": []
@@ -612,28 +814,30 @@
           "id": "before-and-after-issue",
           "statement": "The warehouse can retry Northline’s shipment A before and after invoicing while B stays pending and each shipment counts once.",
           "operation": "check",
-          "target": "either_side_of_issue",
-          "scope": "One confirmed order starts with two prepared shipments from one released batch. A contains cartons 1 and 2. B contains 3 and 4. Each shipment is worth £20. Find a history with a lost reply before each retry of A and B pending at the later retry.",
-          "assumptions": [
-            "A retry names the same shipment with the same cartons. A collection receipt is the durable dispatch record keyed by that shipment.",
-            "Each handoff and its authorisation are one event. The store commits the movement, receipt and accounts writes atomically. Losing the reply leaves the commit intact."
-          ],
-          "limits": [
-            "A possible history gives no guarantee that anyone retries or issues an invoice.",
-            "Confirmation, preparation, payment and physical scan accuracy are outside this history."
-          ],
           "model": "collection",
+          "target": "either_side_of_issue",
           "control": {
             "for": "check-collection-receipts",
             "kind": "witness",
             "name": "State::retry_on_both_sides"
-          }
+          },
+          "scope": "One confirmed order starts with two prepared shipments from one released batch. A contains cartons 1 and 2. B contains 3 and 4. Each shipment is worth £20. Find a history with a lost reply before each retry of A and B pending at the later retry.",
+          "limits": [
+            "A possible history gives no guarantee that anyone retries or issues an invoice.",
+            "Confirmation, preparation, payment and physical scan accuracy are outside this history."
+          ]
         },
         "models": [
           {
             "id": "collection",
             "file": "designs/collection.spock",
             "meaning": "Dispatch and Finance keep a durable receipt for the same collection, independently of pending work.",
+            "assumes": [
+              "same-command",
+              "serial-commits",
+              "exact-handoff",
+              "durable-receipt"
+            ],
             "about": [
               "bill",
               "collect",
@@ -688,10 +892,45 @@
             "name": "Warehouse operator"
           }
         ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "dispatch/one-commit",
+            "role": "assumes",
+            "title": "Dispatch and Finance commit together",
+            "statement": "The stock movement, the receipt and the obligation become visible in one commit.",
+            "failsWhen": "Finance keeps its records in another store, or a reader can see one of the three before the others.",
+            "participants": [
+              "finance"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "dispatch/receipt-lasts",
+            "role": "assumes",
+            "title": "The receipt outlives every report",
+            "statement": "Dispatch keeps the receipt for as long as anyone can still report that shipment.",
+            "failsWhen": "A clean-up or an archive removes the receipt while a report is still outstanding.",
+            "participants": [
+              "warehouse"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "dispatch/same-shipment",
+            "role": "assumes",
+            "title": "A repeated report names the same shipment",
+            "statement": "The operator repeats a report with the shipment identity and the cartons of the first one.",
+            "failsWhen": "The same handoff can be reported under a new shipment identity.",
+            "participants": [
+              "warehouse"
+            ]
+          }
+        ],
         "subjects": [
           {
             "id": "entity:shipment",
-            "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order. The smaller queue model follows A alone.",
+            "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order.",
             "bindings": [
               {
                 "file": "designs/collection.spock",
@@ -704,7 +943,7 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "premise:same-command",
+            "id": "assumption:same-command",
             "meaning": "The retried request retains its shipment identity and cartons. A fresh identity for the same physical handoff could bypass receipt lookup.",
             "dependsOn": [
               "entity:shipment"
@@ -719,17 +958,54 @@
               }
             ],
             "failsWhen": "The same physical handoff can acquire a different shipment identity on retry.",
+            "refersTo": "dispatch/same-shipment",
             "theory": "forma/collection-retry"
           },
           {
-            "id": "premise:serial-commits",
-            "meaning": "One authorised handoff changes stock and accounts in a single commit. The models assume this boundary. They cannot expose partial database commits.",
+            "id": "assumption:serial-commits",
+            "meaning": "One authorised handoff changes stock and accounts in a single commit. The model has this boundary built in, so it cannot show a partial commit.",
             "bindings": [
               {
                 "file": "designs/collection.spock",
                 "term": "fn collect(self",
                 "lines": [
                   63
+                ]
+              }
+            ],
+            "refersTo": "dispatch/one-commit",
+            "failsWhen": "Another transaction can read or change the stock, the receipt or the accounts partway through a handoff.",
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "assumption:exact-handoff",
+            "meaning": "The carrier takes exactly the authorised cartons, at the moment Dispatch authorises them.",
+            "failsWhen": "A carrier leaves with other cartons, or leaves after someone has withdrawn the authorisation.",
+            "dependsOn": [
+              "entity:shipment"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "on_hand: self.on_hand - cartons(s),",
+                "lines": [
+                  46
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "assumption:durable-receipt",
+            "refersTo": "dispatch/receipt-lasts",
+            "meaning": "The receipt of a collection never leaves the records. The model has no action that removes one.",
+            "failsWhen": "Receipts expire, or an archive moves them out of reach.",
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "let collected = s in self.receipts;",
+                "lines": [
+                  64
                 ]
               }
             ],
@@ -784,7 +1060,7 @@
             "id": "action:collect",
             "meaning": "A successful handoff removes the cartons, records dispatch and opens the obligation to invoice.",
             "dependsOn": [
-              "premise:serial-commits"
+              "assumption:serial-commits"
             ],
             "bindings": [
               {
@@ -815,7 +1091,7 @@
             "id": "action:retry",
             "meaning": "The caller sends the same collection command again. Dispatch checks its durable receipt. The faulty accounts rule checks only work still pending.",
             "dependsOn": [
-              "premise:same-command"
+              "assumption:same-command"
             ],
             "bindings": [
               {
@@ -855,59 +1131,6 @@
               }
             ],
             "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:authorised-handoff",
-            "meaning": "The first collection needs an open order, reserved cartons and a released batch. The smaller simulation leaves competing holds and cancellation out.",
-            "dependsOn": [
-              "action:collect"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn first_collection_is_authorised",
-                "lines": [
-                  243
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:one-posting",
-            "meaning": "Every successful shipment accounts for one stock movement and one invoice obligation, however many replies are lost.",
-            "dependsOn": [
-              "action:collect",
-              "action:retry"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn one_of_each",
-                "lines": [
-                  213
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:recoverable-invoice",
-            "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. This covers only the recoverability part of the wider invoice claim.",
-            "dependsOn": [
-              "action:issue",
-              "claim:one-posting"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn finance_can_find_it",
-                "lines": [
-                  220
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
           }
         ],
         "watched": []
@@ -923,7 +1146,7 @@
         "distinct": 324,
         "generated": 1177,
         "depth": 14,
-        "seconds": 0.00114725,
+        "seconds": 0.001426041,
         "unchecked": [],
         "trace": [],
         "witnesses": [
@@ -1461,8 +1684,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "USE_PENDING_AS_RECEIPT",
+          "value": "false"
+        }
+      ],
       "outcome": "witness",
-      "detail": "Spock check returned ok for either_side_of_issue. 324 distinct states, 1177 generated, depth 14. A reachability witness reaches State::retry_on_both_sides in 8 states.",
+      "detail": "Spock check returned ok for model either_side_of_issue. 324 distinct states, 1177 generated, depth 14. A reachability witness reaches State::retry_on_both_sides in 8 states.",
       "steps": [
         {
           "label": "Initial state",
@@ -1927,7 +2157,7 @@
       "id": "forget-issued-work",
       "basis": {
         "execution": "3da84515e5b318825617afc356dbdf81e702eee455984dff84988c0c0b525095",
-        "interpretation": "7a133301ead9f3689c66b19861508d35a3e35c9bffe27be51f7eab431e0a7c28",
+        "interpretation": "49708c12f0eda71e5e05061e1bd855ca54d395d8c149459f1a66b4dadb8c7d76",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -1942,7 +2172,41 @@
           ]
         },
         "meaning": {
-          "experiment": "e07b35703ec8fbb9873bb9ad1fbd607780246956a50f46083960f797f934d762",
+          "experiment": "870c732c2117b2ec6e3fbe5cf2db7d84e8ea2bad59909eae16669135150b7001",
+          "account": [
+            {
+              "ref": "assumption dispatch/one-commit",
+              "hash": "42695ba8866ae4ac03e578bc20e54ec05024ac91ac8a2cc2e09c7c82e0942d9a"
+            },
+            {
+              "ref": "assumption dispatch/receipt-lasts",
+              "hash": "778359dc38f39d358f1a06f7bb9734fde341a1dd4ba031f1d9ca683574ca3c36"
+            },
+            {
+              "ref": "assumption dispatch/same-shipment",
+              "hash": "7227f23153e1568628148bcb1a243b403ffc1addf1c58d327f5f0f1ea9f72307"
+            },
+            {
+              "ref": "behaviour dispatch/collection",
+              "hash": "d03ed01466b8f2ae550e972da825973fc48302567f344967610c958982e6d935"
+            },
+            {
+              "ref": "behaviour dispatch/repeated-report",
+              "hash": "7557fed455c411bdebd7192bd6fcf12b2fd1726285da69ab506c145883aa0e7e"
+            },
+            {
+              "ref": "behaviour finance/issue",
+              "hash": "d38fb330e28db7efcde141e322821fc41b8078d7e6dc6fba515380dd4bf9b644"
+            },
+            {
+              "ref": "property dispatch/one-posting",
+              "hash": "4fe55069a94ef8984d5dc47c26b005d547545f3eca73c1c28bd3cddafa9e4e5b"
+            },
+            {
+              "ref": "property finance/traceable-debt",
+              "hash": "6642120788d72eb9b633e19a2aead9fcaef44bc26f5250a7d1794a9fae608669"
+            }
+          ],
           "structure": [
             {
               "ref": "bill",
@@ -1976,21 +2240,41 @@
           "models": [
             {
               "ref": "forma/collection-retry#collection",
-              "hash": "37a89b7529f459f6ab4b01dab54c8535c5b16f2965c00e4abff056be01b3247f"
+              "hash": "455c80bac048508728c15c2bb943b41872503e9f8e21a67435d568d76b187094"
             }
           ],
           "subjects": [
             {
+              "ref": "forma/collection-retry#assumption:serial-commits",
+              "hash": "496627a0997191db3ac7335994dd0579ee15b8105a576a0dc8db665765216feb"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "a6cf24fdeb42fa10fd43114405b75557729c0d07ba8cb55d13140d79c370457f"
+            },
+            {
               "ref": "forma/collection-retry#entity:shipment",
-              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+              "hash": "4762eea63455d1893778297462b2982c3a3b455d1602d6c7b05e834683979228"
             },
             {
-              "ref": "forma/collection-retry#premise:same-command",
-              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+              "ref": "forma/collection-retry#assumption:same-command",
+              "hash": "345951b3a52c0d4bcd0a61a13e2256fb1ee98c726bff361c5bb91b56adeb5301"
             },
             {
-              "ref": "forma/collection-retry#premise:serial-commits",
-              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "fe2a02fcb87a81a17ba1329ec805b79373649efa21fd41d379bc82cf62e79849"
+            },
+            {
+              "ref": "forma/collection-retry#property:one-posting",
+              "hash": "f02f69f95f0c57c29291985f7aa4b4ba07f7c11204f67398efa08eb6d583b0f3"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:exact-handoff",
+              "hash": "098e70e94f1799bb7f8fef5f14247dc806ae229de0f912cf7fbaf759eee20bb9"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:durable-receipt",
+              "hash": "a3281001d471373e2f2677b4af49c71c0f610c2781f5bd245cba1dfa1d0682e7"
             },
             {
               "ref": "forma/collection-retry#state:ready",
@@ -2005,16 +2289,8 @@
               "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
             },
             {
-              "ref": "forma/collection-retry#action:collect",
-              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
-            },
-            {
               "ref": "forma/collection-retry#action:lose-reply",
               "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
-            },
-            {
-              "ref": "forma/collection-retry#action:retry",
-              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
             },
             {
               "ref": "forma/collection-retry#action:issue",
@@ -2025,16 +2301,12 @@
               "hash": "2333c5033f4f644d7d38d58a3b5f7bbfbaee67bb9b875fdb900fabc4d09bbf1f"
             },
             {
-              "ref": "forma/collection-retry#claim:authorised-handoff",
-              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
+              "ref": "forma/collection-retry#property:authorised-handoff",
+              "hash": "e1da7680ab047589f51a48d95e152cb5e2f103aba97d1d97c75bf0cdf5dcf0f0"
             },
             {
-              "ref": "forma/collection-retry#claim:one-posting",
-              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
-            },
-            {
-              "ref": "forma/collection-retry#claim:recoverable-invoice",
-              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
+              "ref": "forma/collection-retry#property:recoverable-invoice",
+              "hash": "a5e1bd1d738e0f69fbf6b8bcc339ece4f1f4e04de49e200c629bf064297dbaf5"
             }
           ],
           "watched": []
@@ -2045,28 +2317,33 @@
           "id": "forget-issued-work",
           "statement": "A pending obligation alone prevents a retry from creating a second obligation after invoicing.",
           "operation": "check",
-          "target": "pending_as_receipt",
-          "scope": "Change only the accounts lookup in the two-shipment search. Dispatch still checks the permanent collection receipt. Compare the movement count and cumulative obligation count for the same identity across invoice issue and retry.",
-          "assumptions": [
-            "Each collection commits atomically. A lost reply allows the same shipment to be retried. Invoice issue clears its pending work and retains its invoice.",
-            "The faulty lookup reads pending work alone when deciding whether to open an obligation."
-          ],
-          "limits": [
-            "A duplicate obligation need not produce a second invoice. Invoice issue still refuses an already invoiced shipment.",
-            "This fault is a design alternative. Its trace says nothing about whether deployed software uses that lookup."
-          ],
           "model": "collection",
+          "target": "pending_as_receipt",
           "control": {
             "for": "check-collection-receipts",
             "kind": "fault",
             "name": "State::one_of_each"
-          }
+          },
+          "examines": [
+            "one-posting"
+          ],
+          "scope": "Change only the accounts lookup in the two-shipment search. It reads pending work alone when it decides whether to open an obligation. Dispatch still checks the permanent collection receipt. Compare the movement count and cumulative obligation count for the same identity across invoice issue and retry.",
+          "limits": [
+            "A duplicate obligation need not produce a second invoice. Invoice issue still refuses an already invoiced shipment.",
+            "This fault is a design alternative. Its trace says nothing about whether deployed software uses that lookup."
+          ]
         },
         "models": [
           {
             "id": "collection",
             "file": "designs/collection.spock",
             "meaning": "Dispatch and Finance keep a durable receipt for the same collection, independently of pending work.",
+            "assumes": [
+              "same-command",
+              "serial-commits",
+              "exact-handoff",
+              "durable-receipt"
+            ],
             "about": [
               "bill",
               "collect",
@@ -2121,10 +2398,140 @@
             "name": "Warehouse operator"
           }
         ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "dispatch/one-commit",
+            "role": "assumes",
+            "title": "Dispatch and Finance commit together",
+            "statement": "The stock movement, the receipt and the obligation become visible in one commit.",
+            "failsWhen": "Finance keeps its records in another store, or a reader can see one of the three before the others.",
+            "participants": [
+              "finance"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "dispatch/receipt-lasts",
+            "role": "assumes",
+            "title": "The receipt outlives every report",
+            "statement": "Dispatch keeps the receipt for as long as anyone can still report that shipment.",
+            "failsWhen": "A clean-up or an archive removes the receipt while a report is still outstanding.",
+            "participants": [
+              "warehouse"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "dispatch/same-shipment",
+            "role": "assumes",
+            "title": "A repeated report names the same shipment",
+            "statement": "The operator repeats a report with the shipment identity and the cartons of the first one.",
+            "failsWhen": "The same handoff can be reported under a new shipment identity.",
+            "participants": [
+              "warehouse"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "dispatch/collection",
+            "title": "A collection",
+            "description": "The operator reports that a carrier has taken a shipment. Dispatch moves the stock, keeps a receipt and opens one obligation to invoice.",
+            "interactions": [
+              "collect",
+              "bill"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "dispatch/repeated-report",
+            "title": "A repeated report after a lost reply",
+            "description": "The operator reports the same shipment again. Dispatch finds the receipt and returns it. The stock and the accounts stay as they were.",
+            "interactions": [
+              "collect",
+              "receipt"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "finance/issue",
+            "title": "An invoice closes pending work",
+            "description": "Finance replaces an open obligation with an invoice and removes it from pending work.",
+            "interactions": [
+              "issue"
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "dispatch/one-posting",
+            "role": "examines",
+            "title": "One movement and one obligation per shipment",
+            "statement": "Each collected shipment accounts for one stock movement and one obligation to invoice, however often its collection is reported.",
+            "behaviours": [
+              "collection",
+              "repeated-report"
+            ],
+            "assumes": [
+              "one-commit",
+              "receipt-lasts",
+              "same-shipment"
+            ],
+            "origin": "requirement",
+            "rationale": "A second movement would lose stock. A second obligation could bill the customer twice."
+          },
+          {
+            "kind": "property",
+            "ref": "finance/traceable-debt",
+            "role": "examines",
+            "title": "Every collected shipment can be billed",
+            "statement": "Finance can find each collected shipment either as pending work or as an invoice, and never as both.",
+            "behaviours": [
+              "issue"
+            ],
+            "assumes": [
+              "dispatch/one-commit"
+            ],
+            "origin": "constraint",
+            "rationale": "A shipment that Finance cannot find leaves the warehouse for nothing."
+          }
+        ],
         "subjects": [
           {
+            "id": "assumption:serial-commits",
+            "meaning": "One authorised handoff changes stock and accounts in a single commit. The model has this boundary built in, so it cannot show a partial commit.",
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn collect(self",
+                "lines": [
+                  63
+                ]
+              }
+            ],
+            "refersTo": "dispatch/one-commit",
+            "failsWhen": "Another transaction can read or change the stock, the receipt or the accounts partway through a handoff.",
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "action:collect",
+            "meaning": "A successful handoff removes the cartons, records dispatch and opens the obligation to invoice.",
+            "dependsOn": [
+              "assumption:serial-commits"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "action collect(",
+                "lines": [
+                  103
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
             "id": "entity:shipment",
-            "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order. The smaller queue model follows A alone.",
+            "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order.",
             "bindings": [
               {
                 "file": "designs/collection.spock",
@@ -2137,7 +2544,7 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "premise:same-command",
+            "id": "assumption:same-command",
             "meaning": "The retried request retains its shipment identity and cartons. A fresh identity for the same physical handoff could bypass receipt lookup.",
             "dependsOn": [
               "entity:shipment"
@@ -2152,17 +2559,74 @@
               }
             ],
             "failsWhen": "The same physical handoff can acquire a different shipment identity on retry.",
+            "refersTo": "dispatch/same-shipment",
             "theory": "forma/collection-retry"
           },
           {
-            "id": "premise:serial-commits",
-            "meaning": "One authorised handoff changes stock and accounts in a single commit. The models assume this boundary. They cannot expose partial database commits.",
+            "id": "action:retry",
+            "meaning": "The caller sends the same collection command again. Dispatch checks its durable receipt. The faulty accounts rule checks only work still pending.",
+            "dependsOn": [
+              "assumption:same-command"
+            ],
             "bindings": [
               {
                 "file": "designs/collection.spock",
-                "term": "fn collect(self",
+                "term": "action retry(",
                 "lines": [
-                  63
+                  121
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "property:one-posting",
+            "meaning": "Every successful shipment accounts for one stock movement and one invoice obligation, however many replies are lost.",
+            "dependsOn": [
+              "action:collect",
+              "action:retry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn one_of_each",
+                "lines": [
+                  213
+                ]
+              }
+            ],
+            "refersTo": "dispatch/one-posting",
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "assumption:exact-handoff",
+            "meaning": "The carrier takes exactly the authorised cartons, at the moment Dispatch authorises them.",
+            "failsWhen": "A carrier leaves with other cartons, or leaves after someone has withdrawn the authorisation.",
+            "dependsOn": [
+              "entity:shipment"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "on_hand: self.on_hand - cartons(s),",
+                "lines": [
+                  46
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "assumption:durable-receipt",
+            "refersTo": "dispatch/receipt-lasts",
+            "meaning": "The receipt of a collection never leaves the records. The model has no action that removes one.",
+            "failsWhen": "Receipts expire, or an archive moves them out of reach.",
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "let collected = s in self.receipts;",
+                "lines": [
+                  64
                 ]
               }
             ],
@@ -2214,23 +2678,6 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "action:collect",
-            "meaning": "A successful handoff removes the cartons, records dispatch and opens the obligation to invoice.",
-            "dependsOn": [
-              "premise:serial-commits"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "action collect(",
-                "lines": [
-                  103
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
             "id": "action:lose-reply",
             "meaning": "The caller misses a reply that the warehouse sent.",
             "bindings": [
@@ -2239,23 +2686,6 @@
                 "term": "action lose_reply",
                 "lines": [
                   113
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "action:retry",
-            "meaning": "The caller sends the same collection command again. Dispatch checks its durable receipt. The faulty accounts rule checks only work still pending.",
-            "dependsOn": [
-              "premise:same-command"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "action retry(",
-                "lines": [
-                  121
                 ]
               }
             ],
@@ -2290,8 +2720,8 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "claim:authorised-handoff",
-            "meaning": "The first collection needs an open order, reserved cartons and a released batch. The smaller simulation leaves competing holds and cancellation out.",
+            "id": "property:authorised-handoff",
+            "meaning": "The first collection needs an open order, reserved cartons and a released batch.",
             "dependsOn": [
               "action:collect"
             ],
@@ -2307,29 +2737,11 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "claim:one-posting",
-            "meaning": "Every successful shipment accounts for one stock movement and one invoice obligation, however many replies are lost.",
-            "dependsOn": [
-              "action:collect",
-              "action:retry"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn one_of_each",
-                "lines": [
-                  213
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:recoverable-invoice",
-            "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. This covers only the recoverability part of the wider invoice claim.",
+            "id": "property:recoverable-invoice",
+            "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. The model covers two shipments of one order.",
             "dependsOn": [
               "action:issue",
-              "claim:one-posting"
+              "property:one-posting"
             ],
             "bindings": [
               {
@@ -2340,6 +2752,7 @@
                 ]
               }
             ],
+            "refersTo": "finance/traceable-debt",
             "theory": "forma/collection-retry"
           }
         ],
@@ -2357,7 +2770,7 @@
         "distinct": 40,
         "generated": 62,
         "depth": 5,
-        "seconds": 0.000394417,
+        "seconds": 0.000409708,
         "unchecked": [],
         "trace": [
           {
@@ -2703,6 +3116,13 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "USE_PENDING_AS_RECEIPT",
+          "value": "true"
+        }
+      ],
       "outcome": "counterexample",
       "detail": "Spock check found a run in model pending_as_receipt that violates invariant State::one_of_each. 40 distinct states, 62 generated, depth 5.",
       "steps": [
@@ -2997,7 +3417,7 @@
       "id": "prove-collection-receipts",
       "basis": {
         "execution": "0e8c70bc14b7a7fe7dc834ff238a1c0537ee37715c748fe9c63850bba94d2837",
-        "interpretation": "1dfab9c21c2a83de14ff526b630d3399d36be80b2601f8d8519744aca7d0803c",
+        "interpretation": "c60ce870f40f915105cdf830e9f462f811ad75665bdeef00282b36f787fb1e46",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -3013,7 +3433,41 @@
           ]
         },
         "meaning": {
-          "experiment": "2187b6800430f2e2f9657f17205fd005d1deccddb241be7ecb15892abc22914d",
+          "experiment": "b12c67fae25e096def6a5821059791f1cf1b494ad1b45b99fa133968eeec1f2d",
+          "account": [
+            {
+              "ref": "assumption dispatch/one-commit",
+              "hash": "42695ba8866ae4ac03e578bc20e54ec05024ac91ac8a2cc2e09c7c82e0942d9a"
+            },
+            {
+              "ref": "assumption dispatch/receipt-lasts",
+              "hash": "778359dc38f39d358f1a06f7bb9734fde341a1dd4ba031f1d9ca683574ca3c36"
+            },
+            {
+              "ref": "assumption dispatch/same-shipment",
+              "hash": "7227f23153e1568628148bcb1a243b403ffc1addf1c58d327f5f0f1ea9f72307"
+            },
+            {
+              "ref": "behaviour dispatch/collection",
+              "hash": "d03ed01466b8f2ae550e972da825973fc48302567f344967610c958982e6d935"
+            },
+            {
+              "ref": "behaviour dispatch/repeated-report",
+              "hash": "7557fed455c411bdebd7192bd6fcf12b2fd1726285da69ab506c145883aa0e7e"
+            },
+            {
+              "ref": "behaviour finance/issue",
+              "hash": "d38fb330e28db7efcde141e322821fc41b8078d7e6dc6fba515380dd4bf9b644"
+            },
+            {
+              "ref": "property dispatch/one-posting",
+              "hash": "4fe55069a94ef8984d5dc47c26b005d547545f3eca73c1c28bd3cddafa9e4e5b"
+            },
+            {
+              "ref": "property finance/traceable-debt",
+              "hash": "6642120788d72eb9b633e19a2aead9fcaef44bc26f5250a7d1794a9fae608669"
+            }
+          ],
           "structure": [
             {
               "ref": "bill",
@@ -3047,21 +3501,53 @@
           "models": [
             {
               "ref": "forma/collection-retry#collection",
-              "hash": "df3b1b468c43031df36d766eab20086dc756f8e1d61260a81e8abfdaf44a744b"
+              "hash": "1ac61f5e7c272425a69b977cec9eeefd0a8536ba0cf4ea703f5bb86775c85520"
             }
           ],
           "subjects": [
             {
+              "ref": "forma/collection-retry#assumption:serial-commits",
+              "hash": "496627a0997191db3ac7335994dd0579ee15b8105a576a0dc8db665765216feb"
+            },
+            {
+              "ref": "forma/collection-retry#action:collect",
+              "hash": "a6cf24fdeb42fa10fd43114405b75557729c0d07ba8cb55d13140d79c370457f"
+            },
+            {
               "ref": "forma/collection-retry#entity:shipment",
-              "hash": "0d495604d622f6f8d893ad60f23c5ab753d5e8c4b96ddc14e104de619e455de4"
+              "hash": "4762eea63455d1893778297462b2982c3a3b455d1602d6c7b05e834683979228"
             },
             {
-              "ref": "forma/collection-retry#premise:same-command",
-              "hash": "745cab4b6b9cb3d8573c4b0698667337c41db2fb9d3b95a3a4453950d4cdff25"
+              "ref": "forma/collection-retry#assumption:same-command",
+              "hash": "345951b3a52c0d4bcd0a61a13e2256fb1ee98c726bff361c5bb91b56adeb5301"
             },
             {
-              "ref": "forma/collection-retry#premise:serial-commits",
-              "hash": "15990fb7abb8775a1d260f14093cc9f56d06d0cbfe8e07c9f3ccdcd3cad491c8"
+              "ref": "forma/collection-retry#action:retry",
+              "hash": "fe2a02fcb87a81a17ba1329ec805b79373649efa21fd41d379bc82cf62e79849"
+            },
+            {
+              "ref": "forma/collection-retry#property:one-posting",
+              "hash": "f02f69f95f0c57c29291985f7aa4b4ba07f7c11204f67398efa08eb6d583b0f3"
+            },
+            {
+              "ref": "forma/collection-retry#action:issue",
+              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
+            },
+            {
+              "ref": "forma/collection-retry#property:recoverable-invoice",
+              "hash": "a5e1bd1d738e0f69fbf6b8bcc339ece4f1f4e04de49e200c629bf064297dbaf5"
+            },
+            {
+              "ref": "forma/collection-retry#property:authorised-handoff",
+              "hash": "e1da7680ab047589f51a48d95e152cb5e2f103aba97d1d97c75bf0cdf5dcf0f0"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:exact-handoff",
+              "hash": "098e70e94f1799bb7f8fef5f14247dc806ae229de0f912cf7fbaf759eee20bb9"
+            },
+            {
+              "ref": "forma/collection-retry#assumption:durable-receipt",
+              "hash": "a3281001d471373e2f2677b4af49c71c0f610c2781f5bd245cba1dfa1d0682e7"
             },
             {
               "ref": "forma/collection-retry#state:ready",
@@ -3076,36 +3562,12 @@
               "hash": "14c95b08b199469ae28f259b66e8bd9a7c46579d9c2899bc3abd3fa03553c073"
             },
             {
-              "ref": "forma/collection-retry#action:collect",
-              "hash": "ced5e6ed8a1890ebb526fd9d4f30bc098bb98a49be242dcb1bb0a032d4b533bd"
-            },
-            {
               "ref": "forma/collection-retry#action:lose-reply",
               "hash": "1a1c938c0448954727ffe7ca0a93f9eba97a466667a536654c1dfa6e2c155f7b"
             },
             {
-              "ref": "forma/collection-retry#action:retry",
-              "hash": "85a822f739a9a0b18b41f0bf5344e78a36e5e03d294857f59e2c7a2fbbfb75ec"
-            },
-            {
-              "ref": "forma/collection-retry#action:issue",
-              "hash": "3f0fbd728d7cb55a0b8f52a6fe2002b4ea19c5d62d116a0fc123f1456328f96c"
-            },
-            {
               "ref": "forma/collection-retry#model:shipment-receipt",
               "hash": "5170f0e6dcf7789369fe18e1be0d924990b00500e7131d419f2af52965a96b37"
-            },
-            {
-              "ref": "forma/collection-retry#claim:authorised-handoff",
-              "hash": "0c271cb67fbca5efd5661eb7d5a6ef0808fae94f4c87bd62fcaf5faa3203e8c8"
-            },
-            {
-              "ref": "forma/collection-retry#claim:one-posting",
-              "hash": "efe8708e39070b0383a71c40f460cbb66796d654d52bfcaed9c90b94174872bf"
-            },
-            {
-              "ref": "forma/collection-retry#claim:recoverable-invoice",
-              "hash": "86f44ca3a7224075da1b2a3422bdb73ada0d01b40ac142b5bcb4d02c0fc5b9da"
             }
           ],
           "watched": []
@@ -3116,23 +3578,30 @@
           "id": "prove-collection-receipts",
           "statement": "The initial records and every allowed step preserve the counts, stock links and route to invoicing. A retry leaves the business records unchanged.",
           "operation": "prove",
+          "model": "collection",
           "target": "shipment_receipt",
-          "scope": "Induction over any number of steps of the same two-shipment model. Check that the logs cover both identities, that first collection requires an open order, current reservations and a released batch, and that receipts and invoices persist.",
-          "assumptions": [
-            "One Northline order starts open with two fixed, disjoint pairs of reserved cartons in one released batch. Each shipment has at most one reply in flight.",
-            "Authorisation and physical handoff coincide. Each operation commits atomically in a serial order. Reply loss affects only delivery of the reply."
+          "examines": [
+            "one-posting",
+            "recoverable-invoice",
+            "authorised-handoff"
           ],
+          "scope": "Induction over any number of steps of the same two-shipment model. One Northline order starts open with two fixed, disjoint pairs of reserved cartons in one released batch. Check that the logs cover both identities, that first collection requires an open order, current reservations and a released batch, and that receipts and invoices persist.",
           "limits": [
             "The proof fixes the order, shipments and batch. It does not generalise to other populations, storage failures or an implementation.",
             "The proof leaves eventual invoice issue, delivery of replies and payment open."
-          ],
-          "model": "collection"
+          ]
         },
         "models": [
           {
             "id": "collection",
             "file": "designs/collection.spock",
             "meaning": "Dispatch and Finance keep a durable receipt for the same collection, independently of pending work.",
+            "assumes": [
+              "same-command",
+              "serial-commits",
+              "exact-handoff",
+              "durable-receipt"
+            ],
             "about": [
               "bill",
               "collect",
@@ -3187,10 +3656,140 @@
             "name": "Warehouse operator"
           }
         ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "dispatch/one-commit",
+            "role": "assumes",
+            "title": "Dispatch and Finance commit together",
+            "statement": "The stock movement, the receipt and the obligation become visible in one commit.",
+            "failsWhen": "Finance keeps its records in another store, or a reader can see one of the three before the others.",
+            "participants": [
+              "finance"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "dispatch/receipt-lasts",
+            "role": "assumes",
+            "title": "The receipt outlives every report",
+            "statement": "Dispatch keeps the receipt for as long as anyone can still report that shipment.",
+            "failsWhen": "A clean-up or an archive removes the receipt while a report is still outstanding.",
+            "participants": [
+              "warehouse"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "dispatch/same-shipment",
+            "role": "assumes",
+            "title": "A repeated report names the same shipment",
+            "statement": "The operator repeats a report with the shipment identity and the cartons of the first one.",
+            "failsWhen": "The same handoff can be reported under a new shipment identity.",
+            "participants": [
+              "warehouse"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "dispatch/collection",
+            "title": "A collection",
+            "description": "The operator reports that a carrier has taken a shipment. Dispatch moves the stock, keeps a receipt and opens one obligation to invoice.",
+            "interactions": [
+              "collect",
+              "bill"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "dispatch/repeated-report",
+            "title": "A repeated report after a lost reply",
+            "description": "The operator reports the same shipment again. Dispatch finds the receipt and returns it. The stock and the accounts stay as they were.",
+            "interactions": [
+              "collect",
+              "receipt"
+            ]
+          },
+          {
+            "kind": "behaviour",
+            "ref": "finance/issue",
+            "title": "An invoice closes pending work",
+            "description": "Finance replaces an open obligation with an invoice and removes it from pending work.",
+            "interactions": [
+              "issue"
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "dispatch/one-posting",
+            "role": "examines",
+            "title": "One movement and one obligation per shipment",
+            "statement": "Each collected shipment accounts for one stock movement and one obligation to invoice, however often its collection is reported.",
+            "behaviours": [
+              "collection",
+              "repeated-report"
+            ],
+            "assumes": [
+              "one-commit",
+              "receipt-lasts",
+              "same-shipment"
+            ],
+            "origin": "requirement",
+            "rationale": "A second movement would lose stock. A second obligation could bill the customer twice."
+          },
+          {
+            "kind": "property",
+            "ref": "finance/traceable-debt",
+            "role": "examines",
+            "title": "Every collected shipment can be billed",
+            "statement": "Finance can find each collected shipment either as pending work or as an invoice, and never as both.",
+            "behaviours": [
+              "issue"
+            ],
+            "assumes": [
+              "dispatch/one-commit"
+            ],
+            "origin": "constraint",
+            "rationale": "A shipment that Finance cannot find leaves the warehouse for nothing."
+          }
+        ],
         "subjects": [
           {
+            "id": "assumption:serial-commits",
+            "meaning": "One authorised handoff changes stock and accounts in a single commit. The model has this boundary built in, so it cannot show a partial commit.",
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn collect(self",
+                "lines": [
+                  63
+                ]
+              }
+            ],
+            "refersTo": "dispatch/one-commit",
+            "failsWhen": "Another transaction can read or change the stock, the receipt or the accounts partway through a handoff.",
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "action:collect",
+            "meaning": "A successful handoff removes the cartons, records dispatch and opens the obligation to invoice.",
+            "dependsOn": [
+              "assumption:serial-commits"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "action collect(",
+                "lines": [
+                  103
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
             "id": "entity:shipment",
-            "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order. The smaller queue model follows A alone.",
+            "meaning": "One prepared shipment identifies one pair of cartons. A and B belong to the same order.",
             "bindings": [
               {
                 "file": "designs/collection.spock",
@@ -3203,7 +3802,7 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "premise:same-command",
+            "id": "assumption:same-command",
             "meaning": "The retried request retains its shipment identity and cartons. A fresh identity for the same physical handoff could bypass receipt lookup.",
             "dependsOn": [
               "entity:shipment"
@@ -3218,17 +3817,124 @@
               }
             ],
             "failsWhen": "The same physical handoff can acquire a different shipment identity on retry.",
+            "refersTo": "dispatch/same-shipment",
             "theory": "forma/collection-retry"
           },
           {
-            "id": "premise:serial-commits",
-            "meaning": "One authorised handoff changes stock and accounts in a single commit. The models assume this boundary. They cannot expose partial database commits.",
+            "id": "action:retry",
+            "meaning": "The caller sends the same collection command again. Dispatch checks its durable receipt. The faulty accounts rule checks only work still pending.",
+            "dependsOn": [
+              "assumption:same-command"
+            ],
             "bindings": [
               {
                 "file": "designs/collection.spock",
-                "term": "fn collect(self",
+                "term": "action retry(",
                 "lines": [
-                  63
+                  121
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "property:one-posting",
+            "meaning": "Every successful shipment accounts for one stock movement and one invoice obligation, however many replies are lost.",
+            "dependsOn": [
+              "action:collect",
+              "action:retry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn one_of_each",
+                "lines": [
+                  213
+                ]
+              }
+            ],
+            "refersTo": "dispatch/one-posting",
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "action:issue",
+            "meaning": "Finance replaces the outstanding obligation with its invoice. This leaves the status of the reply unchanged.",
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "action issue_invoice",
+                "lines": [
+                  138
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "property:recoverable-invoice",
+            "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. The model covers two shipments of one order.",
+            "dependsOn": [
+              "action:issue",
+              "property:one-posting"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn finance_can_find_it",
+                "lines": [
+                  220
+                ]
+              }
+            ],
+            "refersTo": "finance/traceable-debt",
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "property:authorised-handoff",
+            "meaning": "The first collection needs an open order, reserved cartons and a released batch.",
+            "dependsOn": [
+              "action:collect"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "fn first_collection_is_authorised",
+                "lines": [
+                  243
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "assumption:exact-handoff",
+            "meaning": "The carrier takes exactly the authorised cartons, at the moment Dispatch authorises them.",
+            "failsWhen": "A carrier leaves with other cartons, or leaves after someone has withdrawn the authorisation.",
+            "dependsOn": [
+              "entity:shipment"
+            ],
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "on_hand: self.on_hand - cartons(s),",
+                "lines": [
+                  46
+                ]
+              }
+            ],
+            "theory": "forma/collection-retry"
+          },
+          {
+            "id": "assumption:durable-receipt",
+            "refersTo": "dispatch/receipt-lasts",
+            "meaning": "The receipt of a collection never leaves the records. The model has no action that removes one.",
+            "failsWhen": "Receipts expire, or an archive moves them out of reach.",
+            "bindings": [
+              {
+                "file": "designs/collection.spock",
+                "term": "let collected = s in self.receipts;",
+                "lines": [
+                  64
                 ]
               }
             ],
@@ -3280,23 +3986,6 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "action:collect",
-            "meaning": "A successful handoff removes the cartons, records dispatch and opens the obligation to invoice.",
-            "dependsOn": [
-              "premise:serial-commits"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "action collect(",
-                "lines": [
-                  103
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
             "id": "action:lose-reply",
             "meaning": "The caller misses a reply that the warehouse sent.",
             "bindings": [
@@ -3311,37 +4000,6 @@
             "theory": "forma/collection-retry"
           },
           {
-            "id": "action:retry",
-            "meaning": "The caller sends the same collection command again. Dispatch checks its durable receipt. The faulty accounts rule checks only work still pending.",
-            "dependsOn": [
-              "premise:same-command"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "action retry(",
-                "lines": [
-                  121
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "action:issue",
-            "meaning": "Finance replaces the outstanding obligation with its invoice. This leaves the status of the reply unchanged.",
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "action issue_invoice",
-                "lines": [
-                  138
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
             "id": "model:shipment-receipt",
             "meaning": "Dispatch and Finance consult the same collection receipt, which persists after invoice issue.",
             "bindings": [
@@ -3350,59 +4008,6 @@
                 "term": "const USE_PENDING_AS_RECEIPT = false",
                 "lines": [
                   273
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:authorised-handoff",
-            "meaning": "The first collection needs an open order, reserved cartons and a released batch. The smaller simulation leaves competing holds and cancellation out.",
-            "dependsOn": [
-              "action:collect"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn first_collection_is_authorised",
-                "lines": [
-                  243
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:one-posting",
-            "meaning": "Every successful shipment accounts for one stock movement and one invoice obligation, however many replies are lost.",
-            "dependsOn": [
-              "action:collect",
-              "action:retry"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn one_of_each",
-                "lines": [
-                  213
-                ]
-              }
-            ],
-            "theory": "forma/collection-retry"
-          },
-          {
-            "id": "claim:recoverable-invoice",
-            "meaning": "For each collected shipment Finance can find exactly one pending obligation or issued invoice. This covers only the recoverability part of the wider invoice claim.",
-            "dependsOn": [
-              "action:issue",
-              "claim:one-posting"
-            ],
-            "bindings": [
-              {
-                "file": "designs/collection.spock",
-                "term": "fn finance_can_find_it",
-                "lines": [
-                  220
                 ]
               }
             ],
@@ -3423,7 +4028,7 @@
         "proved": 144,
         "failed": 0,
         "unknown": 0,
-        "seconds": 0.187835792,
+        "seconds": 0.233356833,
         "unchecked": [],
         "expected": "ok",
         "expectation_matched": true,
@@ -3472,13 +4077,20 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "USE_PENDING_AS_RECEIPT",
+          "value": "false"
+        }
+      ],
       "outcome": "proved",
-      "detail": "Spock prove checked shipment_receipt. 144 of 144 obligations proved, 0 failed, 0 unknown.",
+      "detail": "Spock prove checked model shipment_receipt. 144 of 144 obligations proved, 0 failed, 0 unknown.",
       "steps": [],
       "expected": "proved",
       "asExpected": true
     }
   ],
   "after": [],
-  "digest": "478d3670adf60569828c7a51cb905233f81a3732bbcaf42712fbdfd9f03fe41a"
+  "digest": "9c6e5dc35e826dcb6aee9168ebb91edb2b9ac8c91c4599183ee473fe122fca8b"
 }

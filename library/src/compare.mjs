@@ -2,7 +2,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { pairedPaths, requestComparison } from './requests.mjs';
 import { historyStep, spockPaths } from './checks/report.mjs';
 import { events } from './checks/observations.mjs';
-import { differences } from './inputs.mjs';
+import { checkInterpretation } from './checks/evidence.mjs';
+import { answered, differences } from './inputs.mjs';
 import { requireThat as check } from './project.mjs';
 
 export function observations(source) {
@@ -43,10 +44,11 @@ function side(key, { run, at, answer }, index) {
   const q = answer.input.experiment;
   const { histories, path } = selectHistory(answer, index);
   check(index === undefined || path, `No history ${index} for ${q.id} in ${key}.`);
+  const problem = checkInterpretation(answer);
   return { theory: key, id: q.id, run, at, operation: q.operation, target: q.target, scope: q.scope,
-    limits: q.limits, outcome: answer.outcome, detail: answer.detail,
-    ...(q.operation === 'trace' && { peakCandidates: answer.native.most }),
-    histories: histories.map((v) => v.label), path };
+    limits: q.limits, outcome: answer.outcome, detail: answer.detail, ...(problem && { problem }),
+    ...(q.operation === 'trace' && { peakCandidates: answer.native.most }), ...(answer.fairness?.length && { fairness: answer.fairness }),
+    ...(answer.restrictions?.length && { restrictions: answer.restrictions }), histories: histories.map((v) => v.label), path };
 }
 
 export function firstDifference(left, right) {
@@ -64,14 +66,16 @@ export function compare(leftKey, left, rightKey, right, options) {
   const { leftPath, rightPath, aligned } = pairedPaths(left.answer, right.answer, options);
   const a = side(leftKey, left, leftPath);
   const b = side(rightKey, right, rightPath);
-  const changes = differences(left.answer.basis, right.answer.basis);
+  const changes = differences(answered(left.answer), answered(right.answer));
+  // A schedule that never starves an action can decide a result by itself.
+  if (!isDeepStrictEqual(a.fairness, b.fairness)) changes.push('assumed fairness');
   if (a.peakCandidates !== undefined && b.peakCandidates !== undefined && a.peakCandidates !== b.peakCandidates) {
-    changes.push(`peak candidate states ${a.peakCandidates} → ${b.peakCandidates}`);
+    changes.push(`model states that fit one step ${a.peakCandidates} → ${b.peakCandidates}`);
   }
   const requests = a.operation === 'test' && b.operation === 'test' && a.path && b.path
     ? requestComparison(left.answer.episodes, a.path.index, right.answer.episodes, b.path.index) : undefined;
   if (requests && aligned) requests.aligned = aligned;
-  const loopChanged = !isDeepStrictEqual(a.path?.loop, b.path?.loop);
+  const loopChanged = !!(a.path && b.path) && !isDeepStrictEqual(a.path.loop, b.path.loop);
   return { left: a, right: b, changes, ...(requests && { requests }), ...(loopChanged && { loopChanged }), comparable: !!(a.path && b.path),
     firstDifference: a.path && b.path ? firstDifference(a.path.steps, b.path.steps) : null };
 }

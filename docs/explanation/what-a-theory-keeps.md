@@ -1,86 +1,132 @@
 # The decision that outlives the bug
 
-The [restart test in Reminders](../../examples/reminders/tests/scheduler/restart.test.js)
-starts the app three times. A reminder to call Anna was due at
-09:00 while the app was closed. On the 09:20 start the scheduler
-sends one request. On the 09:25 and 09:30 starts it sends none.
-The test expects `[1, 0, 0]`, and it passes.
+A bug report ends when the code is fixed. The reasoning that led to the fix
+can end with it. A year later somebody proposes the design that was ruled
+out, and nothing in the repository says why it was.
 
-Suppose someone reports a duplicate reminder after a restart.
-The test began with a reminder the app had never sent. In the crash
-case the app stopped **after** sending, before the queue recorded
-the send. Both times the scheduler saw a pending entry. Only in the
-crash case had the notifier already received the request.
+A theory keeps the reason. This page explains what has to be kept with it, what
+a change does to it and when it is worth keeping.
 
-Adding another start to the test would miss the problem again.
-Moving the interruption by one operation exposes it.
+## The edge of a passing test
 
-## Give the disagreement a durable form
+A test starts from one state and follows one order of events. It says that
+this history ends well. Another failure can need an interruption between two
+operations that the test performs together. No further run of the same test
+can find it.
 
-In the [`retry-window` finding](../../examples/reminders/forma/attempts/findings/retry-window.json)
-the authors keep the order of those operations beside the evidence.
-They tried a model that predicts the scheduler will suppress the
-retry. The app sent twice. A developer can replay those same calls
-after a change.
+A model gives the values the system remembers, the states it can start in and
+every step, each with the condition under which it can happen. A model checker
+then follows every sequence of steps that these conditions allow. When one of
+them breaks the property, the tool prints it step by step, with the values
+after each step. The reader decides which operation has to change.
 
-Suppressing a repeat at the notifier sounds like another way to
-solve the problem. The [`same-requests` finding](../../examples/reminders/forma/attempts/findings/same-requests.json)
-keeps the reason to hesitate. In the recorded example, reminder 7
-causes a request at 09:00 and another at 09:13. A snooze at 09:02
-can produce exactly the same pair of requests as an interruption
-between sending and marking. Only the snooze calls for a new reminder.
+**Example.** The [restart test in
+Reminders](../../examples/reminders/tests/scheduler/restart.test.js) starts
+the app three times and expects one request, then none, then none. It
+passes. It begins with a reminder the app had never sent. In the reported
+crash the app had already sent it and stopped before the queue recorded
+the send. Both times the scheduler finds a pending entry. Only one of them
+has already reached the notifier.
 
-Now suppose the sender includes one more field. The notification
-code and its ordinary tests may barely change. An old conclusion
-about what a receiver can distinguish deserves another look.
+## A reason and its evidence
 
-| Added to the notification request | Second call after a stop | Second call after a snooze |
+A sentence that says *we tried that* helps nobody after a year. The reader
+cannot tell what was tried, or whether the reason still applies.
+
+A reason can still be judged when four things stay together.
+
+| Kept | It lets the reader |
+| --- | --- |
+| The order of the operations | See the failure happen again |
+| What each participant could observe | Judge whether it could have acted differently |
+| What was taken for granted | Notice that it no longer holds |
+| The event that would reopen the matter | Know when to stop believing it |
+
+A theory holds the first three in its models and experiments. A finding
+holds the fourth, with the conclusion somebody drew. A colleague can change
+one assumption, run the same experiment and see whether the reason still
+holds.
+
+## Two edits of the same size
+
+Evidence depends on files that change for many reasons. Most of those
+changes leave a conclusion alone, and one of them ends it. The size of the
+edit gives no hint which.
+
+Forma therefore brings a finding back for review when a file it depends on
+has changed, and leaves the conclusion to a person. An automatic verdict
+would be wrong in one direction or the other.
+
+**Example.** A reminder in Reminders is due at 09:00, and the app starts again
+at 09:13. In one history it had already sent the reminder and now repeats it.
+In the other the person had snoozed it until 09:12. The notifier gets the same
+request in both. Two proposals each add one field to it.
+
+| Added field | Second request after a stop | Second request after a snooze |
 | --- | --- | --- |
 | Time of the attempt | 09:13 | 09:13 |
-| Scheduled due time | 09:00 | 09:12 |
+| Time the reminder was due | 09:00 | 09:12 |
 
-Both edits change a watched source. Only one separates these two
-histories. This is why Forma brings a finding back for review and
-leaves the conclusion to the reader. The app even permits someone to complete
-reminder 7 and [set it again for 09:00](../how-to/observe.md#a-due-time-can-repeat).
-The new reminder then shares both its ID and due time with a retry.
+Both proposals change the same line of the same file. Only the second
+separates the two histories. Even then the app lets someone complete the
+reminder and set it again for 09:00, and that request looks like a retry
+once more.
 
-## Keep the promises and the experiments connected
+## Properties, experiments and conclusions
 
-The [snooze Check in Intent](../../examples/reminders/intent/behavior/snoozed-reminder-comes-back-once.md#check-once-after-ten-minutes)
-calls for one further notification in a five-second window starting
-ten minutes after Snooze, then none in the following hour.
-The late 09:13 request falls outside that window. The surrounding
-Behavior describes a late start separately.
+A property, a test of it and a conclusion about it change at different
+times. If they were one record, every change would touch all of them.
 
-The [receipt prototype](../../examples/reminders/README.md#a-receipt-for-each-occurrence)
-changes what the receiver knows. It gives the snooze a new key.
-The provider keeps the earlier receipt through a worker restart,
-so a retry can leave the acceptance count alone. That is evidence
-about *one* at the provider. The prototype has no clock and never
-observes what appears on a phone.
+- **The words of a property change.** The experiments that examine it ask for a
+  review. They still show what they showed.
+- **The code changes.** The experiments that ran it have to run again, and
+  those that only watch it ask for a review. The property is as it was.
+- **A new history appears.** Start from the finding. It may call for a new
+  commitment, and an owner decides that.
 
-There are two useful ways to revisit the commitment.
+A finding cites a particular answer, down to its bytes. A newer answer can
+make its reasoning more or less persuasive and never rewrites it. That is
+why a reader can still see what somebody knew at the time.
 
-- If the team changes the promise, read the experiments linked to the
-  Check and reconsider what they cover.
-- If a new history exposes an undecided case, start at the finding
-  and propose wording for an owner to decide.
+## Forma beside Spock and beside ordinary tests
 
-A link can outlive a model revision. A finding cites a particular
-answer. A new run can change whether its reasoning is persuasive.
-Keeping these references distinct lets the team review the right
-work when the words, code or observations change.
+Spock does all the searching for Forma. Forma therefore finds no failure that
+Spock would miss. It keeps what a search leaves behind.
 
-## Choose the smallest account worth maintaining
+| With Spock alone | Forma adds |
+| --- | --- |
+| A search that a restriction cut short also ends in `ok`, and only `spock lint` warns of it. | The result names each restriction beside the exact property. |
+| Nothing says whether the property could have failed. | A fault stands beside the result, or a gap says that none does. |
+| The answer is in the terminal. | A run keeps it with the exact files behind it. |
+| The model and the source files are not connected. | An experiment names the files it depends on, and `forma impact FILE` finds it. |
+| Assumptions stand in comments. | Each has an entry of its own with the event that would end it. |
+| The answer is no decision yet. | A finding states the conclusion, its reasons and what would reopen it. |
 
-An ordinary input constraint may be clear from a test and a line of
-code. A theory earns its place when a design depends on an ordering,
-an ambiguous observation or a premise that another team can change.
-Begin with the smallest pair of histories that makes a real decision
-difficult. Give the reader a way to challenge the explanation. Stop
-when another detail would make no difference to that decision.
+For a question that is asked once, Spock alone is enough. The files of a
+theory cost work, and they repay it when others rely on the answer or when the
+code keeps changing.
 
-Use the [change guide](../how-to/review.md) on a file you are about
-to edit. For a deeper look at this example, follow the [model
-mappings](../how-to/refine.md) and [software observations](../how-to/observe.md).
+An ordinary test stays necessary beside both. It runs the program itself on
+one history. A search covers every history of a model and never touches the
+program.
+
+## The smallest account worth keeping
+
+Most code needs no theory. A rule about one input is clear from a test and
+a line of code. A pure function over many inputs is better served by
+generated tests, and a question of speed by a measurement.
+
+A theory earns its place when the answer depends on an order of events, a
+stop between two steps, what somebody is able to observe or a condition
+that another team controls. Two histories can give a participant exactly the
+same information and call for different decisions. Begin with the shortest
+such pair. Stop when another detail would change no decision.
+
+## Further reading
+
+- [A first theory](../tutorials/first-theory.md) builds one in an empty
+  folder.
+- [Review a change](../how-to/review.md) shows a finding at work when the
+  code moves.
+- [The limits of a favourable result](favourable-results.md) looks at the
+  other way evidence can mislead.

@@ -3,30 +3,187 @@
   "theory": "attempts",
   "kind": "reviews",
   "id": "after-stop",
-  "at": "2026-12-18T13:55:34.838Z",
+  "at": "2026-12-22T15:57:41.378Z",
   "because": "The retry sends reminder 7 at 09:00 and 09:13. The recorder counts the calls. Neither message carries an occurrence number.",
   "run": "same-requests",
-  "runDigest": "427035ad19244d18022d52b8222aabc8135bb44e906041c97c455f3d850f0963",
-  "interpretation": "e7e272e01bb54809d5001f15485b68d2d32e419a935025866e37402f3c208108",
+  "runDigest": "7c08fab22361018b683d1d73eaa441a507eff52318f926c8cc9c8b4e013b78b4",
+  "interpretation": "0bee0cd6933d94a9b56fcf558e936d05fd269740d38ca5cf3af72f0b8d8da34d",
+  "basis": {
+    "execution": "84355dc2e5cbd5486913f7709effab2b8eb4480124e84e5a9796424b2114e49e",
+    "interpretation": "0bee0cd6933d94a9b56fcf558e936d05fd269740d38ca5cf3af72f0b8d8da34d",
+    "run": {
+      "spock": "0.18.0",
+      "protocol": 1,
+      "operation": "trace",
+      "target": "requests",
+      "entry": "implementations/requests.spock",
+      "sources": [
+        {
+          "file": "implementations/requests.spock",
+          "hash": "366855cbda1e1e0a166fa8f4813fbe4ab5ea157bfbf382645a67241dec9f4b36"
+        }
+      ],
+      "observes": [
+        "id",
+        "minute",
+        "late",
+        "calls"
+      ],
+      "trace": "925d502622df9deea2c275976ab0cfbf3b730db09366b83a85b2fa0c45f85ee2"
+    },
+    "meaning": {
+      "experiment": "e3bf9132fbab47439b75a540fd73fc34330582dcc41ae4d6fe82f2e1ad54fcd9",
+      "account": [
+        {
+          "ref": "behaviour scheduler/retry",
+          "hash": "0f3100fafae682697bdf06d5dbce51e4a963979f847b429f6f2bfc8d174cfb94"
+        },
+        {
+          "ref": "subject scheduler/action:record",
+          "hash": "d17ad8d0ce1283877a69303c7230f9d117054fe058c70ae87d8c2952023f8df9"
+        },
+        {
+          "ref": "subject scheduler/action:request",
+          "hash": "9c7d360ed378bf934a1f72d92a8da3344c7a7410105023a3969a04744b923b16"
+        },
+        {
+          "ref": "subject scheduler/action:restart",
+          "hash": "78454333fea3db77d5efb5992b8bca4af64f46ceac094344b0aab2210e5a638c"
+        },
+        {
+          "ref": "subject scheduler/entity:occurrence",
+          "hash": "bfbd3b65c2f0fb9323176e29f5c917b71cba1faeaed760352584937683412eee"
+        },
+        {
+          "ref": "subject scheduler/state:due",
+          "hash": "a4e8c2b8ef705b72f1d2c1af18ce9bb977a75caf2293b7be3f3800eaf03f39c7"
+        },
+        {
+          "ref": "subject scheduler/state:recorded",
+          "hash": "1c5a77fc792fea4ebb0f46e544d3c0e15e784290bf39a53585ad827037699e02"
+        },
+        {
+          "ref": "subject scheduler/state:sent",
+          "hash": "22ac0b4d0b366477f630401ceeabee84413d5e10ed419fbd9559c381aa9fbf0d"
+        }
+      ],
+      "structure": [
+        {
+          "ref": "app",
+          "hash": "79b54072e3323ace570a095ac9d6346a172420efc14c9eb8df4850287f2bb1d8"
+        },
+        {
+          "ref": "mark",
+          "hash": "52da2a9bec87ba720d16882b873ea9405f5bd0eb5e08a19aedc4f11a2dcdc178"
+        },
+        {
+          "ref": "notifier",
+          "hash": "452af207e0f77c36f59f9f6eb4789d9e2cc47c20e091653cdac776d1f3c96337"
+        },
+        {
+          "ref": "queue",
+          "hash": "21909b56adeea66e85f111d43973cc2de9d0d1d0bc19f678ecc677fdc7a46361"
+        },
+        {
+          "ref": "scheduler",
+          "hash": "11533ecb43631b468b5816263a0a22ab2738b7c8b61219352092fc833c2f5c46"
+        },
+        {
+          "ref": "send",
+          "hash": "ed2a1b4427ee3ba772824b94615f814fb64929ea69ccec2fb712276dd04114ed"
+        }
+      ],
+      "models": [
+        {
+          "ref": "forma/attempts#requests",
+          "hash": "c2bad49ea705a029a97cba3b3216ed02702d6ae9537796359d46ef41ccd1249f"
+        }
+      ],
+      "subjects": [
+        {
+          "ref": "forma/attempts#entity:occurrence",
+          "hash": "030c2049a951835cccdd28b26e4fa0ce6966b6967161ca94862bf16664943cae"
+        },
+        {
+          "ref": "forma/attempts#assumption:observer",
+          "hash": "788ec780b17bfd1797c9dfc8642483307767843f7ad32b9113b80eea105ab4af"
+        }
+      ],
+      "watched": [
+        {
+          "path": "forma/attempts/conformance/record.mjs",
+          "hash": "ccd5c1dc3a2c6569dc030725f0cad35b5f0e08b2dcfab2dbc595428a648db951"
+        },
+        {
+          "path": "forma/attempts/conformance/session.mjs",
+          "hash": "a11617da106ab82ca47f4513d816eab36d887d67bebe345ea4d79a83913d7db4"
+        },
+        {
+          "path": "src/notify/notifier.js",
+          "hash": "60d45a62a97c21415ac71fda64d48291512c06564f0959ba85bcd9fa3a7ec9e4"
+        },
+        {
+          "path": "src/reminders/reminders.js",
+          "hash": "1b105d95885aedd69f094e6417be8b0c6ec78ab656a6dc6348e0f5c70e9c7f1c"
+        },
+        {
+          "path": "src/reminders/snooze-times.js",
+          "hash": "0119034f295361557c7664aba6466559b44d2b4e819cd487a2b8f21c042306eb"
+        },
+        {
+          "path": "src/reminders/snooze.js",
+          "hash": "e8974df7b4d8933c4d8958f2d536b1739d29ab02935c1819e43407cf167c6824"
+        },
+        {
+          "path": "src/scheduler/queue.js",
+          "hash": "c1c8efa5e6982fcae0244ce26495c99d88265c0883da958ed96a0e2b26916026"
+        },
+        {
+          "path": "src/scheduler/scheduler.js",
+          "hash": "82bdc8af94af0ad39e6ea18c840ae9047a5f8a0185baa1e662c1071e38effabd"
+        },
+        {
+          "path": "src/store/store.js",
+          "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+        },
+        {
+          "path": "tests/support.js",
+          "hash": "ec594c0b6d4e532322e36ce1c848d013b7409cdd2d76d9279d947ff8a3bb36a2"
+        }
+      ]
+    },
+    "fields": {
+      "examines": "346a1c23ff7e8e33a06ac285d8ddb109087f0076bdcbde0f92624ce186ad6340",
+      "limits": "a8ce342db50ab8924058a374977566ab7a72b3dbf9e52e89f37c2e418b20d24f",
+      "model": "c3aac36efe8db784baeddbf440fdf1cf12540dfc204e3dcc16313df8436bcb1b",
+      "observes": "debffee5c19fc3f9b565674df31aa3ae1f2edd35ea4ad4550103f50b0d162193",
+      "operation": "c9613997237f65491e06a014bcfff2df59b60534cf4c5d1eaf001e4764d4f15b",
+      "program": "2ca7fa3d1f0b0420a4dda746ced7464410ea75c8e1f710213715a6da363d3d17",
+      "recorder.args": "abe9d64415db35e87d08984563bdb3f8d0eadbc62e494725280f0f368eef6625",
+      "recorder.entry": "a567cdff0a07298afc38c1bc1f13eef232a91ffd1794a13a196c2a8f79e094b4",
+      "recorder.runtime": "0f61677887e8c665271ec70d4b9e18812f4528206ad3161dc70021a0b1bda2e3",
+      "scope": "1f5515910c5c8a6572c3e98c3ad424a0d7f5b1724987a30f67a7bd6e4739c05f",
+      "statement": "f2d03434c767edddc06477a5b9de9a797cb1578570460aed0f3f7d28902c1fc3",
+      "target": "c3aac36efe8db784baeddbf440fdf1cf12540dfc204e3dcc16313df8436bcb1b",
+      "trace": "ff0875b7f7b88ef9828fdf76de2ba3d5fc924c450a88d2d82a9c13787ff9c30a",
+      "watch": "01f432aae287b127dbb656f3bceedaf6fcd3829a0c92bd71c668275ec796e646"
+    }
+  },
   "changes": [
-    "experiment",
-    "system mark",
-    "system queue",
-    "component behaviour scheduler/retry",
-    "component subject scheduler/action:record",
-    "component subject scheduler/action:request",
-    "component subject scheduler/action:restart",
-    "component subject scheduler/entity:occurrence",
-    "component subject scheduler/state:due",
-    "component subject scheduler/state:recorded",
-    "component subject scheduler/state:sent",
     "model forma/attempts#requests",
-    "subject forma/attempts#premise:observer"
+    "subject forma/attempts#assumption:observer"
   ],
   "statement": "The notifier model admits the two requests recorded across a stop and restart.",
   "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
   "limits": [
-    "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+    "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze.",
+    "A reminder can also be completed and set again for the same time. The script reschedule.mjs in this folder produces that history, and no experiment here covers it."
   ],
-  "digest": "b29b879b287793a124a912d5e05954bc8d8f8555d1e3b5e44fef5bd69ac3522d"
+  "assumptions": [
+    {
+      "name": "observer",
+      "statement": "The notifier receives the reminder ID, the time of the attempt and a late flag. It can count calls."
+    }
+  ],
+  "digest": "6633299ae8f58fd777d4f796524af9eff120d45b021d9c7d600115950284a190"
 }

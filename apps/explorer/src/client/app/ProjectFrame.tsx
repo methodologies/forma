@@ -13,7 +13,7 @@ export interface Frame {
   view?: View;
 }
 
-export interface Update {
+interface Update {
   offline: boolean;
   changed: boolean;
   failed: boolean;

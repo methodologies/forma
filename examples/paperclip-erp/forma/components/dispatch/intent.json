@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "component": "dispatch",
+  "references": [
+    {
+      "owner": "property/one-posting",
+      "root": ".",
+      "record": "behavior:collect-shipment",
+      "check": "one-obligation",
+      "relationship": "formalises",
+      "words": {
+        "path": "intent/behavior/collect-shipment.md",
+        "title": "Collection moves the cartons and commits the invoice together",
+        "summary": "At carrier handoff a shipment leaves the warehouse once. Finance can still find what the customer owes when the first reply is lost.",
+        "claim": "Repeating collection never creates a second invoice obligation or removes the cartons twice.",
+        "holdsWhen": "The warehouse repeats the same collection after a lost reply and the shipment still accounts for exactly one movement and one obligation.",
+        "failsWhen": "A second movement or obligation appears, or collection succeeds with neither an obligation nor a way to recover it.",
+        "limits": "Physical handoff and authorisation are treated as one event. The payment rail is outside the model.",
+        "hash": "ffad19b9c52040f8",
+        "meaning": "fe38bcc32ed7e35b",
+        "local": "c971e8dd15f40b2abc9b2bc8d8510a006dd57bdac2ba51298fd754602c6013be"
+      }
+    }
+  ],
+  "digest": "2299ed8a602491cb5cbafd2d84bdf53fb8da5f00c2ed92d51739dd22bbbfc02f"
+}

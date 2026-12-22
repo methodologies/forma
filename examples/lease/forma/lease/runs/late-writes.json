@@ -3,14 +3,14 @@
   "theory": "lease",
   "kind": "runs",
   "id": "late-writes",
-  "at": "2026-12-17T23:15:01.088Z",
-  "build": "0.3.0+74568a969656",
+  "at": "2026-12-22T15:57:36.176Z",
+  "build": "0.4.0+f5acc2bb61b7",
   "answers": [
     {
       "id": "induction",
       "basis": {
-        "execution": "d4ca7af8bbe003a576f826725260cc8a52a70183d2d539727fdf84b60a5600bd",
-        "interpretation": "d8507e23fbc6d2bb7934443f4b7f3e0baed8e0bbf2fe6f697bb3abd62470c959",
+        "execution": "ce0ef58e23301e54502cf4edf7b34434fd056f7c2cd441ff0c3e32aff151613b",
+        "interpretation": "f490c40ac0017f5e0eeb1d0df9042ffda97916afe1878cf2eeefdc342a3d5d32",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -21,12 +21,12 @@
           "sources": [
             {
               "file": "designs/lease.spock",
-              "hash": "eed37b110a5bc5ad5fa5480718104dd336fbbafd0bdec1257cd47d51a725d6e8"
+              "hash": "a340c6094b0de50efda3993ca0b08094f838558bb48a16dd6c56e0e3139c7bc2"
             }
           ]
         },
         "meaning": {
-          "experiment": "4c77e98162b466abd0d97ce16980110634231d14d3949cf2080e2904ef9732c6",
+          "experiment": "07117697c1dc3f4ccea2f6efceaa4c987a7f8332a5254c654ae5e7b9edd6bbf8",
           "structure": [
             {
               "ref": "catalogue",
@@ -56,61 +56,65 @@
           "models": [
             {
               "ref": "forma/lease#design",
-              "hash": "78622be7b1270895e918028cb9aacb49d6c96fa21f4238a4d86b997509ceae34"
+              "hash": "e9d8020bccb6e74219939b7eb809f0ac66a626273d979aba3d36efdaefc819cb"
             }
           ],
           "subjects": [
             {
-              "ref": "forma/lease#entity:catalogue-entry",
-              "hash": "be36fd042595d8beaf51888529e56f77ddf3bfa1ba9d47fd547f00cbfd48f9c9"
-            },
-            {
               "ref": "forma/lease#entity:index-lease",
-              "hash": "e5434cd3ec674c69f72b826137c2dc7b39fea30c64b97ca8eb6d2b733648d70f"
+              "hash": "1c52f4072b09b9c1855eb63a5e61120ce5b12278b75f8edebe6a14a3e0a36503"
             },
             {
-              "ref": "forma/lease#premise:grant-order",
-              "hash": "7e583884036ffaa0a0bba12aa30fbff06ddd5e9201edc2dca39e140c3a9451cf"
+              "ref": "forma/lease#entity:catalogue-entry",
+              "hash": "a5aa0b87e0eea45d7573b0bc2265fcd310d78ce6fee67557af13e1e3e066600e"
             },
             {
-              "ref": "forma/lease#premise:atomic-publication",
-              "hash": "4351b2f175834528c3a5f8c3090896d4d8439d02cdda4bfcb7096d647c7c2ab5"
-            },
-            {
-              "ref": "forma/lease#state:a-holds",
-              "hash": "5f8ca1eb96724c3f8b004badfc704eded9742484eb9272ab3705c764594c98bb"
-            },
-            {
-              "ref": "forma/lease#state:vacant",
-              "hash": "85ff46028e40c1926bbaac59af97a596432244d34725bf4c6b3c3672c8907d5c"
-            },
-            {
-              "ref": "forma/lease#state:b-holds",
-              "hash": "4c521482d8ffc9f7bfcb428622302ab0b63b68dfe3c8f64cc0ec79b263377fc5"
-            },
-            {
-              "ref": "forma/lease#state:late-delivery",
-              "hash": "c971012712aa4c6417d817afd90f4dc4ca80725399b67fc1eec6d2beb86300e7"
-            },
-            {
-              "ref": "forma/lease#action:submit-index",
-              "hash": "fad5ff3662b4cf84b494f6a480040356e0e433b5e2c56c1f86a20487a85b87d4"
-            },
-            {
-              "ref": "forma/lease#action:expire-lease",
-              "hash": "73126dee6123029c85cf7f2f918ab9db2fa6e98a3afbeb0cca6fe18b1a1ded6d"
+              "ref": "forma/lease#assumption:grant-order",
+              "hash": "c9bfce50283e0efc78267eb94e729ea13b743e96ba5f8fb9aa5592cf5f7f68a7"
             },
             {
               "ref": "forma/lease#action:grant-b",
-              "hash": "addc66093910391dc89217a46870616a4eff69b9e55e1e9af1e14da66d6a97f8"
+              "hash": "c4f92de25682b6d5d72511278fd13d845d84b04e4506d6d1011d201e6f3f9a34"
+            },
+            {
+              "ref": "forma/lease#action:submit-index",
+              "hash": "90ade303423ce2817cfde113819084d99baea69e6c16d0edd3eec2ed7e123e6e"
+            },
+            {
+              "ref": "forma/lease#assumption:atomic-publication",
+              "hash": "d6b070ad6b5b7ec7d0892b8e19c35d978c50cf2d24f4a0613e8a66fae31d1940"
             },
             {
               "ref": "forma/lease#action:deliver-index",
-              "hash": "48faa40b6ac96cf14ac5431217f9fc17a5333c0200338dfbe4f1a417400f3514"
+              "hash": "feda930dcbd1c6d61cd7f398a8031853b378f24df93b54ee05ddb3cc4bacac28"
             },
             {
-              "ref": "forma/lease#claim:reject-stale",
-              "hash": "5efcfb8080e531a925c6e51658478f599f1c5f1d8ca4520ac66c96affd636fd7"
+              "ref": "forma/lease#assumption:token-kept",
+              "hash": "b87d603807b40279bbc4d16e102653c9c72f065b347d2c908e9f8f724b044462"
+            },
+            {
+              "ref": "forma/lease#property:reject-stale",
+              "hash": "96d151aebf2256b35642be8a92a20576f74f154b6eba2b83ebf1eb09e592cb71"
+            },
+            {
+              "ref": "forma/lease#state:a-holds",
+              "hash": "a55b450c9f78bc65bd0760e3fc0c88bc670b62cffb89a42247479ddb5c9fcce3"
+            },
+            {
+              "ref": "forma/lease#state:vacant",
+              "hash": "2d773af93d2cafec70a3f491c11554aded06e8704686f2420c04bf83d8f76dc8"
+            },
+            {
+              "ref": "forma/lease#state:b-holds",
+              "hash": "80f9bb94f6e02e00b5763e91fad1129248a0642d271471105db7a7126ab3e387"
+            },
+            {
+              "ref": "forma/lease#state:late-delivery",
+              "hash": "850c4172ad6c715383e6c53414ace60de5488b8266044b568e7c8cbd39844749"
+            },
+            {
+              "ref": "forma/lease#action:expire-lease",
+              "hash": "9fe5ac7f24bced6d738fd92943aedca4124d55483de2c750a2eeaefc87d1d178"
             }
           ],
           "watched": []
@@ -121,24 +125,27 @@
           "id": "induction",
           "statement": "Under B’s lease, the store rejects A’s delayed request and preserves the live index.",
           "operation": "prove",
+          "model": "design",
           "target": "safety",
-          "scope": "Prove the step property reject_stale with grant_numbers as an inductive invariant. The only grants are 1 for A and 2 for B.",
-          "assumptions": [
-            "The store grants B the lease and advances the fence from 1 to 2 in one transaction.",
-            "Each request keeps the token its sender held at submission.",
-            "The store handles each delivery atomically with respect to grants and other deliveries."
+          "examines": [
+            "reject-stale"
           ],
+          "scope": "Prove the step property reject_stale with grant_numbers as an inductive invariant. The only grants are 1 for A and 2 for B.",
           "limits": [
             "A failed obligation alone cannot establish a reachable execution.",
             "Induction covers one handover. Progress and the application’s transaction boundaries require separate evidence."
-          ],
-          "model": "design"
+          ]
         },
         "models": [
           {
             "id": "design",
             "file": "designs/lease.spock",
             "meaning": "Publishers A and B take turns holding the search index lease. The store processes requests independently of the lease service.",
+            "assumes": [
+              "grant-order",
+              "atomic-publication",
+              "token-kept"
+            ],
             "about": [
               "fence",
               "grant",
@@ -148,7 +155,7 @@
             "path": "forma/lease/designs/lease.spock",
             "theory": "forma/lease",
             "represents": "proposal",
-            "source": "// One catalogue entry selects the index that serves search queries.\n\ntype Worker =\n    | A\n    | B\n\ntype Lease =\n    | Held(Worker)\n    | Vacant\n\ntype Request =\n    | Unsent\n    | Queued(Nat)\n    | Applied\n    | Rejected\n\ntype Index =\n    | Original\n    | IndexA\n    | IndexB\n\nstruct State {\n    lease: Lease,\n    fence: Nat,\n    request: Map<Worker, Request>,\n    live: Index,\n    // Observe the last delivery in each lease phase, including the vacancy.\n    last_delivery: Option<Worker>,\n}\n\nimpl State {\n    action init() -> State {\n        State {\n            lease: Held(A),\n            fence: 1,\n            request: {w -> Unsent for w: Worker},\n            live: Original,\n            last_delivery: None,\n        }\n    }\n\n    action submit(self, w: Worker) -> State {\n        require self.lease == Held(w);\n        require self.request[w] == Unsent;\n        Self {\n            ..self,\n            request: self.request.update(w, Queued(self.fence)),\n        }\n    }\n\n    action expire(self) -> State {\n        require self.lease == Held(A);\n        Self {\n            ..self,\n            lease: Vacant,\n            last_delivery: None,\n        }\n    }\n\n    // The grant and the new fence take effect in one transaction.\n    action acquire_b(self) -> State {\n        require self.lease == Vacant;\n        Self {\n            ..self,\n            lease: Held(B),\n            fence: self.fence + 1,\n            last_delivery: None,\n        }\n    }\n\n    action deliver(self, w: Worker) -> State {\n        require let Queued(token) = self.request[w];\n        if token == self.fence {\n            Self {\n                ..self,\n                live: if w == A { IndexA } else { IndexB },\n                request: self.request.update(w, Applied),\n                last_delivery: Some(w),\n            }\n        } else {\n            Self {\n                ..self,\n                request: self.request.update(w, Rejected),\n                last_delivery: Some(w),\n            }\n        }\n    }\n\n    action next(self) -> State {\n        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }\n    }\n\n    // Induction relates the fence to the token already in flight.\n    fn grant_numbers(self) -> Bool {\n        self.fence == (if self.lease == Held(B) { 2 } else { 1 })\n        && match self.request[A] {\n            Queued(token) => token == 1,\n            _ => true,\n        }\n    }\n\n    fn reject_stale(self, next: State) -> Bool {\n        self.lease == Held(B)\n        && steps_to(self.deliver(A), next)\n        ==> next.request[A] == Rejected && next.live == self.live\n    }\n\n    fn b_then_a() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)\n            }\n        )\n    }\n\n    fn between_leases() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA\n            }\n        )\n    }\n}\n\nmodel safety {\n    init = State::init;\n    next = State::next;\n    inductive = [State::grant_numbers];\n    step_properties = [State::reject_stale];\n    deadlock = false;\n}\n\n// Search for delivery orders independently of the safety property.\nmodel delayed {\n    init = State::init;\n    next = State::next;\n    properties = [State::b_then_a];\n    deadlock = false;\n}\n\nmodel gap {\n    ..delayed;\n    properties = [State::between_leases];\n}\n"
+            "source": "// One catalogue entry selects the index that serves search queries.\nconst CHECK_TOKEN: Bool;\n\ntype Worker =\n    | A\n    | B\n\ntype Lease =\n    | Held(Worker)\n    | Vacant\n\ntype Request =\n    | Unsent\n    | Queued(Nat)\n    | Applied\n    | Rejected\n\ntype Index =\n    | Original\n    | IndexA\n    | IndexB\n\nstruct State {\n    lease: Lease,\n    fence: Nat,\n    request: Map<Worker, Request>,\n    live: Index,\n    // Observe the last delivery in each lease phase, including the vacancy.\n    last_delivery: Option<Worker>,\n}\n\nimpl State {\n    action init() -> State {\n        State {\n            lease: Held(A),\n            fence: 1,\n            request: {w -> Unsent for w: Worker},\n            live: Original,\n            last_delivery: None,\n        }\n    }\n\n    action submit(self, w: Worker) -> State {\n        require self.lease == Held(w);\n        require self.request[w] == Unsent;\n        Self {\n            ..self,\n            request: self.request.update(w, Queued(self.fence)),\n        }\n    }\n\n    action expire(self) -> State {\n        require self.lease == Held(A);\n        Self {\n            ..self,\n            lease: Vacant,\n            last_delivery: None,\n        }\n    }\n\n    // The grant and the new fence take effect in one transaction.\n    action acquire_b(self) -> State {\n        require self.lease == Vacant;\n        Self {\n            ..self,\n            lease: Held(B),\n            fence: self.fence + 1,\n            last_delivery: None,\n        }\n    }\n\n    action deliver(self, w: Worker) -> State {\n        require let Queued(token) = self.request[w];\n        if token == self.fence || !CHECK_TOKEN {\n            Self {\n                ..self,\n                live: if w == A { IndexA } else { IndexB },\n                request: self.request.update(w, Applied),\n                last_delivery: Some(w),\n            }\n        } else {\n            Self {\n                ..self,\n                request: self.request.update(w, Rejected),\n                last_delivery: Some(w),\n            }\n        }\n    }\n\n    action next(self) -> State {\n        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }\n    }\n\n    // Induction relates the fence to the token already in flight.\n    fn grant_numbers(self) -> Bool {\n        self.fence == (if self.lease == Held(B) { 2 } else { 1 })\n        && match self.request[A] {\n            Queued(token) => token == 1,\n            _ => true,\n        }\n    }\n\n    fn reject_stale(self, next: State) -> Bool {\n        self.lease == Held(B)\n        && steps_to(self.deliver(A), next)\n        ==> next.request[A] == Rejected && next.live == self.live\n    }\n\n    fn b_then_a() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)\n            }\n        )\n    }\n\n    fn between_leases() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA\n            }\n        )\n    }\n}\n\nmodel safety {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    inductive = [State::grant_numbers];\n    step_properties = [State::reject_stale];\n    deadlock = false;\n}\n\n// A store that publishes whatever arrives.\nmodel unfenced {\n    ..safety;\n    const CHECK_TOKEN = false;\n}\n\n// Search for delivery orders independently of the safety property.\nmodel delayed {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    properties = [State::b_then_a];\n    deadlock = false;\n}\n\nmodel gap {\n    ..delayed;\n    properties = [State::between_leases];\n}\n"
           }
         ],
         "structure": [
@@ -188,19 +195,12 @@
         ],
         "subjects": [
           {
-            "id": "entity:catalogue-entry",
-            "meaning": "One entry names the index that serves queries. Its fence records the latest grant number installed at the store.",
+            "id": "entity:index-lease",
+            "meaning": "The lease names the worker allowed to submit an index update. It can also be vacant.",
             "bindings": [
               {
                 "file": "designs/lease.spock",
-                "term": "live: Index,",
-                "lines": [
-                  26
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "fence: Nat,",
+                "term": "lease: Lease,",
                 "lines": [
                   24
                 ]
@@ -209,21 +209,28 @@
             "theory": "forma/lease"
           },
           {
-            "id": "entity:index-lease",
-            "meaning": "The lease names the worker allowed to submit an index update. It can also be vacant.",
+            "id": "entity:catalogue-entry",
+            "meaning": "One entry names the index that serves queries. Its fence records the latest grant number installed at the store.",
             "bindings": [
               {
                 "file": "designs/lease.spock",
-                "term": "lease: Lease,",
+                "term": "live: Index,",
                 "lines": [
-                  23
+                  27
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "fence: Nat,",
+                "lines": [
+                  25
                 ]
               }
             ],
             "theory": "forma/lease"
           },
           {
-            "id": "premise:grant-order",
+            "id": "assumption:grant-order",
             "meaning": "Each grant installs a strictly larger fence at the store in the same transaction. A grant number cannot be reused or rolled back.",
             "dependsOn": [
               "entity:index-lease",
@@ -234,101 +241,32 @@
                 "file": "designs/lease.spock",
                 "term": "fence: self.fence + 1,",
                 "lines": [
-                  66
+                  67
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "fn grant_numbers(self) -> Bool",
                 "lines": [
-                  94
+                  95
                 ]
               }
             ],
+            "failsWhen": "A restored store forgets the last grant number, or a grant becomes visible before its fence.",
             "theory": "forma/lease"
           },
           {
-            "id": "premise:atomic-publication",
-            "meaning": "The store serialises each complete delivery with grants and other deliveries. No grant can intervene inside a delivery.",
+            "id": "action:grant-b",
+            "meaning": "When the lease is vacant, the store grants it to B and advances its fence.",
             "dependsOn": [
-              "entity:catalogue-entry"
+              "assumption:grant-order"
             ],
             "bindings": [
               {
                 "file": "designs/lease.spock",
-                "term": "action deliver(self, w: Worker) -> State",
+                "term": "action acquire_b(self) -> State",
                 "lines": [
-                  71
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "state:a-holds",
-            "meaning": "A holds grant 1. Submitting an update leaves the lease with A.",
-            "dependsOn": [
-              "entity:index-lease"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "lease: Held(A),",
-                "lines": [
-                  34
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "state:vacant",
-            "meaning": "A’s lease has expired. The store still has fence 1 and may receive an earlier request.",
-            "dependsOn": [
-              "entity:index-lease",
-              "entity:catalogue-entry"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "lease: Vacant,",
-                "lines": [
-                  55
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "state:b-holds",
-            "meaning": "B holds grant 2. The grant alone leaves the live index unchanged.",
-            "dependsOn": [
-              "entity:index-lease",
-              "entity:catalogue-entry"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "lease: Held(B),",
-                "lines": [
-                  65
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "state:late-delivery",
-            "meaning": "The last request the store handled under B’s lease came from A.",
-            "dependsOn": [
-              "state:b-holds"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "steps_to(self.deliver(A), next)",
-                "lines": [
-                  104
+                  62
                 ]
               }
             ],
@@ -346,14 +284,187 @@
                 "file": "designs/lease.spock",
                 "term": "require self.lease == Held(w);",
                 "lines": [
-                  43
+                  44
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "request: self.request.update(w, Queued(self.fence)),",
                 "lines": [
-                  47
+                  48
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "assumption:atomic-publication",
+            "meaning": "The store serialises each complete delivery with grants and other deliveries. No grant can intervene inside a delivery.",
+            "dependsOn": [
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "action deliver(self, w: Worker) -> State",
+                "lines": [
+                  72
+                ]
+              }
+            ],
+            "failsWhen": "A delivery reads the fence, pauses and writes after another grant has committed.",
+            "theory": "forma/lease"
+          },
+          {
+            "id": "action:deliver-index",
+            "meaning": "The store compares the request token with its fence. A match publishes the sender’s index. A mismatch marks the request Rejected and leaves the pointer unchanged.",
+            "dependsOn": [
+              "action:submit-index",
+              "assumption:atomic-publication"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "require let Queued(token) = self.request[w];",
+                "lines": [
+                  73
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "if token == self.fence || !CHECK_TOKEN {",
+                "lines": [
+                  74
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "request: self.request.update(w, Rejected),",
+                "lines": [
+                  84
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "live: if w == A { IndexA } else { IndexB },",
+                "lines": [
+                  77
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "assumption:token-kept",
+            "meaning": "A queued request keeps the token its sender held at submission.",
+            "failsWhen": "A client library or a proxy refreshes the token when it sends the request again.",
+            "dependsOn": [
+              "entity:index-lease"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "request: self.request.update(w, Queued(self.fence)),",
+                "lines": [
+                  48
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "property:reject-stale",
+            "meaning": "While B holds the lease, the store must reject any delivery from A and leave the live index unchanged.",
+            "dependsOn": [
+              "action:grant-b",
+              "action:deliver-index",
+              "assumption:grant-order",
+              "assumption:atomic-publication",
+              "assumption:token-kept"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "fn reject_stale(self, next: State) -> Bool",
+                "lines": [
+                  103
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "next.request[A] == Rejected && next.live == self.live",
+                "lines": [
+                  106
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:a-holds",
+            "meaning": "A holds grant 1. Submitting an update leaves the lease with A.",
+            "dependsOn": [
+              "entity:index-lease"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Held(A),",
+                "lines": [
+                  35
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:vacant",
+            "meaning": "A’s lease has expired. The store still has fence 1 and may receive an earlier request.",
+            "dependsOn": [
+              "entity:index-lease",
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Vacant,",
+                "lines": [
+                  56
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:b-holds",
+            "meaning": "B holds grant 2. The grant alone leaves the live index unchanged.",
+            "dependsOn": [
+              "entity:index-lease",
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Held(B),",
+                "lines": [
+                  66
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:late-delivery",
+            "meaning": "The last request the store handled under B’s lease came from A.",
+            "dependsOn": [
+              "state:b-holds"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "steps_to(self.deliver(A), next)",
+                "lines": [
+                  105
                 ]
               }
             ],
@@ -370,90 +481,7 @@
                 "file": "designs/lease.spock",
                 "term": "action expire(self) -> State",
                 "lines": [
-                  51
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "action:grant-b",
-            "meaning": "When the lease is vacant, the store grants it to B and advances its fence.",
-            "dependsOn": [
-              "premise:grant-order"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "action acquire_b(self) -> State",
-                "lines": [
-                  61
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "action:deliver-index",
-            "meaning": "The store compares the request token with its fence. A match publishes the sender’s index. A mismatch marks the request Rejected and leaves the pointer unchanged.",
-            "dependsOn": [
-              "action:submit-index",
-              "premise:atomic-publication"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "require let Queued(token) = self.request[w];",
-                "lines": [
-                  72
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "if token == self.fence {",
-                "lines": [
-                  73
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "request: self.request.update(w, Rejected),",
-                "lines": [
-                  83
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "live: if w == A { IndexA } else { IndexB },",
-                "lines": [
-                  76
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "claim:reject-stale",
-            "meaning": "While B holds the lease, the store must reject any delivery from A and leave the live index unchanged.",
-            "dependsOn": [
-              "action:grant-b",
-              "action:deliver-index",
-              "premise:grant-order",
-              "premise:atomic-publication"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "fn reject_stale(self, next: State) -> Bool",
-                "lines": [
-                  102
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "next.request[A] == Rejected && next.live == self.live",
-                "lines": [
-                  105
+                  52
                 ]
               }
             ],
@@ -474,7 +502,7 @@
         "proved": 38,
         "failed": 0,
         "unknown": 0,
-        "seconds": 0.040556708,
+        "seconds": 0.044475791,
         "unchecked": [],
         "expected": "ok",
         "expectation_matched": true,
@@ -491,8 +519,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "CHECK_TOKEN",
+          "value": "true"
+        }
+      ],
       "outcome": "proved",
-      "detail": "Spock prove checked safety. 38 of 38 obligations proved, 0 failed, 0 unknown.",
+      "detail": "Spock prove checked model safety. 38 of 38 obligations proved, 0 failed, 0 unknown.",
       "steps": [],
       "expected": "proved",
       "asExpected": true
@@ -500,8 +535,8 @@
     {
       "id": "stale-write",
       "basis": {
-        "execution": "8a9f9276a9538edfcbb5f0a0a68e2536332d67ca872720ba3123f21523f02ad9",
-        "interpretation": "155701779b31e148400ced1edb81b050a42353f31f2165358946e0a4c8318d32",
+        "execution": "517478d84bab77cb52a559bde204a0bf776cb586bc5edf23bea39f1932a2e152",
+        "interpretation": "357ed40c721dbe6a6705e253621ea9122191288359f8154d23f34dfdbb20dde4",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -511,12 +546,12 @@
           "sources": [
             {
               "file": "designs/lease.spock",
-              "hash": "eed37b110a5bc5ad5fa5480718104dd336fbbafd0bdec1257cd47d51a725d6e8"
+              "hash": "a340c6094b0de50efda3993ca0b08094f838558bb48a16dd6c56e0e3139c7bc2"
             }
           ]
         },
         "meaning": {
-          "experiment": "b830f5b92926876b8549d04000586add8ae8f8ac4c06f5c73a2b199dae15f6c3",
+          "experiment": "e8deb931f402145472d8d2ec90915f5e48af427d3794891a7ad30eb0fd83ba21",
           "structure": [
             {
               "ref": "catalogue",
@@ -546,61 +581,65 @@
           "models": [
             {
               "ref": "forma/lease#design",
-              "hash": "78622be7b1270895e918028cb9aacb49d6c96fa21f4238a4d86b997509ceae34"
+              "hash": "e9d8020bccb6e74219939b7eb809f0ac66a626273d979aba3d36efdaefc819cb"
             }
           ],
           "subjects": [
             {
-              "ref": "forma/lease#entity:catalogue-entry",
-              "hash": "be36fd042595d8beaf51888529e56f77ddf3bfa1ba9d47fd547f00cbfd48f9c9"
-            },
-            {
               "ref": "forma/lease#entity:index-lease",
-              "hash": "e5434cd3ec674c69f72b826137c2dc7b39fea30c64b97ca8eb6d2b733648d70f"
+              "hash": "1c52f4072b09b9c1855eb63a5e61120ce5b12278b75f8edebe6a14a3e0a36503"
             },
             {
-              "ref": "forma/lease#premise:grant-order",
-              "hash": "5d50e03e76d7748c6dd9a1a250ecf77f67eae953b819e660b576af49bc87c44f"
+              "ref": "forma/lease#entity:catalogue-entry",
+              "hash": "a5aa0b87e0eea45d7573b0bc2265fcd310d78ce6fee67557af13e1e3e066600e"
             },
             {
-              "ref": "forma/lease#premise:atomic-publication",
-              "hash": "4351b2f175834528c3a5f8c3090896d4d8439d02cdda4bfcb7096d647c7c2ab5"
-            },
-            {
-              "ref": "forma/lease#state:a-holds",
-              "hash": "5f8ca1eb96724c3f8b004badfc704eded9742484eb9272ab3705c764594c98bb"
-            },
-            {
-              "ref": "forma/lease#state:vacant",
-              "hash": "85ff46028e40c1926bbaac59af97a596432244d34725bf4c6b3c3672c8907d5c"
-            },
-            {
-              "ref": "forma/lease#state:b-holds",
-              "hash": "4c521482d8ffc9f7bfcb428622302ab0b63b68dfe3c8f64cc0ec79b263377fc5"
-            },
-            {
-              "ref": "forma/lease#state:late-delivery",
-              "hash": "c971012712aa4c6417d817afd90f4dc4ca80725399b67fc1eec6d2beb86300e7"
-            },
-            {
-              "ref": "forma/lease#action:submit-index",
-              "hash": "fad5ff3662b4cf84b494f6a480040356e0e433b5e2c56c1f86a20487a85b87d4"
-            },
-            {
-              "ref": "forma/lease#action:expire-lease",
-              "hash": "73126dee6123029c85cf7f2f918ab9db2fa6e98a3afbeb0cca6fe18b1a1ded6d"
+              "ref": "forma/lease#assumption:grant-order",
+              "hash": "780e25dbb9b12ff517e47eeec5e9cb6ae76ef70ebf843d5680e278b0b22f079d"
             },
             {
               "ref": "forma/lease#action:grant-b",
-              "hash": "addc66093910391dc89217a46870616a4eff69b9e55e1e9af1e14da66d6a97f8"
+              "hash": "c4f92de25682b6d5d72511278fd13d845d84b04e4506d6d1011d201e6f3f9a34"
+            },
+            {
+              "ref": "forma/lease#action:submit-index",
+              "hash": "90ade303423ce2817cfde113819084d99baea69e6c16d0edd3eec2ed7e123e6e"
+            },
+            {
+              "ref": "forma/lease#assumption:atomic-publication",
+              "hash": "d6b070ad6b5b7ec7d0892b8e19c35d978c50cf2d24f4a0613e8a66fae31d1940"
             },
             {
               "ref": "forma/lease#action:deliver-index",
-              "hash": "48faa40b6ac96cf14ac5431217f9fc17a5333c0200338dfbe4f1a417400f3514"
+              "hash": "feda930dcbd1c6d61cd7f398a8031853b378f24df93b54ee05ddb3cc4bacac28"
             },
             {
-              "ref": "forma/lease#claim:reject-stale",
-              "hash": "5efcfb8080e531a925c6e51658478f599f1c5f1d8ca4520ac66c96affd636fd7"
+              "ref": "forma/lease#assumption:token-kept",
+              "hash": "b87d603807b40279bbc4d16e102653c9c72f065b347d2c908e9f8f724b044462"
+            },
+            {
+              "ref": "forma/lease#property:reject-stale",
+              "hash": "96d151aebf2256b35642be8a92a20576f74f154b6eba2b83ebf1eb09e592cb71"
+            },
+            {
+              "ref": "forma/lease#state:a-holds",
+              "hash": "a55b450c9f78bc65bd0760e3fc0c88bc670b62cffb89a42247479ddb5c9fcce3"
+            },
+            {
+              "ref": "forma/lease#state:vacant",
+              "hash": "2d773af93d2cafec70a3f491c11554aded06e8704686f2420c04bf83d8f76dc8"
+            },
+            {
+              "ref": "forma/lease#state:b-holds",
+              "hash": "80f9bb94f6e02e00b5763e91fad1129248a0642d271471105db7a7126ab3e387"
+            },
+            {
+              "ref": "forma/lease#state:late-delivery",
+              "hash": "850c4172ad6c715383e6c53414ace60de5488b8266044b568e7c8cbd39844749"
+            },
+            {
+              "ref": "forma/lease#action:expire-lease",
+              "hash": "9fe5ac7f24bced6d738fd92943aedca4124d55483de2c750a2eeaefc87d1d178"
             }
           ],
           "watched": []
@@ -611,24 +650,27 @@
           "id": "stale-write",
           "statement": "After B takes over, A’s delayed request can neither succeed nor change the live index.",
           "operation": "check",
+          "model": "design",
           "target": "safety",
+          "examines": [
+            "reject-stale"
+          ],
           "scope": "One catalogue entry, one handover from A to B and at most one request per worker. The catalogue compares the queued token with its fence at commit. A mismatch leaves the live index unchanged.",
-          "assumptions": [
-            "The store grants B the lease and advances the fence from 1 to 2 in one transaction.",
-            "Each request keeps the token its sender held at submission.",
-            "The store handles each delivery atomically with respect to grants and other deliveries."
-          ],
           "limits": [
-            "The claim starts at B’s grant. It leaves the interval after expiry and before the grant open.",
+            "The property starts at B’s grant. It leaves the interval after expiry and before the grant open.",
             "There are no renewals, retries, crashes or further grants."
-          ],
-          "model": "design"
+          ]
         },
         "models": [
           {
             "id": "design",
             "file": "designs/lease.spock",
             "meaning": "Publishers A and B take turns holding the search index lease. The store processes requests independently of the lease service.",
+            "assumes": [
+              "grant-order",
+              "atomic-publication",
+              "token-kept"
+            ],
             "about": [
               "fence",
               "grant",
@@ -638,7 +680,7 @@
             "path": "forma/lease/designs/lease.spock",
             "theory": "forma/lease",
             "represents": "proposal",
-            "source": "// One catalogue entry selects the index that serves search queries.\n\ntype Worker =\n    | A\n    | B\n\ntype Lease =\n    | Held(Worker)\n    | Vacant\n\ntype Request =\n    | Unsent\n    | Queued(Nat)\n    | Applied\n    | Rejected\n\ntype Index =\n    | Original\n    | IndexA\n    | IndexB\n\nstruct State {\n    lease: Lease,\n    fence: Nat,\n    request: Map<Worker, Request>,\n    live: Index,\n    // Observe the last delivery in each lease phase, including the vacancy.\n    last_delivery: Option<Worker>,\n}\n\nimpl State {\n    action init() -> State {\n        State {\n            lease: Held(A),\n            fence: 1,\n            request: {w -> Unsent for w: Worker},\n            live: Original,\n            last_delivery: None,\n        }\n    }\n\n    action submit(self, w: Worker) -> State {\n        require self.lease == Held(w);\n        require self.request[w] == Unsent;\n        Self {\n            ..self,\n            request: self.request.update(w, Queued(self.fence)),\n        }\n    }\n\n    action expire(self) -> State {\n        require self.lease == Held(A);\n        Self {\n            ..self,\n            lease: Vacant,\n            last_delivery: None,\n        }\n    }\n\n    // The grant and the new fence take effect in one transaction.\n    action acquire_b(self) -> State {\n        require self.lease == Vacant;\n        Self {\n            ..self,\n            lease: Held(B),\n            fence: self.fence + 1,\n            last_delivery: None,\n        }\n    }\n\n    action deliver(self, w: Worker) -> State {\n        require let Queued(token) = self.request[w];\n        if token == self.fence {\n            Self {\n                ..self,\n                live: if w == A { IndexA } else { IndexB },\n                request: self.request.update(w, Applied),\n                last_delivery: Some(w),\n            }\n        } else {\n            Self {\n                ..self,\n                request: self.request.update(w, Rejected),\n                last_delivery: Some(w),\n            }\n        }\n    }\n\n    action next(self) -> State {\n        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }\n    }\n\n    // Induction relates the fence to the token already in flight.\n    fn grant_numbers(self) -> Bool {\n        self.fence == (if self.lease == Held(B) { 2 } else { 1 })\n        && match self.request[A] {\n            Queued(token) => token == 1,\n            _ => true,\n        }\n    }\n\n    fn reject_stale(self, next: State) -> Bool {\n        self.lease == Held(B)\n        && steps_to(self.deliver(A), next)\n        ==> next.request[A] == Rejected && next.live == self.live\n    }\n\n    fn b_then_a() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)\n            }\n        )\n    }\n\n    fn between_leases() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA\n            }\n        )\n    }\n}\n\nmodel safety {\n    init = State::init;\n    next = State::next;\n    inductive = [State::grant_numbers];\n    step_properties = [State::reject_stale];\n    deadlock = false;\n}\n\n// Search for delivery orders independently of the safety property.\nmodel delayed {\n    init = State::init;\n    next = State::next;\n    properties = [State::b_then_a];\n    deadlock = false;\n}\n\nmodel gap {\n    ..delayed;\n    properties = [State::between_leases];\n}\n"
+            "source": "// One catalogue entry selects the index that serves search queries.\nconst CHECK_TOKEN: Bool;\n\ntype Worker =\n    | A\n    | B\n\ntype Lease =\n    | Held(Worker)\n    | Vacant\n\ntype Request =\n    | Unsent\n    | Queued(Nat)\n    | Applied\n    | Rejected\n\ntype Index =\n    | Original\n    | IndexA\n    | IndexB\n\nstruct State {\n    lease: Lease,\n    fence: Nat,\n    request: Map<Worker, Request>,\n    live: Index,\n    // Observe the last delivery in each lease phase, including the vacancy.\n    last_delivery: Option<Worker>,\n}\n\nimpl State {\n    action init() -> State {\n        State {\n            lease: Held(A),\n            fence: 1,\n            request: {w -> Unsent for w: Worker},\n            live: Original,\n            last_delivery: None,\n        }\n    }\n\n    action submit(self, w: Worker) -> State {\n        require self.lease == Held(w);\n        require self.request[w] == Unsent;\n        Self {\n            ..self,\n            request: self.request.update(w, Queued(self.fence)),\n        }\n    }\n\n    action expire(self) -> State {\n        require self.lease == Held(A);\n        Self {\n            ..self,\n            lease: Vacant,\n            last_delivery: None,\n        }\n    }\n\n    // The grant and the new fence take effect in one transaction.\n    action acquire_b(self) -> State {\n        require self.lease == Vacant;\n        Self {\n            ..self,\n            lease: Held(B),\n            fence: self.fence + 1,\n            last_delivery: None,\n        }\n    }\n\n    action deliver(self, w: Worker) -> State {\n        require let Queued(token) = self.request[w];\n        if token == self.fence || !CHECK_TOKEN {\n            Self {\n                ..self,\n                live: if w == A { IndexA } else { IndexB },\n                request: self.request.update(w, Applied),\n                last_delivery: Some(w),\n            }\n        } else {\n            Self {\n                ..self,\n                request: self.request.update(w, Rejected),\n                last_delivery: Some(w),\n            }\n        }\n    }\n\n    action next(self) -> State {\n        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }\n    }\n\n    // Induction relates the fence to the token already in flight.\n    fn grant_numbers(self) -> Bool {\n        self.fence == (if self.lease == Held(B) { 2 } else { 1 })\n        && match self.request[A] {\n            Queued(token) => token == 1,\n            _ => true,\n        }\n    }\n\n    fn reject_stale(self, next: State) -> Bool {\n        self.lease == Held(B)\n        && steps_to(self.deliver(A), next)\n        ==> next.request[A] == Rejected && next.live == self.live\n    }\n\n    fn b_then_a() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)\n            }\n        )\n    }\n\n    fn between_leases() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA\n            }\n        )\n    }\n}\n\nmodel safety {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    inductive = [State::grant_numbers];\n    step_properties = [State::reject_stale];\n    deadlock = false;\n}\n\n// A store that publishes whatever arrives.\nmodel unfenced {\n    ..safety;\n    const CHECK_TOKEN = false;\n}\n\n// Search for delivery orders independently of the safety property.\nmodel delayed {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    properties = [State::b_then_a];\n    deadlock = false;\n}\n\nmodel gap {\n    ..delayed;\n    properties = [State::between_leases];\n}\n"
           }
         ],
         "structure": [
@@ -678,19 +720,12 @@
         ],
         "subjects": [
           {
-            "id": "entity:catalogue-entry",
-            "meaning": "One entry names the index that serves queries. Its fence records the latest grant number installed at the store.",
+            "id": "entity:index-lease",
+            "meaning": "The lease names the worker allowed to submit an index update. It can also be vacant.",
             "bindings": [
               {
                 "file": "designs/lease.spock",
-                "term": "live: Index,",
-                "lines": [
-                  26
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "fence: Nat,",
+                "term": "lease: Lease,",
                 "lines": [
                   24
                 ]
@@ -699,21 +734,28 @@
             "theory": "forma/lease"
           },
           {
-            "id": "entity:index-lease",
-            "meaning": "The lease names the worker allowed to submit an index update. It can also be vacant.",
+            "id": "entity:catalogue-entry",
+            "meaning": "One entry names the index that serves queries. Its fence records the latest grant number installed at the store.",
             "bindings": [
               {
                 "file": "designs/lease.spock",
-                "term": "lease: Lease,",
+                "term": "live: Index,",
                 "lines": [
-                  23
+                  27
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "fence: Nat,",
+                "lines": [
+                  25
                 ]
               }
             ],
             "theory": "forma/lease"
           },
           {
-            "id": "premise:grant-order",
+            "id": "assumption:grant-order",
             "meaning": "Each grant installs a strictly larger fence at the store in the same transaction. A grant number cannot be reused or rolled back.",
             "dependsOn": [
               "entity:index-lease",
@@ -724,94 +766,25 @@
                 "file": "designs/lease.spock",
                 "term": "fence: self.fence + 1,",
                 "lines": [
-                  66
+                  67
                 ]
               }
             ],
+            "failsWhen": "A restored store forgets the last grant number, or a grant becomes visible before its fence.",
             "theory": "forma/lease"
           },
           {
-            "id": "premise:atomic-publication",
-            "meaning": "The store serialises each complete delivery with grants and other deliveries. No grant can intervene inside a delivery.",
+            "id": "action:grant-b",
+            "meaning": "When the lease is vacant, the store grants it to B and advances its fence.",
             "dependsOn": [
-              "entity:catalogue-entry"
+              "assumption:grant-order"
             ],
             "bindings": [
               {
                 "file": "designs/lease.spock",
-                "term": "action deliver(self, w: Worker) -> State",
+                "term": "action acquire_b(self) -> State",
                 "lines": [
-                  71
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "state:a-holds",
-            "meaning": "A holds grant 1. Submitting an update leaves the lease with A.",
-            "dependsOn": [
-              "entity:index-lease"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "lease: Held(A),",
-                "lines": [
-                  34
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "state:vacant",
-            "meaning": "A’s lease has expired. The store still has fence 1 and may receive an earlier request.",
-            "dependsOn": [
-              "entity:index-lease",
-              "entity:catalogue-entry"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "lease: Vacant,",
-                "lines": [
-                  55
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "state:b-holds",
-            "meaning": "B holds grant 2. The grant alone leaves the live index unchanged.",
-            "dependsOn": [
-              "entity:index-lease",
-              "entity:catalogue-entry"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "lease: Held(B),",
-                "lines": [
-                  65
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "state:late-delivery",
-            "meaning": "The last request the store handled under B’s lease came from A.",
-            "dependsOn": [
-              "state:b-holds"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "steps_to(self.deliver(A), next)",
-                "lines": [
-                  104
+                  62
                 ]
               }
             ],
@@ -829,14 +802,187 @@
                 "file": "designs/lease.spock",
                 "term": "require self.lease == Held(w);",
                 "lines": [
-                  43
+                  44
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "request: self.request.update(w, Queued(self.fence)),",
                 "lines": [
-                  47
+                  48
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "assumption:atomic-publication",
+            "meaning": "The store serialises each complete delivery with grants and other deliveries. No grant can intervene inside a delivery.",
+            "dependsOn": [
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "action deliver(self, w: Worker) -> State",
+                "lines": [
+                  72
+                ]
+              }
+            ],
+            "failsWhen": "A delivery reads the fence, pauses and writes after another grant has committed.",
+            "theory": "forma/lease"
+          },
+          {
+            "id": "action:deliver-index",
+            "meaning": "The store compares the request token with its fence. A match publishes the sender’s index. A mismatch marks the request Rejected and leaves the pointer unchanged.",
+            "dependsOn": [
+              "action:submit-index",
+              "assumption:atomic-publication"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "require let Queued(token) = self.request[w];",
+                "lines": [
+                  73
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "if token == self.fence || !CHECK_TOKEN {",
+                "lines": [
+                  74
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "request: self.request.update(w, Rejected),",
+                "lines": [
+                  84
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "live: if w == A { IndexA } else { IndexB },",
+                "lines": [
+                  77
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "assumption:token-kept",
+            "meaning": "A queued request keeps the token its sender held at submission.",
+            "failsWhen": "A client library or a proxy refreshes the token when it sends the request again.",
+            "dependsOn": [
+              "entity:index-lease"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "request: self.request.update(w, Queued(self.fence)),",
+                "lines": [
+                  48
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "property:reject-stale",
+            "meaning": "While B holds the lease, the store must reject any delivery from A and leave the live index unchanged.",
+            "dependsOn": [
+              "action:grant-b",
+              "action:deliver-index",
+              "assumption:grant-order",
+              "assumption:atomic-publication",
+              "assumption:token-kept"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "fn reject_stale(self, next: State) -> Bool",
+                "lines": [
+                  103
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "next.request[A] == Rejected && next.live == self.live",
+                "lines": [
+                  106
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:a-holds",
+            "meaning": "A holds grant 1. Submitting an update leaves the lease with A.",
+            "dependsOn": [
+              "entity:index-lease"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Held(A),",
+                "lines": [
+                  35
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:vacant",
+            "meaning": "A’s lease has expired. The store still has fence 1 and may receive an earlier request.",
+            "dependsOn": [
+              "entity:index-lease",
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Vacant,",
+                "lines": [
+                  56
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:b-holds",
+            "meaning": "B holds grant 2. The grant alone leaves the live index unchanged.",
+            "dependsOn": [
+              "entity:index-lease",
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Held(B),",
+                "lines": [
+                  66
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:late-delivery",
+            "meaning": "The last request the store handled under B’s lease came from A.",
+            "dependsOn": [
+              "state:b-holds"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "steps_to(self.deliver(A), next)",
+                "lines": [
+                  105
                 ]
               }
             ],
@@ -853,90 +999,7 @@
                 "file": "designs/lease.spock",
                 "term": "action expire(self) -> State",
                 "lines": [
-                  51
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "action:grant-b",
-            "meaning": "When the lease is vacant, the store grants it to B and advances its fence.",
-            "dependsOn": [
-              "premise:grant-order"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "action acquire_b(self) -> State",
-                "lines": [
-                  61
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "action:deliver-index",
-            "meaning": "The store compares the request token with its fence. A match publishes the sender’s index. A mismatch marks the request Rejected and leaves the pointer unchanged.",
-            "dependsOn": [
-              "action:submit-index",
-              "premise:atomic-publication"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "require let Queued(token) = self.request[w];",
-                "lines": [
-                  72
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "if token == self.fence {",
-                "lines": [
-                  73
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "request: self.request.update(w, Rejected),",
-                "lines": [
-                  83
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "live: if w == A { IndexA } else { IndexB },",
-                "lines": [
-                  76
-                ]
-              }
-            ],
-            "theory": "forma/lease"
-          },
-          {
-            "id": "claim:reject-stale",
-            "meaning": "While B holds the lease, the store must reject any delivery from A and leave the live index unchanged.",
-            "dependsOn": [
-              "action:grant-b",
-              "action:deliver-index",
-              "premise:grant-order",
-              "premise:atomic-publication"
-            ],
-            "bindings": [
-              {
-                "file": "designs/lease.spock",
-                "term": "fn reject_stale(self, next: State) -> Bool",
-                "lines": [
-                  102
-                ]
-              },
-              {
-                "file": "designs/lease.spock",
-                "term": "next.request[A] == Rejected && next.live == self.live",
-                "lines": [
-                  105
+                  52
                 ]
               }
             ],
@@ -956,7 +1019,7 @@
         "distinct": 20,
         "generated": 22,
         "depth": 7,
-        "seconds": 0.000240083,
+        "seconds": 0.00029575,
         "unchecked": [],
         "trace": [],
         "expected": "ok",
@@ -974,8 +1037,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "CHECK_TOKEN",
+          "value": "true"
+        }
+      ],
       "outcome": "no-counterexample",
-      "detail": "Spock check returned ok for safety. 20 distinct states, 22 generated, depth 7.",
+      "detail": "Spock check returned ok for model safety. 20 distinct states, 22 generated, depth 7.",
       "steps": [],
       "expected": "no-counterexample",
       "asExpected": true
@@ -983,8 +1053,8 @@
     {
       "id": "expiry-gap",
       "basis": {
-        "execution": "55768dc0938a79827760f535b930ba13a9254764cd5c7734c0026ce13e733d4a",
-        "interpretation": "004942a18540ac9ee962d16b3c08b27dc81f4cc2cddd2fc032e276911addd804",
+        "execution": "43187952fcb45d968a0dc63d3ed1fa28a3e91ce13ec36760de620b692cebff63",
+        "interpretation": "a7c666decfcd4aa8eb33387fa2e6ee6247c48e6a605b86f5fa33367a7493ac78",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -994,12 +1064,12 @@
           "sources": [
             {
               "file": "designs/lease.spock",
-              "hash": "eed37b110a5bc5ad5fa5480718104dd336fbbafd0bdec1257cd47d51a725d6e8"
+              "hash": "a340c6094b0de50efda3993ca0b08094f838558bb48a16dd6c56e0e3139c7bc2"
             }
           ]
         },
         "meaning": {
-          "experiment": "67560a65ac0c45321bbca511202610c97c9680933743935bd3b032c098b6f3eb",
+          "experiment": "bababc5f12fe2f9bca4079a77fdb738fcc1f60a9fb7434555c3c667a9e38c2a4",
           "structure": [
             {
               "ref": "catalogue",
@@ -1029,57 +1099,61 @@
           "models": [
             {
               "ref": "forma/lease#design",
-              "hash": "78622be7b1270895e918028cb9aacb49d6c96fa21f4238a4d86b997509ceae34"
+              "hash": "e9d8020bccb6e74219939b7eb809f0ac66a626273d979aba3d36efdaefc819cb"
             }
           ],
           "subjects": [
             {
               "ref": "forma/lease#entity:catalogue-entry",
-              "hash": "be36fd042595d8beaf51888529e56f77ddf3bfa1ba9d47fd547f00cbfd48f9c9"
+              "hash": "a5aa0b87e0eea45d7573b0bc2265fcd310d78ce6fee67557af13e1e3e066600e"
             },
             {
               "ref": "forma/lease#entity:index-lease",
-              "hash": "e5434cd3ec674c69f72b826137c2dc7b39fea30c64b97ca8eb6d2b733648d70f"
+              "hash": "1c52f4072b09b9c1855eb63a5e61120ce5b12278b75f8edebe6a14a3e0a36503"
             },
             {
-              "ref": "forma/lease#premise:grant-order",
-              "hash": "5d50e03e76d7748c6dd9a1a250ecf77f67eae953b819e660b576af49bc87c44f"
+              "ref": "forma/lease#assumption:grant-order",
+              "hash": "780e25dbb9b12ff517e47eeec5e9cb6ae76ef70ebf843d5680e278b0b22f079d"
             },
             {
-              "ref": "forma/lease#premise:atomic-publication",
-              "hash": "4351b2f175834528c3a5f8c3090896d4d8439d02cdda4bfcb7096d647c7c2ab5"
+              "ref": "forma/lease#assumption:atomic-publication",
+              "hash": "d6b070ad6b5b7ec7d0892b8e19c35d978c50cf2d24f4a0613e8a66fae31d1940"
+            },
+            {
+              "ref": "forma/lease#assumption:token-kept",
+              "hash": "b87d603807b40279bbc4d16e102653c9c72f065b347d2c908e9f8f724b044462"
             },
             {
               "ref": "forma/lease#state:a-holds",
-              "hash": "5f8ca1eb96724c3f8b004badfc704eded9742484eb9272ab3705c764594c98bb"
+              "hash": "a55b450c9f78bc65bd0760e3fc0c88bc670b62cffb89a42247479ddb5c9fcce3"
             },
             {
               "ref": "forma/lease#state:vacant",
-              "hash": "85ff46028e40c1926bbaac59af97a596432244d34725bf4c6b3c3672c8907d5c"
+              "hash": "2d773af93d2cafec70a3f491c11554aded06e8704686f2420c04bf83d8f76dc8"
             },
             {
               "ref": "forma/lease#state:b-holds",
-              "hash": "4c521482d8ffc9f7bfcb428622302ab0b63b68dfe3c8f64cc0ec79b263377fc5"
+              "hash": "80f9bb94f6e02e00b5763e91fad1129248a0642d271471105db7a7126ab3e387"
             },
             {
               "ref": "forma/lease#state:gap-publication",
-              "hash": "7992e0593dff79ec237ae8c92b6dbf87863cb1cc8c63a925d7cad65356436f91"
+              "hash": "1050096e23f16d3ab8f686eaa0333c537db4ea398ad10ced72456523094a9fb4"
             },
             {
               "ref": "forma/lease#action:submit-index",
-              "hash": "fad5ff3662b4cf84b494f6a480040356e0e433b5e2c56c1f86a20487a85b87d4"
+              "hash": "90ade303423ce2817cfde113819084d99baea69e6c16d0edd3eec2ed7e123e6e"
             },
             {
               "ref": "forma/lease#action:expire-lease",
-              "hash": "73126dee6123029c85cf7f2f918ab9db2fa6e98a3afbeb0cca6fe18b1a1ded6d"
+              "hash": "9fe5ac7f24bced6d738fd92943aedca4124d55483de2c750a2eeaefc87d1d178"
             },
             {
               "ref": "forma/lease#action:grant-b",
-              "hash": "addc66093910391dc89217a46870616a4eff69b9e55e1e9af1e14da66d6a97f8"
+              "hash": "c4f92de25682b6d5d72511278fd13d845d84b04e4506d6d1011d201e6f3f9a34"
             },
             {
               "ref": "forma/lease#action:deliver-index",
-              "hash": "48faa40b6ac96cf14ac5431217f9fc17a5333c0200338dfbe4f1a417400f3514"
+              "hash": "feda930dcbd1c6d61cd7f398a8031853b378f24df93b54ee05ddb3cc4bacac28"
             }
           ],
           "watched": []
@@ -1090,27 +1164,28 @@
           "id": "expiry-gap",
           "statement": "A’s queued request can publish an index after expiry while the lease is vacant.",
           "operation": "check",
-          "target": "gap",
-          "scope": "Seek a delivery that makes IndexA live between expiry and B’s grant. Expiry clears last_delivery, so an earlier publication cannot satisfy this test.",
-          "assumptions": [
-            "Expiry leaves the stored fence at 1 and any queued request intact.",
-            "B need not acquire the lease immediately."
-          ],
-          "limits": [
-            "The model orders events without assigning a duration to the gap. The target says nothing about a request that arrives after B takes over."
-          ],
           "model": "design",
+          "target": "gap",
           "control": {
             "for": "stale-write",
             "kind": "witness",
             "name": "State::between_leases"
-          }
+          },
+          "scope": "Seek a delivery that makes IndexA live between expiry and B’s grant. Expiry clears last_delivery, so an earlier publication cannot satisfy this test.",
+          "limits": [
+            "The model orders events without assigning a duration to the gap. The target says nothing about a request that arrives after B takes over."
+          ]
         },
         "models": [
           {
             "id": "design",
             "file": "designs/lease.spock",
             "meaning": "Publishers A and B take turns holding the search index lease. The store processes requests independently of the lease service.",
+            "assumes": [
+              "grant-order",
+              "atomic-publication",
+              "token-kept"
+            ],
             "about": [
               "fence",
               "grant",
@@ -1120,7 +1195,7 @@
             "path": "forma/lease/designs/lease.spock",
             "theory": "forma/lease",
             "represents": "proposal",
-            "source": "// One catalogue entry selects the index that serves search queries.\n\ntype Worker =\n    | A\n    | B\n\ntype Lease =\n    | Held(Worker)\n    | Vacant\n\ntype Request =\n    | Unsent\n    | Queued(Nat)\n    | Applied\n    | Rejected\n\ntype Index =\n    | Original\n    | IndexA\n    | IndexB\n\nstruct State {\n    lease: Lease,\n    fence: Nat,\n    request: Map<Worker, Request>,\n    live: Index,\n    // Observe the last delivery in each lease phase, including the vacancy.\n    last_delivery: Option<Worker>,\n}\n\nimpl State {\n    action init() -> State {\n        State {\n            lease: Held(A),\n            fence: 1,\n            request: {w -> Unsent for w: Worker},\n            live: Original,\n            last_delivery: None,\n        }\n    }\n\n    action submit(self, w: Worker) -> State {\n        require self.lease == Held(w);\n        require self.request[w] == Unsent;\n        Self {\n            ..self,\n            request: self.request.update(w, Queued(self.fence)),\n        }\n    }\n\n    action expire(self) -> State {\n        require self.lease == Held(A);\n        Self {\n            ..self,\n            lease: Vacant,\n            last_delivery: None,\n        }\n    }\n\n    // The grant and the new fence take effect in one transaction.\n    action acquire_b(self) -> State {\n        require self.lease == Vacant;\n        Self {\n            ..self,\n            lease: Held(B),\n            fence: self.fence + 1,\n            last_delivery: None,\n        }\n    }\n\n    action deliver(self, w: Worker) -> State {\n        require let Queued(token) = self.request[w];\n        if token == self.fence {\n            Self {\n                ..self,\n                live: if w == A { IndexA } else { IndexB },\n                request: self.request.update(w, Applied),\n                last_delivery: Some(w),\n            }\n        } else {\n            Self {\n                ..self,\n                request: self.request.update(w, Rejected),\n                last_delivery: Some(w),\n            }\n        }\n    }\n\n    action next(self) -> State {\n        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }\n    }\n\n    // Induction relates the fence to the token already in flight.\n    fn grant_numbers(self) -> Bool {\n        self.fence == (if self.lease == Held(B) { 2 } else { 1 })\n        && match self.request[A] {\n            Queued(token) => token == 1,\n            _ => true,\n        }\n    }\n\n    fn reject_stale(self, next: State) -> Bool {\n        self.lease == Held(B)\n        && steps_to(self.deliver(A), next)\n        ==> next.request[A] == Rejected && next.live == self.live\n    }\n\n    fn b_then_a() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)\n            }\n        )\n    }\n\n    fn between_leases() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA\n            }\n        )\n    }\n}\n\nmodel safety {\n    init = State::init;\n    next = State::next;\n    inductive = [State::grant_numbers];\n    step_properties = [State::reject_stale];\n    deadlock = false;\n}\n\n// Search for delivery orders independently of the safety property.\nmodel delayed {\n    init = State::init;\n    next = State::next;\n    properties = [State::b_then_a];\n    deadlock = false;\n}\n\nmodel gap {\n    ..delayed;\n    properties = [State::between_leases];\n}\n"
+            "source": "// One catalogue entry selects the index that serves search queries.\nconst CHECK_TOKEN: Bool;\n\ntype Worker =\n    | A\n    | B\n\ntype Lease =\n    | Held(Worker)\n    | Vacant\n\ntype Request =\n    | Unsent\n    | Queued(Nat)\n    | Applied\n    | Rejected\n\ntype Index =\n    | Original\n    | IndexA\n    | IndexB\n\nstruct State {\n    lease: Lease,\n    fence: Nat,\n    request: Map<Worker, Request>,\n    live: Index,\n    // Observe the last delivery in each lease phase, including the vacancy.\n    last_delivery: Option<Worker>,\n}\n\nimpl State {\n    action init() -> State {\n        State {\n            lease: Held(A),\n            fence: 1,\n            request: {w -> Unsent for w: Worker},\n            live: Original,\n            last_delivery: None,\n        }\n    }\n\n    action submit(self, w: Worker) -> State {\n        require self.lease == Held(w);\n        require self.request[w] == Unsent;\n        Self {\n            ..self,\n            request: self.request.update(w, Queued(self.fence)),\n        }\n    }\n\n    action expire(self) -> State {\n        require self.lease == Held(A);\n        Self {\n            ..self,\n            lease: Vacant,\n            last_delivery: None,\n        }\n    }\n\n    // The grant and the new fence take effect in one transaction.\n    action acquire_b(self) -> State {\n        require self.lease == Vacant;\n        Self {\n            ..self,\n            lease: Held(B),\n            fence: self.fence + 1,\n            last_delivery: None,\n        }\n    }\n\n    action deliver(self, w: Worker) -> State {\n        require let Queued(token) = self.request[w];\n        if token == self.fence || !CHECK_TOKEN {\n            Self {\n                ..self,\n                live: if w == A { IndexA } else { IndexB },\n                request: self.request.update(w, Applied),\n                last_delivery: Some(w),\n            }\n        } else {\n            Self {\n                ..self,\n                request: self.request.update(w, Rejected),\n                last_delivery: Some(w),\n            }\n        }\n    }\n\n    action next(self) -> State {\n        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }\n    }\n\n    // Induction relates the fence to the token already in flight.\n    fn grant_numbers(self) -> Bool {\n        self.fence == (if self.lease == Held(B) { 2 } else { 1 })\n        && match self.request[A] {\n            Queued(token) => token == 1,\n            _ => true,\n        }\n    }\n\n    fn reject_stale(self, next: State) -> Bool {\n        self.lease == Held(B)\n        && steps_to(self.deliver(A), next)\n        ==> next.request[A] == Rejected && next.live == self.live\n    }\n\n    fn b_then_a() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)\n            }\n        )\n    }\n\n    fn between_leases() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA\n            }\n        )\n    }\n}\n\nmodel safety {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    inductive = [State::grant_numbers];\n    step_properties = [State::reject_stale];\n    deadlock = false;\n}\n\n// A store that publishes whatever arrives.\nmodel unfenced {\n    ..safety;\n    const CHECK_TOKEN = false;\n}\n\n// Search for delivery orders independently of the safety property.\nmodel delayed {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    properties = [State::b_then_a];\n    deadlock = false;\n}\n\nmodel gap {\n    ..delayed;\n    properties = [State::between_leases];\n}\n"
           }
         ],
         "structure": [
@@ -1167,14 +1242,14 @@
                 "file": "designs/lease.spock",
                 "term": "live: Index,",
                 "lines": [
-                  26
+                  27
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "fence: Nat,",
                 "lines": [
-                  24
+                  25
                 ]
               }
             ],
@@ -1188,14 +1263,14 @@
                 "file": "designs/lease.spock",
                 "term": "lease: Lease,",
                 "lines": [
-                  23
+                  24
                 ]
               }
             ],
             "theory": "forma/lease"
           },
           {
-            "id": "premise:grant-order",
+            "id": "assumption:grant-order",
             "meaning": "Each grant installs a strictly larger fence at the store in the same transaction. A grant number cannot be reused or rolled back.",
             "dependsOn": [
               "entity:index-lease",
@@ -1206,14 +1281,15 @@
                 "file": "designs/lease.spock",
                 "term": "fence: self.fence + 1,",
                 "lines": [
-                  66
+                  67
                 ]
               }
             ],
+            "failsWhen": "A restored store forgets the last grant number, or a grant becomes visible before its fence.",
             "theory": "forma/lease"
           },
           {
-            "id": "premise:atomic-publication",
+            "id": "assumption:atomic-publication",
             "meaning": "The store serialises each complete delivery with grants and other deliveries. No grant can intervene inside a delivery.",
             "dependsOn": [
               "entity:catalogue-entry"
@@ -1223,7 +1299,26 @@
                 "file": "designs/lease.spock",
                 "term": "action deliver(self, w: Worker) -> State",
                 "lines": [
-                  71
+                  72
+                ]
+              }
+            ],
+            "failsWhen": "A delivery reads the fence, pauses and writes after another grant has committed.",
+            "theory": "forma/lease"
+          },
+          {
+            "id": "assumption:token-kept",
+            "meaning": "A queued request keeps the token its sender held at submission.",
+            "failsWhen": "A client library or a proxy refreshes the token when it sends the request again.",
+            "dependsOn": [
+              "entity:index-lease"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "request: self.request.update(w, Queued(self.fence)),",
+                "lines": [
+                  48
                 ]
               }
             ],
@@ -1240,7 +1335,7 @@
                 "file": "designs/lease.spock",
                 "term": "lease: Held(A),",
                 "lines": [
-                  34
+                  35
                 ]
               }
             ],
@@ -1258,7 +1353,7 @@
                 "file": "designs/lease.spock",
                 "term": "lease: Vacant,",
                 "lines": [
-                  55
+                  56
                 ]
               }
             ],
@@ -1276,7 +1371,7 @@
                 "file": "designs/lease.spock",
                 "term": "lease: Held(B),",
                 "lines": [
-                  65
+                  66
                 ]
               }
             ],
@@ -1294,7 +1389,7 @@
                 "file": "designs/lease.spock",
                 "term": "s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA",
                 "lines": [
-                  119
+                  120
                 ]
               }
             ],
@@ -1312,14 +1407,14 @@
                 "file": "designs/lease.spock",
                 "term": "require self.lease == Held(w);",
                 "lines": [
-                  43
+                  44
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "request: self.request.update(w, Queued(self.fence)),",
                 "lines": [
-                  47
+                  48
                 ]
               }
             ],
@@ -1336,7 +1431,7 @@
                 "file": "designs/lease.spock",
                 "term": "action expire(self) -> State",
                 "lines": [
-                  51
+                  52
                 ]
               }
             ],
@@ -1346,14 +1441,14 @@
             "id": "action:grant-b",
             "meaning": "When the lease is vacant, the store grants it to B and advances its fence.",
             "dependsOn": [
-              "premise:grant-order"
+              "assumption:grant-order"
             ],
             "bindings": [
               {
                 "file": "designs/lease.spock",
                 "term": "action acquire_b(self) -> State",
                 "lines": [
-                  61
+                  62
                 ]
               }
             ],
@@ -1364,35 +1459,35 @@
             "meaning": "The store compares the request token with its fence. A match publishes the sender’s index. A mismatch marks the request Rejected and leaves the pointer unchanged.",
             "dependsOn": [
               "action:submit-index",
-              "premise:atomic-publication"
+              "assumption:atomic-publication"
             ],
             "bindings": [
               {
                 "file": "designs/lease.spock",
                 "term": "require let Queued(token) = self.request[w];",
                 "lines": [
-                  72
+                  73
                 ]
               },
               {
                 "file": "designs/lease.spock",
-                "term": "if token == self.fence {",
+                "term": "if token == self.fence || !CHECK_TOKEN {",
                 "lines": [
-                  73
+                  74
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "request: self.request.update(w, Rejected),",
                 "lines": [
-                  83
+                  84
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "live: if w == A { IndexA } else { IndexB },",
                 "lines": [
-                  76
+                  77
                 ]
               }
             ],
@@ -1412,7 +1507,7 @@
         "distinct": 20,
         "generated": 22,
         "depth": 7,
-        "seconds": 0.000169209,
+        "seconds": 0.000229834,
         "unchecked": [],
         "trace": [],
         "witnesses": [
@@ -1528,8 +1623,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "CHECK_TOKEN",
+          "value": "true"
+        }
+      ],
       "outcome": "witness",
-      "detail": "Spock check returned ok for gap. 20 distinct states, 22 generated, depth 7. A reachability witness reaches State::between_leases in 4 states.",
+      "detail": "Spock check returned ok for model gap. 20 distinct states, 22 generated, depth 7. A reachability witness reaches State::between_leases in 4 states.",
       "steps": [
         {
           "label": "Initial state",
@@ -1625,8 +1727,8 @@
     {
       "id": "late-delivery",
       "basis": {
-        "execution": "8771c487a4f0eadb76ce115cd0d1191c1fcabff42dc1a17e6fdb5402746b3eca",
-        "interpretation": "fcab4f577816897915d8f5b73a8f772957f8ed97b04061b87729e243579b4133",
+        "execution": "0800fc287fb832e1556ef8e54bcc635cc153d1e7f93130f0019d203dc432fb4d",
+        "interpretation": "3aceb97bf20da3c5fe3bd01a7e40b5afd76186e24c87f2cfae5f75786c4d1288",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -1636,12 +1738,12 @@
           "sources": [
             {
               "file": "designs/lease.spock",
-              "hash": "eed37b110a5bc5ad5fa5480718104dd336fbbafd0bdec1257cd47d51a725d6e8"
+              "hash": "a340c6094b0de50efda3993ca0b08094f838558bb48a16dd6c56e0e3139c7bc2"
             }
           ]
         },
         "meaning": {
-          "experiment": "136e4b6583f508b7fb3f181b372846db83ca22e44c810da09836d78d1a7a6537",
+          "experiment": "26f61ff95d26896eefd3a5a588faa777ba6ce49e2467bd17dc6f811c177e1d65",
           "structure": [
             {
               "ref": "catalogue",
@@ -1671,61 +1773,65 @@
           "models": [
             {
               "ref": "forma/lease#design",
-              "hash": "78622be7b1270895e918028cb9aacb49d6c96fa21f4238a4d86b997509ceae34"
+              "hash": "e9d8020bccb6e74219939b7eb809f0ac66a626273d979aba3d36efdaefc819cb"
             }
           ],
           "subjects": [
             {
               "ref": "forma/lease#entity:catalogue-entry",
-              "hash": "be36fd042595d8beaf51888529e56f77ddf3bfa1ba9d47fd547f00cbfd48f9c9"
+              "hash": "a5aa0b87e0eea45d7573b0bc2265fcd310d78ce6fee67557af13e1e3e066600e"
             },
             {
               "ref": "forma/lease#entity:index-lease",
-              "hash": "e5434cd3ec674c69f72b826137c2dc7b39fea30c64b97ca8eb6d2b733648d70f"
+              "hash": "1c52f4072b09b9c1855eb63a5e61120ce5b12278b75f8edebe6a14a3e0a36503"
             },
             {
-              "ref": "forma/lease#premise:grant-order",
-              "hash": "5d50e03e76d7748c6dd9a1a250ecf77f67eae953b819e660b576af49bc87c44f"
+              "ref": "forma/lease#assumption:grant-order",
+              "hash": "780e25dbb9b12ff517e47eeec5e9cb6ae76ef70ebf843d5680e278b0b22f079d"
             },
             {
-              "ref": "forma/lease#premise:atomic-publication",
-              "hash": "4351b2f175834528c3a5f8c3090896d4d8439d02cdda4bfcb7096d647c7c2ab5"
+              "ref": "forma/lease#assumption:atomic-publication",
+              "hash": "d6b070ad6b5b7ec7d0892b8e19c35d978c50cf2d24f4a0613e8a66fae31d1940"
+            },
+            {
+              "ref": "forma/lease#assumption:token-kept",
+              "hash": "b87d603807b40279bbc4d16e102653c9c72f065b347d2c908e9f8f724b044462"
             },
             {
               "ref": "forma/lease#state:a-holds",
-              "hash": "5f8ca1eb96724c3f8b004badfc704eded9742484eb9272ab3705c764594c98bb"
+              "hash": "a55b450c9f78bc65bd0760e3fc0c88bc670b62cffb89a42247479ddb5c9fcce3"
             },
             {
               "ref": "forma/lease#state:vacant",
-              "hash": "85ff46028e40c1926bbaac59af97a596432244d34725bf4c6b3c3672c8907d5c"
+              "hash": "2d773af93d2cafec70a3f491c11554aded06e8704686f2420c04bf83d8f76dc8"
             },
             {
               "ref": "forma/lease#state:b-holds",
-              "hash": "4c521482d8ffc9f7bfcb428622302ab0b63b68dfe3c8f64cc0ec79b263377fc5"
+              "hash": "80f9bb94f6e02e00b5763e91fad1129248a0642d271471105db7a7126ab3e387"
             },
             {
               "ref": "forma/lease#state:b-published",
-              "hash": "a96b3813bac485ea6f98fc76eabb90f4969a2789f98ee1c06788a89779a1e4a6"
+              "hash": "49fbb58af853cfe03d0dfa2f8ab1e2834ad65931c5929b7606c7009144204bb4"
             },
             {
               "ref": "forma/lease#state:late-delivery",
-              "hash": "bb130bb717337863ba5e04823481c3e33bd293d7418ce33855849fb1e1ca727a"
+              "hash": "5d0d49f92a86c859feea9253ab883807319823e041d0b509f1717fa938b79f5a"
             },
             {
               "ref": "forma/lease#action:submit-index",
-              "hash": "fad5ff3662b4cf84b494f6a480040356e0e433b5e2c56c1f86a20487a85b87d4"
+              "hash": "90ade303423ce2817cfde113819084d99baea69e6c16d0edd3eec2ed7e123e6e"
             },
             {
               "ref": "forma/lease#action:expire-lease",
-              "hash": "73126dee6123029c85cf7f2f918ab9db2fa6e98a3afbeb0cca6fe18b1a1ded6d"
+              "hash": "9fe5ac7f24bced6d738fd92943aedca4124d55483de2c750a2eeaefc87d1d178"
             },
             {
               "ref": "forma/lease#action:grant-b",
-              "hash": "addc66093910391dc89217a46870616a4eff69b9e55e1e9af1e14da66d6a97f8"
+              "hash": "c4f92de25682b6d5d72511278fd13d845d84b04e4506d6d1011d201e6f3f9a34"
             },
             {
               "ref": "forma/lease#action:deliver-index",
-              "hash": "48faa40b6ac96cf14ac5431217f9fc17a5333c0200338dfbe4f1a417400f3514"
+              "hash": "feda930dcbd1c6d61cd7f398a8031853b378f24df93b54ee05ddb3cc4bacac28"
             }
           ],
           "watched": []
@@ -1736,28 +1842,29 @@
           "id": "late-delivery",
           "statement": "The store can publish B’s index and then process A’s earlier request.",
           "operation": "check",
-          "target": "delayed",
-          "scope": "Seek one path where B’s request has been applied and A’s delivery is the most recent one under B’s lease.",
-          "assumptions": [
-            "The store grants B the lease and advances the fence from 1 to 2 in one transaction.",
-            "The store may receive the two requests in either order."
-          ],
-          "limits": [
-            "The target permits either outcome for A. Compare the last two values of live and A’s final status.",
-            "One possible order gives no guarantee of eventual delivery."
-          ],
           "model": "design",
+          "target": "delayed",
           "control": {
             "for": "stale-write",
             "kind": "witness",
             "name": "State::b_then_a"
-          }
+          },
+          "scope": "Seek one path where B’s request has been applied and A’s delivery is the most recent one under B’s lease. The two requests can arrive in either order.",
+          "limits": [
+            "The target permits either outcome for A. Compare the last two values of live and A’s final status.",
+            "One possible order gives no guarantee of eventual delivery."
+          ]
         },
         "models": [
           {
             "id": "design",
             "file": "designs/lease.spock",
             "meaning": "Publishers A and B take turns holding the search index lease. The store processes requests independently of the lease service.",
+            "assumes": [
+              "grant-order",
+              "atomic-publication",
+              "token-kept"
+            ],
             "about": [
               "fence",
               "grant",
@@ -1767,7 +1874,7 @@
             "path": "forma/lease/designs/lease.spock",
             "theory": "forma/lease",
             "represents": "proposal",
-            "source": "// One catalogue entry selects the index that serves search queries.\n\ntype Worker =\n    | A\n    | B\n\ntype Lease =\n    | Held(Worker)\n    | Vacant\n\ntype Request =\n    | Unsent\n    | Queued(Nat)\n    | Applied\n    | Rejected\n\ntype Index =\n    | Original\n    | IndexA\n    | IndexB\n\nstruct State {\n    lease: Lease,\n    fence: Nat,\n    request: Map<Worker, Request>,\n    live: Index,\n    // Observe the last delivery in each lease phase, including the vacancy.\n    last_delivery: Option<Worker>,\n}\n\nimpl State {\n    action init() -> State {\n        State {\n            lease: Held(A),\n            fence: 1,\n            request: {w -> Unsent for w: Worker},\n            live: Original,\n            last_delivery: None,\n        }\n    }\n\n    action submit(self, w: Worker) -> State {\n        require self.lease == Held(w);\n        require self.request[w] == Unsent;\n        Self {\n            ..self,\n            request: self.request.update(w, Queued(self.fence)),\n        }\n    }\n\n    action expire(self) -> State {\n        require self.lease == Held(A);\n        Self {\n            ..self,\n            lease: Vacant,\n            last_delivery: None,\n        }\n    }\n\n    // The grant and the new fence take effect in one transaction.\n    action acquire_b(self) -> State {\n        require self.lease == Vacant;\n        Self {\n            ..self,\n            lease: Held(B),\n            fence: self.fence + 1,\n            last_delivery: None,\n        }\n    }\n\n    action deliver(self, w: Worker) -> State {\n        require let Queued(token) = self.request[w];\n        if token == self.fence {\n            Self {\n                ..self,\n                live: if w == A { IndexA } else { IndexB },\n                request: self.request.update(w, Applied),\n                last_delivery: Some(w),\n            }\n        } else {\n            Self {\n                ..self,\n                request: self.request.update(w, Rejected),\n                last_delivery: Some(w),\n            }\n        }\n    }\n\n    action next(self) -> State {\n        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }\n    }\n\n    // Induction relates the fence to the token already in flight.\n    fn grant_numbers(self) -> Bool {\n        self.fence == (if self.lease == Held(B) { 2 } else { 1 })\n        && match self.request[A] {\n            Queued(token) => token == 1,\n            _ => true,\n        }\n    }\n\n    fn reject_stale(self, next: State) -> Bool {\n        self.lease == Held(B)\n        && steps_to(self.deliver(A), next)\n        ==> next.request[A] == Rejected && next.live == self.live\n    }\n\n    fn b_then_a() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)\n            }\n        )\n    }\n\n    fn between_leases() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA\n            }\n        )\n    }\n}\n\nmodel safety {\n    init = State::init;\n    next = State::next;\n    inductive = [State::grant_numbers];\n    step_properties = [State::reject_stale];\n    deadlock = false;\n}\n\n// Search for delivery orders independently of the safety property.\nmodel delayed {\n    init = State::init;\n    next = State::next;\n    properties = [State::b_then_a];\n    deadlock = false;\n}\n\nmodel gap {\n    ..delayed;\n    properties = [State::between_leases];\n}\n"
+            "source": "// One catalogue entry selects the index that serves search queries.\nconst CHECK_TOKEN: Bool;\n\ntype Worker =\n    | A\n    | B\n\ntype Lease =\n    | Held(Worker)\n    | Vacant\n\ntype Request =\n    | Unsent\n    | Queued(Nat)\n    | Applied\n    | Rejected\n\ntype Index =\n    | Original\n    | IndexA\n    | IndexB\n\nstruct State {\n    lease: Lease,\n    fence: Nat,\n    request: Map<Worker, Request>,\n    live: Index,\n    // Observe the last delivery in each lease phase, including the vacancy.\n    last_delivery: Option<Worker>,\n}\n\nimpl State {\n    action init() -> State {\n        State {\n            lease: Held(A),\n            fence: 1,\n            request: {w -> Unsent for w: Worker},\n            live: Original,\n            last_delivery: None,\n        }\n    }\n\n    action submit(self, w: Worker) -> State {\n        require self.lease == Held(w);\n        require self.request[w] == Unsent;\n        Self {\n            ..self,\n            request: self.request.update(w, Queued(self.fence)),\n        }\n    }\n\n    action expire(self) -> State {\n        require self.lease == Held(A);\n        Self {\n            ..self,\n            lease: Vacant,\n            last_delivery: None,\n        }\n    }\n\n    // The grant and the new fence take effect in one transaction.\n    action acquire_b(self) -> State {\n        require self.lease == Vacant;\n        Self {\n            ..self,\n            lease: Held(B),\n            fence: self.fence + 1,\n            last_delivery: None,\n        }\n    }\n\n    action deliver(self, w: Worker) -> State {\n        require let Queued(token) = self.request[w];\n        if token == self.fence || !CHECK_TOKEN {\n            Self {\n                ..self,\n                live: if w == A { IndexA } else { IndexB },\n                request: self.request.update(w, Applied),\n                last_delivery: Some(w),\n            }\n        } else {\n            Self {\n                ..self,\n                request: self.request.update(w, Rejected),\n                last_delivery: Some(w),\n            }\n        }\n    }\n\n    action next(self) -> State {\n        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }\n    }\n\n    // Induction relates the fence to the token already in flight.\n    fn grant_numbers(self) -> Bool {\n        self.fence == (if self.lease == Held(B) { 2 } else { 1 })\n        && match self.request[A] {\n            Queued(token) => token == 1,\n            _ => true,\n        }\n    }\n\n    fn reject_stale(self, next: State) -> Bool {\n        self.lease == Held(B)\n        && steps_to(self.deliver(A), next)\n        ==> next.request[A] == Rejected && next.live == self.live\n    }\n\n    fn b_then_a() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)\n            }\n        )\n    }\n\n    fn between_leases() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA\n            }\n        )\n    }\n}\n\nmodel safety {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    inductive = [State::grant_numbers];\n    step_properties = [State::reject_stale];\n    deadlock = false;\n}\n\n// A store that publishes whatever arrives.\nmodel unfenced {\n    ..safety;\n    const CHECK_TOKEN = false;\n}\n\n// Search for delivery orders independently of the safety property.\nmodel delayed {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    properties = [State::b_then_a];\n    deadlock = false;\n}\n\nmodel gap {\n    ..delayed;\n    properties = [State::between_leases];\n}\n"
           }
         ],
         "structure": [
@@ -1814,14 +1921,14 @@
                 "file": "designs/lease.spock",
                 "term": "live: Index,",
                 "lines": [
-                  26
+                  27
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "fence: Nat,",
                 "lines": [
-                  24
+                  25
                 ]
               }
             ],
@@ -1835,14 +1942,14 @@
                 "file": "designs/lease.spock",
                 "term": "lease: Lease,",
                 "lines": [
-                  23
+                  24
                 ]
               }
             ],
             "theory": "forma/lease"
           },
           {
-            "id": "premise:grant-order",
+            "id": "assumption:grant-order",
             "meaning": "Each grant installs a strictly larger fence at the store in the same transaction. A grant number cannot be reused or rolled back.",
             "dependsOn": [
               "entity:index-lease",
@@ -1853,14 +1960,15 @@
                 "file": "designs/lease.spock",
                 "term": "fence: self.fence + 1,",
                 "lines": [
-                  66
+                  67
                 ]
               }
             ],
+            "failsWhen": "A restored store forgets the last grant number, or a grant becomes visible before its fence.",
             "theory": "forma/lease"
           },
           {
-            "id": "premise:atomic-publication",
+            "id": "assumption:atomic-publication",
             "meaning": "The store serialises each complete delivery with grants and other deliveries. No grant can intervene inside a delivery.",
             "dependsOn": [
               "entity:catalogue-entry"
@@ -1870,7 +1978,26 @@
                 "file": "designs/lease.spock",
                 "term": "action deliver(self, w: Worker) -> State",
                 "lines": [
-                  71
+                  72
+                ]
+              }
+            ],
+            "failsWhen": "A delivery reads the fence, pauses and writes after another grant has committed.",
+            "theory": "forma/lease"
+          },
+          {
+            "id": "assumption:token-kept",
+            "meaning": "A queued request keeps the token its sender held at submission.",
+            "failsWhen": "A client library or a proxy refreshes the token when it sends the request again.",
+            "dependsOn": [
+              "entity:index-lease"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "request: self.request.update(w, Queued(self.fence)),",
+                "lines": [
+                  48
                 ]
               }
             ],
@@ -1887,7 +2014,7 @@
                 "file": "designs/lease.spock",
                 "term": "lease: Held(A),",
                 "lines": [
-                  34
+                  35
                 ]
               }
             ],
@@ -1905,7 +2032,7 @@
                 "file": "designs/lease.spock",
                 "term": "lease: Vacant,",
                 "lines": [
-                  55
+                  56
                 ]
               }
             ],
@@ -1923,7 +2050,7 @@
                 "file": "designs/lease.spock",
                 "term": "lease: Held(B),",
                 "lines": [
-                  65
+                  66
                 ]
               }
             ],
@@ -1940,7 +2067,7 @@
                 "file": "designs/lease.spock",
                 "term": "s.request[B] == Applied",
                 "lines": [
-                  111
+                  112
                 ]
               }
             ],
@@ -1957,7 +2084,7 @@
                 "file": "designs/lease.spock",
                 "term": "s.lease == Held(B) && s.last_delivery == Some(A)",
                 "lines": [
-                  111
+                  112
                 ]
               }
             ],
@@ -1975,14 +2102,14 @@
                 "file": "designs/lease.spock",
                 "term": "require self.lease == Held(w);",
                 "lines": [
-                  43
+                  44
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "request: self.request.update(w, Queued(self.fence)),",
                 "lines": [
-                  47
+                  48
                 ]
               }
             ],
@@ -1999,7 +2126,7 @@
                 "file": "designs/lease.spock",
                 "term": "action expire(self) -> State",
                 "lines": [
-                  51
+                  52
                 ]
               }
             ],
@@ -2009,14 +2136,14 @@
             "id": "action:grant-b",
             "meaning": "When the lease is vacant, the store grants it to B and advances its fence.",
             "dependsOn": [
-              "premise:grant-order"
+              "assumption:grant-order"
             ],
             "bindings": [
               {
                 "file": "designs/lease.spock",
                 "term": "action acquire_b(self) -> State",
                 "lines": [
-                  61
+                  62
                 ]
               }
             ],
@@ -2027,35 +2154,35 @@
             "meaning": "The store compares the request token with its fence. A match publishes the sender’s index. A mismatch marks the request Rejected and leaves the pointer unchanged.",
             "dependsOn": [
               "action:submit-index",
-              "premise:atomic-publication"
+              "assumption:atomic-publication"
             ],
             "bindings": [
               {
                 "file": "designs/lease.spock",
                 "term": "require let Queued(token) = self.request[w];",
                 "lines": [
-                  72
+                  73
                 ]
               },
               {
                 "file": "designs/lease.spock",
-                "term": "if token == self.fence {",
+                "term": "if token == self.fence || !CHECK_TOKEN {",
                 "lines": [
-                  73
+                  74
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "request: self.request.update(w, Rejected),",
                 "lines": [
-                  83
+                  84
                 ]
               },
               {
                 "file": "designs/lease.spock",
                 "term": "live: if w == A { IndexA } else { IndexB },",
                 "lines": [
-                  76
+                  77
                 ]
               }
             ],
@@ -2075,7 +2202,7 @@
         "distinct": 20,
         "generated": 22,
         "depth": 7,
-        "seconds": 0.000183958,
+        "seconds": 0.000263542,
         "unchecked": [],
         "trace": [],
         "witnesses": [
@@ -2273,8 +2400,15 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "CHECK_TOKEN",
+          "value": "true"
+        }
+      ],
       "outcome": "witness",
-      "detail": "Spock check returned ok for delayed. 20 distinct states, 22 generated, depth 7. A reachability witness reaches State::b_then_a in 7 states.",
+      "detail": "Spock check returned ok for model delayed. 20 distinct states, 22 generated, depth 7. A reachability witness reaches State::b_then_a in 7 states.",
       "steps": [
         {
           "label": "Initial state",
@@ -2441,8 +2575,744 @@
       "expected": "witness",
       "asExpected": true,
       "required": "State::b_then_a"
+    },
+    {
+      "id": "accept-stale",
+      "basis": {
+        "execution": "03f12b4bb64c8a7abcfac61dac282789a1bb385f64ee2d57f0021442bd1f13fb",
+        "interpretation": "feb4df51a0037fa155761809544ba53e01ac6178ef44e270e04f627d0236cfd4",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "check",
+          "target": "unfenced",
+          "entry": "designs/lease.spock",
+          "sources": [
+            {
+              "file": "designs/lease.spock",
+              "hash": "a340c6094b0de50efda3993ca0b08094f838558bb48a16dd6c56e0e3139c7bc2"
+            }
+          ]
+        },
+        "meaning": {
+          "experiment": "35c66b28402b437ac08d44bedeb1d2c2303af3f858bf46e3104a4d8916218197",
+          "structure": [
+            {
+              "ref": "catalogue",
+              "hash": "c569ac15cbd6f2f456ce2a3a822522824995cb7b027abe7c9e8fb44c3ba1a4e4"
+            },
+            {
+              "ref": "fence",
+              "hash": "a35f850ace5cd538f055735bf92232b20fcddd32e10ecd90b8c5698c95a6572e"
+            },
+            {
+              "ref": "grant",
+              "hash": "287991b63de3acc87c8aade7aaca98df746e25a67a825b43f9dc65109727881f"
+            },
+            {
+              "ref": "lease",
+              "hash": "ff60277090a251fb3f6f57413299f56af3466e2d6528dd079c44721f980115f1"
+            },
+            {
+              "ref": "publisher",
+              "hash": "ce1a2e499656552d96c7f99eaf1e2ffc5f6ca77d43704b10db29f0d95926ef0f"
+            },
+            {
+              "ref": "write",
+              "hash": "89bc1fc09152fcd89869c8bc9296e23875bc75221c79fcc37a88dda4bb5eb9fc"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/lease#design",
+              "hash": "46c7ac104d16242f1bcc7638e0d780296f12042f902baadf948e62bead2215c1"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/lease#entity:index-lease",
+              "hash": "1c52f4072b09b9c1855eb63a5e61120ce5b12278b75f8edebe6a14a3e0a36503"
+            },
+            {
+              "ref": "forma/lease#entity:catalogue-entry",
+              "hash": "a5aa0b87e0eea45d7573b0bc2265fcd310d78ce6fee67557af13e1e3e066600e"
+            },
+            {
+              "ref": "forma/lease#assumption:grant-order",
+              "hash": "780e25dbb9b12ff517e47eeec5e9cb6ae76ef70ebf843d5680e278b0b22f079d"
+            },
+            {
+              "ref": "forma/lease#action:grant-b",
+              "hash": "c4f92de25682b6d5d72511278fd13d845d84b04e4506d6d1011d201e6f3f9a34"
+            },
+            {
+              "ref": "forma/lease#action:submit-index",
+              "hash": "90ade303423ce2817cfde113819084d99baea69e6c16d0edd3eec2ed7e123e6e"
+            },
+            {
+              "ref": "forma/lease#assumption:atomic-publication",
+              "hash": "d6b070ad6b5b7ec7d0892b8e19c35d978c50cf2d24f4a0613e8a66fae31d1940"
+            },
+            {
+              "ref": "forma/lease#action:deliver-index",
+              "hash": "feda930dcbd1c6d61cd7f398a8031853b378f24df93b54ee05ddb3cc4bacac28"
+            },
+            {
+              "ref": "forma/lease#property:reject-stale",
+              "hash": "96d151aebf2256b35642be8a92a20576f74f154b6eba2b83ebf1eb09e592cb71"
+            },
+            {
+              "ref": "forma/lease#assumption:token-kept",
+              "hash": "b87d603807b40279bbc4d16e102653c9c72f065b347d2c908e9f8f724b044462"
+            },
+            {
+              "ref": "forma/lease#state:a-holds",
+              "hash": "a55b450c9f78bc65bd0760e3fc0c88bc670b62cffb89a42247479ddb5c9fcce3"
+            },
+            {
+              "ref": "forma/lease#state:vacant",
+              "hash": "2d773af93d2cafec70a3f491c11554aded06e8704686f2420c04bf83d8f76dc8"
+            },
+            {
+              "ref": "forma/lease#state:b-holds",
+              "hash": "80f9bb94f6e02e00b5763e91fad1129248a0642d271471105db7a7126ab3e387"
+            },
+            {
+              "ref": "forma/lease#action:expire-lease",
+              "hash": "9fe5ac7f24bced6d738fd92943aedca4124d55483de2c750a2eeaefc87d1d178"
+            }
+          ],
+          "watched": []
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "accept-stale",
+          "statement": "After B takes over, A’s delayed request cannot change the live index even if the store skips the comparison.",
+          "operation": "check",
+          "model": "design",
+          "target": "unfenced",
+          "control": {
+            "for": "stale-write",
+            "kind": "fault",
+            "name": "State::reject_stale"
+          },
+          "examines": [
+            "reject-stale"
+          ],
+          "scope": "Change only the comparison at delivery. Keep the same handover from A to B and at most one request per worker.",
+          "limits": [
+            "This describes a store without a fence. It says nothing about whether a deployed store compares the token."
+          ]
+        },
+        "models": [
+          {
+            "id": "design",
+            "file": "designs/lease.spock",
+            "meaning": "Publishers A and B take turns holding the search index lease. The store processes requests independently of the lease service.",
+            "assumes": [
+              "grant-order",
+              "atomic-publication",
+              "token-kept"
+            ],
+            "about": [
+              "fence",
+              "grant",
+              "write"
+            ],
+            "ref": "forma/lease#design",
+            "path": "forma/lease/designs/lease.spock",
+            "theory": "forma/lease",
+            "represents": "fault",
+            "source": "// One catalogue entry selects the index that serves search queries.\nconst CHECK_TOKEN: Bool;\n\ntype Worker =\n    | A\n    | B\n\ntype Lease =\n    | Held(Worker)\n    | Vacant\n\ntype Request =\n    | Unsent\n    | Queued(Nat)\n    | Applied\n    | Rejected\n\ntype Index =\n    | Original\n    | IndexA\n    | IndexB\n\nstruct State {\n    lease: Lease,\n    fence: Nat,\n    request: Map<Worker, Request>,\n    live: Index,\n    // Observe the last delivery in each lease phase, including the vacancy.\n    last_delivery: Option<Worker>,\n}\n\nimpl State {\n    action init() -> State {\n        State {\n            lease: Held(A),\n            fence: 1,\n            request: {w -> Unsent for w: Worker},\n            live: Original,\n            last_delivery: None,\n        }\n    }\n\n    action submit(self, w: Worker) -> State {\n        require self.lease == Held(w);\n        require self.request[w] == Unsent;\n        Self {\n            ..self,\n            request: self.request.update(w, Queued(self.fence)),\n        }\n    }\n\n    action expire(self) -> State {\n        require self.lease == Held(A);\n        Self {\n            ..self,\n            lease: Vacant,\n            last_delivery: None,\n        }\n    }\n\n    // The grant and the new fence take effect in one transaction.\n    action acquire_b(self) -> State {\n        require self.lease == Vacant;\n        Self {\n            ..self,\n            lease: Held(B),\n            fence: self.fence + 1,\n            last_delivery: None,\n        }\n    }\n\n    action deliver(self, w: Worker) -> State {\n        require let Queued(token) = self.request[w];\n        if token == self.fence || !CHECK_TOKEN {\n            Self {\n                ..self,\n                live: if w == A { IndexA } else { IndexB },\n                request: self.request.update(w, Applied),\n                last_delivery: Some(w),\n            }\n        } else {\n            Self {\n                ..self,\n                request: self.request.update(w, Rejected),\n                last_delivery: Some(w),\n            }\n        }\n    }\n\n    action next(self) -> State {\n        any { self.expire(), self.acquire_b(), any w: Worker { self.submit(w), self.deliver(w) } }\n    }\n\n    // Induction relates the fence to the token already in flight.\n    fn grant_numbers(self) -> Bool {\n        self.fence == (if self.lease == Held(B) { 2 } else { 1 })\n        && match self.request[A] {\n            Queued(token) => token == 1,\n            _ => true,\n        }\n    }\n\n    fn reject_stale(self, next: State) -> Bool {\n        self.lease == Held(B)\n        && steps_to(self.deliver(A), next)\n        ==> next.request[A] == Rejected && next.live == self.live\n    }\n\n    fn b_then_a() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.request[B] == Applied && s.lease == Held(B) && s.last_delivery == Some(A)\n            }\n        )\n    }\n\n    fn between_leases() -> Temporal {\n        possibly(\n            fn(s: State) {\n                s.lease == Vacant && s.last_delivery == Some(A) && s.live == IndexA\n            }\n        )\n    }\n}\n\nmodel safety {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    inductive = [State::grant_numbers];\n    step_properties = [State::reject_stale];\n    deadlock = false;\n}\n\n// A store that publishes whatever arrives.\nmodel unfenced {\n    ..safety;\n    const CHECK_TOKEN = false;\n}\n\n// Search for delivery orders independently of the safety property.\nmodel delayed {\n    const CHECK_TOKEN = true;\n    init = State::init;\n    next = State::next;\n    properties = [State::b_then_a];\n    deadlock = false;\n}\n\nmodel gap {\n    ..delayed;\n    properties = [State::between_leases];\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "catalogue",
+            "kind": "component",
+            "name": "Catalogue store"
+          },
+          {
+            "id": "fence",
+            "from": "lease",
+            "to": "catalogue",
+            "title": "A new lease advances the fence"
+          },
+          {
+            "id": "grant",
+            "from": "lease",
+            "to": "publisher",
+            "title": "A publisher acquires a lease"
+          },
+          {
+            "id": "lease",
+            "kind": "component",
+            "name": "Lease service"
+          },
+          {
+            "id": "publisher",
+            "kind": "component",
+            "name": "Search publisher"
+          },
+          {
+            "id": "write",
+            "from": "publisher",
+            "to": "catalogue",
+            "title": "A queued write reaches the catalogue"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "entity:index-lease",
+            "meaning": "The lease names the worker allowed to submit an index update. It can also be vacant.",
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Lease,",
+                "lines": [
+                  24
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "entity:catalogue-entry",
+            "meaning": "One entry names the index that serves queries. Its fence records the latest grant number installed at the store.",
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "live: Index,",
+                "lines": [
+                  27
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "fence: Nat,",
+                "lines": [
+                  25
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "assumption:grant-order",
+            "meaning": "Each grant installs a strictly larger fence at the store in the same transaction. A grant number cannot be reused or rolled back.",
+            "dependsOn": [
+              "entity:index-lease",
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "fence: self.fence + 1,",
+                "lines": [
+                  67
+                ]
+              }
+            ],
+            "failsWhen": "A restored store forgets the last grant number, or a grant becomes visible before its fence.",
+            "theory": "forma/lease"
+          },
+          {
+            "id": "action:grant-b",
+            "meaning": "When the lease is vacant, the store grants it to B and advances its fence.",
+            "dependsOn": [
+              "assumption:grant-order"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "action acquire_b(self) -> State",
+                "lines": [
+                  62
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "action:submit-index",
+            "meaning": "The current holder queues a request to publish its index. The request carries the grant number observed at submission.",
+            "dependsOn": [
+              "entity:index-lease",
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "require self.lease == Held(w);",
+                "lines": [
+                  44
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "request: self.request.update(w, Queued(self.fence)),",
+                "lines": [
+                  48
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "assumption:atomic-publication",
+            "meaning": "The store serialises each complete delivery with grants and other deliveries. No grant can intervene inside a delivery.",
+            "dependsOn": [
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "action deliver(self, w: Worker) -> State",
+                "lines": [
+                  72
+                ]
+              }
+            ],
+            "failsWhen": "A delivery reads the fence, pauses and writes after another grant has committed.",
+            "theory": "forma/lease"
+          },
+          {
+            "id": "action:deliver-index",
+            "meaning": "The store compares the request token with its fence. A match publishes the sender’s index. A mismatch marks the request Rejected and leaves the pointer unchanged.",
+            "dependsOn": [
+              "action:submit-index",
+              "assumption:atomic-publication"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "require let Queued(token) = self.request[w];",
+                "lines": [
+                  73
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "if token == self.fence || !CHECK_TOKEN {",
+                "lines": [
+                  74
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "request: self.request.update(w, Rejected),",
+                "lines": [
+                  84
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "live: if w == A { IndexA } else { IndexB },",
+                "lines": [
+                  77
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "property:reject-stale",
+            "meaning": "While B holds the lease, the store must reject any delivery from A and leave the live index unchanged.",
+            "dependsOn": [
+              "action:grant-b",
+              "action:deliver-index",
+              "assumption:grant-order",
+              "assumption:atomic-publication",
+              "assumption:token-kept"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "fn reject_stale(self, next: State) -> Bool",
+                "lines": [
+                  103
+                ]
+              },
+              {
+                "file": "designs/lease.spock",
+                "term": "next.request[A] == Rejected && next.live == self.live",
+                "lines": [
+                  106
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "assumption:token-kept",
+            "meaning": "A queued request keeps the token its sender held at submission.",
+            "failsWhen": "A client library or a proxy refreshes the token when it sends the request again.",
+            "dependsOn": [
+              "entity:index-lease"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "request: self.request.update(w, Queued(self.fence)),",
+                "lines": [
+                  48
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:a-holds",
+            "meaning": "A holds grant 1. Submitting an update leaves the lease with A.",
+            "dependsOn": [
+              "entity:index-lease"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Held(A),",
+                "lines": [
+                  35
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:vacant",
+            "meaning": "A’s lease has expired. The store still has fence 1 and may receive an earlier request.",
+            "dependsOn": [
+              "entity:index-lease",
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Vacant,",
+                "lines": [
+                  56
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "state:b-holds",
+            "meaning": "B holds grant 2. The grant alone leaves the live index unchanged.",
+            "dependsOn": [
+              "entity:index-lease",
+              "entity:catalogue-entry"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "lease: Held(B),",
+                "lines": [
+                  66
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          },
+          {
+            "id": "action:expire-lease",
+            "meaning": "Expiry stops new submissions by A. It leaves the fence, the live index and any queued update intact.",
+            "dependsOn": [
+              "entity:index-lease"
+            ],
+            "bindings": [
+              {
+                "file": "designs/lease.spock",
+                "term": "action expire(self) -> State",
+                "lines": [
+                  52
+                ]
+              }
+            ],
+            "theory": "forma/lease"
+          }
+        ],
+        "watched": []
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "lease.spock",
+        "model": "unfenced",
+        "outcome": {
+          "kind": "step_property",
+          "name": "State::reject_stale"
+        },
+        "distinct": 12,
+        "generated": 12,
+        "depth": 5,
+        "seconds": 0.00023075,
+        "unchecked": [],
+        "trace": [
+          {
+            "action": null,
+            "args": [],
+            "state": {
+              "lease": {
+                "Held": "A"
+              },
+              "fence": 1,
+              "request": [
+                [
+                  "A",
+                  "Unsent"
+                ],
+                [
+                  "B",
+                  "Unsent"
+                ]
+              ],
+              "live": "Original",
+              "last_delivery": "None"
+            }
+          },
+          {
+            "action": "State::submit",
+            "args": [
+              "A"
+            ],
+            "state": {
+              "lease": {
+                "Held": "A"
+              },
+              "fence": 1,
+              "request": [
+                [
+                  "A",
+                  {
+                    "Queued": 1
+                  }
+                ],
+                [
+                  "B",
+                  "Unsent"
+                ]
+              ],
+              "live": "Original",
+              "last_delivery": "None"
+            }
+          },
+          {
+            "action": "State::expire",
+            "args": [],
+            "state": {
+              "lease": "Vacant",
+              "fence": 1,
+              "request": [
+                [
+                  "A",
+                  {
+                    "Queued": 1
+                  }
+                ],
+                [
+                  "B",
+                  "Unsent"
+                ]
+              ],
+              "live": "Original",
+              "last_delivery": "None"
+            }
+          },
+          {
+            "action": "State::acquire_b",
+            "args": [],
+            "state": {
+              "lease": {
+                "Held": "B"
+              },
+              "fence": 2,
+              "request": [
+                [
+                  "A",
+                  {
+                    "Queued": 1
+                  }
+                ],
+                [
+                  "B",
+                  "Unsent"
+                ]
+              ],
+              "live": "Original",
+              "last_delivery": "None"
+            }
+          },
+          {
+            "action": "State::deliver",
+            "args": [
+              "A"
+            ],
+            "state": {
+              "lease": {
+                "Held": "B"
+              },
+              "fence": 2,
+              "request": [
+                [
+                  "A",
+                  "Applied"
+                ],
+                [
+                  "B",
+                  "Unsent"
+                ]
+              ],
+              "live": "IndexA",
+              "last_delivery": {
+                "Some": "A"
+              }
+            }
+          }
+        ],
+        "expected": "ok",
+        "expectation_matched": false,
+        "passed": false
+      },
+      "properties": [
+        {
+          "kind": "inductive",
+          "name": "State::grant_numbers"
+        },
+        {
+          "kind": "step property",
+          "name": "State::reject_stale"
+        }
+      ],
+      "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "CHECK_TOKEN",
+          "value": "false"
+        }
+      ],
+      "outcome": "counterexample",
+      "detail": "Spock check found a run in model unfenced that violates step property State::reject_stale. 12 distinct states, 12 generated, depth 5.",
+      "steps": [
+        {
+          "label": "Initial state",
+          "values": {
+            "lease": {
+              "Held": "A"
+            },
+            "fence": 1,
+            "request": [
+              [
+                "A",
+                "Unsent"
+              ],
+              [
+                "B",
+                "Unsent"
+              ]
+            ],
+            "live": "Original",
+            "last_delivery": "None"
+          }
+        },
+        {
+          "label": "State::submit(\"A\")",
+          "values": {
+            "lease": {
+              "Held": "A"
+            },
+            "fence": 1,
+            "request": [
+              [
+                "A",
+                {
+                  "Queued": 1
+                }
+              ],
+              [
+                "B",
+                "Unsent"
+              ]
+            ],
+            "live": "Original",
+            "last_delivery": "None"
+          }
+        },
+        {
+          "label": "State::expire",
+          "values": {
+            "lease": "Vacant",
+            "fence": 1,
+            "request": [
+              [
+                "A",
+                {
+                  "Queued": 1
+                }
+              ],
+              [
+                "B",
+                "Unsent"
+              ]
+            ],
+            "live": "Original",
+            "last_delivery": "None"
+          }
+        },
+        {
+          "label": "State::acquire_b",
+          "values": {
+            "lease": {
+              "Held": "B"
+            },
+            "fence": 2,
+            "request": [
+              [
+                "A",
+                {
+                  "Queued": 1
+                }
+              ],
+              [
+                "B",
+                "Unsent"
+              ]
+            ],
+            "live": "Original",
+            "last_delivery": "None"
+          }
+        },
+        {
+          "label": "State::deliver(\"A\")",
+          "values": {
+            "lease": {
+              "Held": "B"
+            },
+            "fence": 2,
+            "request": [
+              [
+                "A",
+                "Applied"
+              ],
+              [
+                "B",
+                "Unsent"
+              ]
+            ],
+            "live": "IndexA",
+            "last_delivery": {
+              "Some": "A"
+            }
+          }
+        }
+      ],
+      "expected": "counterexample",
+      "asExpected": true,
+      "required": "State::reject_stale"
     }
   ],
   "after": [],
-  "digest": "20e478dffb4192e654b5cffb31f854e9975d007b8ee34ee7e48084054eb75a8b"
+  "digest": "faff2ac90f305ed46aaaac6f227c72ee23bc0c0bdce2837d1a043d6585b4fe6b"
 }

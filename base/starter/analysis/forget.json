@@ -3,6 +3,9 @@
   "operation": "check",
   "model": "service",
   "target": "forget",
+  "examines": [
+    "one-change"
+  ],
   "scope": "One request, one lost reply and at most two attempts.",
   "limits": [
     "No distinct client requests, timeouts or concurrent writers."

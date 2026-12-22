@@ -68,6 +68,7 @@ test('dependent conclusions keep the cited text and must be revised if that text
   await doIt(...choice('requests'), '--replace');
   const changed = await doIt('read', 'storage');
   assert.equal(changed.findings[0].from[0].state, 'changed');
+  assert.deepEqual(changed.findings[0].reasons, [`Cited finding ${base} was judged again, with the same conclusion.`]);
   const confirm = (name) => doIt('confirm', name, 'finding', 'retention', '--because', 'The same argument applies.');
   await confirm('storage');
   await confirm('session');
@@ -79,6 +80,9 @@ test('dependent conclusions keep the cited text and must be revised if that text
   assert.equal(citation.conclusion, before.conclusion);
   assert.equal(citation.currentConclusion, sentence);
   assert.ok(print('handoff', handoff).includes(sentence));
+  const review = await doIt('review', 'storage');
+  assert.deepEqual(review.work[0].wordChanges, [{ reason: `Cited finding ${base} changed.`, field: 'conclusion', before: before.conclusion, after: sentence }]);
+  assert.match(print('review', review), /Conclusion as cited · A lost reply can cause a retry\.\n {6}Conclusion now · The caller remembers the key/);
   await assert.rejects(confirm('storage'), /cited conclusion changed/);
   const revised = await doIt(...choice('storage'), '--replace');
   assert.equal(revised.from[0].conclusion, sentence);

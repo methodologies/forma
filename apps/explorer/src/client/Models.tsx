@@ -1,16 +1,24 @@
+import { unfollowed } from '../../../../library/src/wording.mjs';
+import { Assumptions } from './components/Assumptions.tsx';
 import { SubjectLink } from './components/links.tsx';
 import { Filters, ids, sections, theoryLabel, visible } from './Filters.tsx';
 import type { Sheet, Subject, Theory } from '../domain/reading.ts';
 import { partAt, partName, representation } from '../domain/system.ts';
-import { Empty, Evidence, Fold, Missing, Passage, Pick, Rule, To } from './primitives.tsx';
+import { Empty, Evidence, Fold, Label, Missing, Passage, Pick, Rule, To } from './primitives.tsx';
 import { modelAt, position, systemAt, type Go, type Route } from './route.ts';
+
+// A model names an assumption without its type. Both lists bring a term
+// into every experiment that starts from the model.
+function relies(m: Theory['models'][number], id: string) {
+  return !!m.uses?.includes(id) || !!m.assumes?.some((name) => 'assumption:' + name === id);
+}
 
 function Details({ t, s, sheet }: { t: Theory; s: Subject; sheet: Sheet }) {
   const meanings = sheet.subjects.find((v) => v.id === s.id)?.meanings;
   const term = meanings?.find((v) => v.theory === t.key);
   const others = meanings?.filter((v) => v.theory !== t.key);
   const experiments = t.experiments.filter((q) => term?.experiments.includes(q.id));
-  const models = t.models.filter((m) => m.uses?.includes(s.id));
+  const models = t.models.filter((m) => relies(m, s.id));
   return <Passage margin={<>
     {s.bindings?.map((b, i) => {
       const m = t.models.find((m) => m.file === b.file);
@@ -28,7 +36,7 @@ function Details({ t, s, sheet }: { t: Theory; s: Subject; sheet: Sheet }) {
       {models.map((m) => <p key={m.id}><To to={{ theory: t.key, view: 'models', model: m.id, subject: s.id }}>
         {m.id}</To></p>)}</>}
     {experiments.length > 0 && <><h4>Used by</h4>
-      {experiments.map((q) => <Evidence key={q.id} theory={t.key} id={q.id} run={q.run} outcome={q.outcome} />)}</>}
+      {experiments.map(({ id, run, outcome, restrictions }) => <Evidence key={id} theory={t.key} {...{ id, run, outcome, restrictions }} />)}</>}
     {term?.consumers.map((c) => <div key={c.theory}>
       <h4>Imported by <span className="exactPath">{theoryLabel(c.theory)}</span></h4>
       {c.experiments.map((id) => <Evidence key={id} theory={c.theory} id={id} />)}
@@ -42,6 +50,8 @@ function Details({ t, s, sheet }: { t: Theory; s: Subject; sheet: Sheet }) {
     <h3>{s.id}</h3><p>{s.meaning}</p>
     {s.refersTo && <SubjectLink system={sheet.system} address={s.refersTo} />}
     {s.failsWhen && <p><strong>Fails when</strong> {s.failsWhen}</p>}
+    {sheet.gaps.filter((g) => ['assumption', 'property'].includes(g.kind) && g.id === s.id && (g.owner ?? g.theory) === t.key)
+      .map((g) => <p className="asideText" key={g.message}>{g.message}</p>)}
     {s.dependsOn?.map((key) => <p key={key}>Depends on <To to={{ theory: t.key, view: 'models', subject: key }}>{key}</To></p>)}
     {!!others?.length && <>
       <h4>Meanings elsewhere</h4>
@@ -71,17 +81,17 @@ export function Models({ t, sheet, route, go }: { t: Theory; sheet: Sheet; route
   const here = { theory: t.key, view: 'models', part: route.part } as const;
   // A subject can have a precise source binding, a model-level use, both or neither.
   const bound = focus?.bindings?.map((b) => t.models.find((m) => m.file === b.file)).find((m) => m);
-  const linked = bound ?? (focus && t.models.find((m) => m.uses?.includes(focus.id)));
+  const linked = bound ?? (focus && t.models.find((m) => relies(m, focus.id)));
   const m = route.model ? t.models.find((m) => m.id === route.model) : focus ? linked : models[0];
   const filters = <Filters {...{ groups, route, go }} label="models and subjects" />;
   if (route.subject && !named) return <>{filters}<Missing item="Subject" to={here}>Read this theory’s vocabulary</Missing></>;
   if (route.model && !m) return <>{filters}<Missing item="Model" to={here}>Read this theory’s models</Missing></>;
-  if (named && m && !named.bindings?.some((b) => b.file === m.file) && !m.uses?.includes(named.id)) {
+  if (named && m && !named.bindings?.some((b) => b.file === m.file) && !relies(m, named.id)) {
     return <>{filters}<Missing item="Model connection" to={{ ...here, subject: named.id }}>Read {named.id}</Missing></>;
   }
   if (filtering && !keep.size) return <>{filters}<p className="empty">No matching models or subjects.</p></>;
   const chosen = focus ?? list.find((s) => s.bindings?.some((b) => b.file === m?.file))
-    ?? list.find((s) => m?.uses?.includes(s.id)) ?? (!m ? list[0] : undefined);
+    ?? list.find((s) => m && relies(m, s.id)) ?? (!m ? list[0] : undefined);
   const lines = m?.source?.split(/\r?\n/);
   const terms = chosen?.bindings?.filter((b) => b.file === m?.file).map((b) => b.term) ?? [];
   const requested = position(route.line, -1);
@@ -122,6 +132,9 @@ export function Models({ t, sheet, route, go }: { t: Theory; sheet: Sheet; route
           <To key={id} to={{ ...here, model: m.id, subject: id }}>{id}</To>)}</span></p>}
         {!!m.sources?.length && <p className="caption">Imported sources · <span className="jumps">{m.sources.map((ref) =>
           <To key={ref} to={modelAt(ref)}>{theoryLabel(ref)}</To>)}</span></p>}
+        {(!!m.assumptions?.length || m.incomplete) && <dl><Label title="Built into the model">
+          <Assumptions items={m.assumptions ?? []} theory={t.key} system={sheet.system} />
+          {m.incomplete && <p>{unfollowed}</p>}</Label></dl>}
         {lines ? <pre tabIndex={0} className="source numbered">{lines.map((line, i) =>
           <span key={i} data-destination={i === requested ? '' : undefined} tabIndex={i === requested ? -1 : undefined}
             className={i === requested || terms.some((term) => line.includes(term)) ? 'bound' : ''}>

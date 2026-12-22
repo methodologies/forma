@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFile } from 'node:child_process';
-import { cpSync, existsSync, linkSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, linkSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { readNavigation, readProject } from '../../../library/src/index.mjs';
-import { dependencies, impact } from '../../../library/src/dependencies.mjs';
+import { consequences, dependencies } from '../../../library/src/dependencies.mjs';
 import { projectMap } from '../../../library/src/map.mjs';
 import { allReadings } from '../../../library/src/reading.mjs';
+import { directory } from '../../../library/src/navigation/index.mjs';
 import { format } from '../../../library/src/navigation/schema.mjs';
-import { discover } from '../../../library/src/project.mjs';
+import { decodeText, discover } from '../../../library/src/project.mjs';
+import { unseal } from '../../../library/src/record/json.mjs';
 import { fixture, repository } from './fixture.mjs';
 
 const projectPath = 'forma/.index/forma.sqlite';
@@ -23,6 +25,7 @@ const sample = (t) => {
   f.write('forma/view.json', { format: 1, title: 'Reminders' });
   return f;
 };
+const impact = (project, theories, paths) => consequences(project, theories, paths, dependencies(project, theories));
 const execute = promisify(execFile);
 const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url));
 
@@ -32,8 +35,8 @@ test('one ignored SQLite file contains file roles and relationships, without nat
   const first = await doIt('index');
   assert.equal(first.state, 'refreshed');
   assert.equal(first.file, projectPath);
-  assert.deepEqual(first.counts, { accounts: 2, behaviours: 3, claims: 2,
-    participants: 8, interactions: 5, theories: 2, models: 5, experiments: 19, findings: 5, check_links: 3, meanings: 8, files: 66 });
+  assert.deepEqual(first.counts, { accounts: 3, behaviours: 4, properties: 3, assumptions: 5,
+    participants: 8, interactions: 5, theories: 2, models: 5, experiments: 21, findings: 5, check_links: 3, meanings: 9, files: 78 });
   assert.equal(git('check-ignore', '--', projectPath), projectPath);
   assert(!git('status', '--porcelain', '--untracked-files=all').includes('.index/'));
   const before = readFileSync(indexPath(root));
@@ -65,12 +68,12 @@ test('a theory has navigable declarations before any experiment uses them', asyn
   const { root, doIt, save, write } = sample(t);
   await doIt('init', 'refunds', '--area', 'billing/forma');
   const key = 'billing/forma/theories/refunds';
-  const term = 'premise:duplicate';
+  const term = 'assumption:duplicate';
   const file = key + '/vocabulary.json';
   const model = key + '/designs/fees.spock';
   const app = 'src/notify/notifier.js';
   const local = 'billing/policy.md';
-  save(key, { format: 3, title: 'Refunds after a duplicate reminder', models: [
+  save(key, { format: 4, title: 'Refunds after a duplicate reminder', models: [
     { id: 'ledger', file: 'designs/fees.spock', meaning: 'A complaint opens one ledger entry.' },
   ] });
   write(model, '// Ledger design');
@@ -166,7 +169,7 @@ test('an obsolete index is rebuilt from project files, including each model mean
   write(file, doc);
   const expected = await doIt('view', '--tree');
   const db = new DatabaseSync(indexPath(root));
-  db.exec('ALTER TABLE claims RENAME TO unused_edges; DROP TABLE branches; ALTER TABLE models DROP COLUMN meaning');
+  db.exec('ALTER TABLE properties RENAME TO unused_edges; DROP TABLE branches; ALTER TABLE models DROP COLUMN meaning');
   db.exec('PRAGMA user_version = ' + (format - 1));
   db.close();
   const rebuilt = await doIt('index');
@@ -181,6 +184,44 @@ test('an obsolete index is rebuilt from project files, including each model mean
   assert.equal(current.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'unused_edges'").get(), undefined);
   current.close();
   assert.equal((await doIt('index')).state, 'reused');
+});
+
+test('an index is used again only by the same program, inside the same boundary and after a complete scan', async (t) => {
+  const { root, doIt, read, write } = sample(t);
+  const twice = async () => [(await doIt('index')).state, (await doIt('index')).state];
+  assert.deepEqual(await twice(), ['refreshed', 'reused']);
+  write('elsewhere/forma/view.json', { format: 1, title: 'A project of its own' });
+  assert.deepEqual(await twice(), ['refreshed', 'reused']);
+  // Another version can read the same files in another way.
+  const home = join(import.meta.dirname, '../../..'), other = fixture(t).root;
+  for (const path of ['library', 'base', 'apps/cli/package.json', 'apps/cli/src']) cpSync(join(home, path), join(other, path), { recursive: true });
+  const theirs = async () => JSON.parse((await execute(process.execPath, [join(other, 'apps/cli/src/cli.mjs'), 'index', '--json'], { cwd: root })).stdout).state;
+  assert.equal(await theirs(), 'reused', 'a copy of this program');
+  appendFileSync(join(other, 'library/src/version.mjs'), '// Another version.\n');
+  assert.equal(await theirs(), 'refreshed');
+  // A second fault in a file would hide behind the first one.
+  const entry = 'forma/components/queue/assumptions/extra.json', problem = async () => (await doIt('index')).issues[0].reasons[0];
+  write(entry, '{');
+  assert.doesNotMatch(await problem(), /needs/);
+  write(entry, { title: 'Extra' });
+  assert.match(await problem(), /statement needs text/);
+  rmSync(join(root, entry));
+  const lost = 'forma/attempts/analysis/possibilities.json';
+  write(lost, { ...JSON.parse(read(lost)), examines: ['queue/nothing'] });
+  assert.deepEqual(await twice(), ['refreshed', 'refreshed']);
+});
+
+test('a change while the index is built is never kept as what was there before', (t) => {
+  const { root, read, write } = sample(t);
+  const app = 'src/scheduler/scheduler.js', source = read(app);
+  // The history is read after the files have been compared.
+  directory(discover(root), () => (data, label) => {
+    write(app, source + '// In between.\n');
+    return unseal(decodeText(data), label);
+  });
+  write(app, source);
+  const project = discover(root);
+  assert.deepEqual(readNavigation(root, { kind: 'impact', paths: [app] }), { issues: [], ...impact(project, allReadings(project).theories, [app]) });
 });
 
 test('only a recognised, disposable index can be replaced', async (t) => {
@@ -206,6 +247,54 @@ test('only a recognised, disposable index can be replaced', async (t) => {
     rmSync(file);
     assert.equal((await doIt('index')).state, 'refreshed');
   }
+});
+
+test('a database that somebody else keeps in this place is read around and never written', async (t) => {
+  const { root, doIt } = sample(t);
+  const expected = await doIt('view', '--tree'), file = indexPath(root);
+  const notes = "CREATE TABLE notes (body TEXT); INSERT INTO notes VALUES ('Leave this alone');";
+  // A stranger first, then a copy of Forma's own index that is no longer one.
+  for (const [mine, change] of [
+    [false, notes], [false, notes + 'PRAGMA user_version = 3'], [false, notes + 'PRAGMA user_version = ' + format], [false, 'PRAGMA application_id = 77'],
+    [true, 'PRAGMA application_id = 77'], [true, notes + 'CREATE TRIGGER tidy AFTER INSERT ON notes BEGIN DELETE FROM notes; END'],
+  ]) {
+    rmSync(file);
+    if (mine) assert.equal((await doIt('index')).state, 'refreshed');
+    const db = new DatabaseSync(file);
+    db.exec(change);
+    db.close();
+    const bytes = readFileSync(file);
+    assert.equal((await doIt('index')).state, 'memory', change);
+    assert.deepEqual(await doIt('view', '--tree'), expected);
+    assert.deepEqual(readFileSync(file), bytes, change);
+  }
+  // Behind a link the index of another project would be rewritten for this one.
+  const other = join(fixture(t).root, 'other.sqlite');
+  for (const link of [symlinkSync, linkSync]) {
+    rmSync(file);
+    assert.equal((await doIt('index', '--rebuild')).state, 'refreshed');
+    const db = new DatabaseSync(file);
+    db.exec("UPDATE reading SET inputs = 'another project'");
+    db.close();
+    renameSync(file, other);
+    link(other, file);
+    const bytes = readFileSync(other);
+    assert.equal((await doIt('index')).state, 'memory', link.name);
+    assert.deepEqual(readFileSync(other), bytes, link.name);
+  }
+});
+
+test('an index never keeps a reading of files that changed while they were read', async (t) => {
+  const { root, doIt, read, write } = sample(t);
+  const app = 'src/scheduler/scheduler.js';
+  // The reader asks how to decode a record after it has listed the files.
+  const reading = directory(discover(root), () => write(app, read(app) + '// A later edit\n'));
+  assert.equal(reading.theories.length, 2);
+  assert.equal(reading.stamp, null);
+  const db = new DatabaseSync(indexPath(root), { readOnly: true });
+  assert.equal(db.prepare('SELECT count(*) AS n FROM reading').get().n, 0);
+  db.close();
+  assert.equal((await doIt('index')).state, 'refreshed');
 });
 
 test('a damaged row, missing cache, foreign file or link never wins over the project files', async (t) => {

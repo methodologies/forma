@@ -1,141 +1,165 @@
-# Connect a finding and a commitment
+# Connect Intent
 
-A snooze should cause one further notification ten minutes later.
-Start from [the Check](#start-from-a-check) to see which part the
-experiments address. Start from [the finding](#start-from-a-finding)
-when a discovery suggests a change to the promise.
+Use this guide when a commitment in Intent and an experiment in Forma are
+about the same thing. A **Check** is one statement of a commitment that an
+observation can refute. Its owner says how it is decided, by a test or by a
+reader's judgement.
 
-## Start from a Check
+A **Check link** says which experiments bear on a Check and what they leave
+open. A **proposal** goes the other way, from a finding to a change somebody
+else decides.
 
-Work in a disposable copy of [`examples/reminders`](../../examples/reminders/README.md).
-Use the [CLI](set-up.md) to read the existing links. The Check ID
-combines the Intent layer, record and Check name. Keep the shell
-variable `key` for the commands in this section.
+Neither applies a Check. Only the method its owner recorded in Intent does
+that.
+
+[Prepare](#prepare-the-collection) · [See what is linked](#see-what-is-linked) ·
+[Link](#link-experiments-to-a-check) · [Renew](#renew-a-link-after-a-change) ·
+[Propose](#propose-a-change) · [Record](#record-an-accepted-decision)
+
+## Prepare the collection
+
+1. If the project has no `intent/` folder yet, run `forma intent start` at
+   its root.
+2. Open `intent/intent.json`. `code` lists the folders whose code Intent
+   covers, and a new collection covers the whole project. Name the folders of
+   the software instead, and leave `forma/` out.
+3. If no record makes the commitment yet, [write it](#record-an-accepted-decision)
+   with a Check in it. Every step below needs one.
+
+In Intent, covered code may not name a Check, and every link in `forma/`
+names one. Forma therefore makes no link while the collection covers that
+folder.
+
+**Example.** The file of a shop with its software in `src` and its tests in
+`tests`.
+
+```json
+{ "name": "shop", "code": ["src", "tests"], "packs": [] }
+```
+
+## See what is linked
+
+```sh
+forma checks
+forma checks --linked
+forma handoff CHECK
+```
+
+The first counts Checks by **layer**, the kind of record they stand in. The
+second lists the connected ones with their full IDs, and `forma checks --all`
+lists the others too. The third gathers the evidence for one Check from
+every theory. Read **Limit** under each theory against the words of the
+Check. The tied tests are named, and their results are elsewhere.
+
+If the project holds several Intent collections, choose one with
+`--intent-root DIR`, the folder that contains `intent/`.
+
+## Link experiments to a Check
+
+1. Read the whole record that owns the Check. Its edge cases often say
+   where your experiments stop.
+2. Find the part of the Check your experiments bear on. If a component
+   should keep the precise version for good, [write it as a
+   property](describe-a-component.md#refer-to-a-commitment-in-intent)
+   first.
+3. Make the link. Give the full list of experiments, the reason and what
+   stays open.
+
+   ```sh
+   forma link THEORY CHECK --on ID,ID \
+     --because "TEXT" --limits "TEXT"
+   ```
+
+4. If the reason depends on other Intent records, name them in `--relies`.
+
+A link can name experiments that have not run yet, and it can name one that
+refutes the statement. The link is about relevance.
+
+## Renew a link after a change
+
+`forma review` lists a link when the Check, its record, the tie to a test, a
+record in `--relies` or one of the experiments changed. An edit inside a test
+changes nothing here.
+
+1. Compare the words. Each changed sentence is printed as it was at linking
+   and as it stands now. An edit elsewhere in the record is named alone, so
+   compare that file in Git.
+
+   ```sh
+   forma handoff CHECK
+   ```
+
+2. Decide which experiments still address it.
+3. Choose one of these.
+
+| What changed | Your reason | Use |
+| --- | --- | --- |
+| An experiment and nothing else | Still holds | `forma confirm THEORY link CHECK --because "TEXT"` |
+| The Check, its record, the tie to a test or a record in `--relies` | Still holds | `forma link … --renew` |
+| Any of these | Has to be revised | `forma link … --because "TEXT"` |
+| The Check no longer fits | | `forma unlink THEORY CHECK` |
+
+`link` replaces the whole list and the whole limit every time. An
+experiment you leave out is dropped, and the output names it. Records in
+`--relies` stay unless you give new ones or `--clear-relies`.
+
+When the same Check ID is linked at two roots, add `--intent-root` to every
+one of these commands. A collection that has appeared nearer to the theory
+never takes over an existing link.
+
+## Propose a change
+
+A discovery can show that a promise is missing or says too much.
+
+1. Read the finding, including what would reopen it.
+2. Draft the change for the layer its owner would edit. That is `behavior`,
+   `assurance`, `blueprint`, `description` or `discipline`.
+
+   ```sh
+   forma propose THEORY FINDING --layer behavior --text "TEXT"
+   ```
+
+3. Take the draft to that person. It carries the histories, the
+   assumptions, the limits and what would reopen the finding.
+
+The command prints a draft and changes nothing. A warning at the top means
+that the evidence needs review first.
+
+## Record an accepted decision
+
+With permission to edit the collection, change the record in `intent/`, or
+start one.
+
+```sh
+forma intent create behavior "TITLE"
+forma intent validate
+```
+
+Everything after `intent` belongs to the bundled Intent command, and it can
+write files. Then link the experiments to the new Check in a separate step.
+
+## Example of one Check and two theories
+
+In Reminders, a Check promises one further notification ten minutes after a
+snooze, within five seconds. Work in `examples/reminders`.
 
 ```sh
 key=behavior:snoozed-reminder-comes-back-once:once-after-ten-minutes
 forma --project . handoff "$key"
 ```
 
-Read **Limit** under each theory against the
-[owning Behavior](../../examples/reminders/intent/behavior/snoozed-reminder-comes-back-once.md).
-For a snooze at 09:02 the Check calls for one notification between
-09:12:00 and 09:12:05, then none in the following hour.
+Two theories link to it, and neither settles it. `attempts` covers a start
+at 09:13, after the promised moment. `occurrences` covers a prototype
+without a clock. The limits say so. The test tied to the Check advances a
+clock and measures the time, and applying the Check means running that
+test.
 
-- `attempts` covers a **late start**. The app reopens at 09:13 and
-  asks the notifier to send. The Behavior describes this case
-  separately. It cannot demonstrate the five-second window.
-- `occurrences` investigates a **proposal**. The provider can accept
-  a snoozed occurrence separately from a retry. The prototype has
-  no clock and cannot show what a person saw.
-
-Under **Tests named by Intent** find
-[`comes back once`](../../examples/reminders/tests/reminders/snooze.test.js).
-It checks request times and counts at the sample notifier as the
-test advances the clock.
-
-To **apply a Check**, use the method its owner recorded under
-**Applied by** to judge the change. Here that means running the
-named test on the changed app and reading its result. The handoff
-only names the test. A Check that calls for judgement still needs
-its judge, even if a test supplies evidence. Linking experiments
-or confirming a link gives no verdict on the Check.
-
-For the timing argument alone, see [the open app and polling
-worker](../../base/deadline.md) or run `forma guide deadline`.
-
-To find other commitments, use `forma --project . checks` for counts
-by layer and `forma --project . checks behavior: --linked` for linked
-Behavior Checks. `checks --all` includes unlinked Checks. `view checks`
-follows the linked Checks through the project's views.
-
-## Revise a link
-
-In the same copy, `forma --project . handoff "$key" --json` gives
-the saved scope. The link from `attempts` covers `snoozed`,
-`after-snooze` and `driver`. The edit below deliberately drops
-`driver` to keep just the model witness and the recording.
-Use it only with permission to replace the link.
+On a copy, you could narrow the first link to the model and the recording.
 
 ```sh
 forma --project . link attempts "$key" --on snoozed,after-snooze \
-  --because "A snooze at 09:02 can cause a late notifier request on reopening at 09:13." \
-  --limits "The observer sees requests. The exact on-time case and subsequent hour remain open."
-forma --project . handoff "$key"
+  --because "A snooze at 09:02 can cause a late request when the app opens again at 09:13." \
+  --limits "The observer sees requests. The on-time case and the hour after it stay open."
 ```
 
-To keep the previous rationale when renewing after a change, replace
-`--because TEXT` with `--renew`. Both forms replace the entire
-experiment list and the limits. For example, `--on once` drops
-`retry` from a link that covered `once,retry`. Give `--limits` in
-full. Check the scope in the acknowledgement.
-Use `--relies ID,ID` for additional records the connection depends on.
-At the same address, both replacement and renewal keep the earlier
-list by default. Supply `--relies` to replace that list or
-`--clear-relies` to clear it. `unlink` removes only that theory's
-saved connection.
-
-For several Intent collections use `--intent-root PATH` to select the
-directory containing `intent/`. For example, `--intent-root checkout`
-selects `checkout/intent/intent.json`. The root and Check ID together
-identify the connection. A new collection can be nearer than the one
-the author linked. If the same theory already links this ID outside
-the nearest collection, select the root explicitly to add, revise or
-renew a link. With two links, name the root on `confirm` and `unlink`
-too. Use `forma review` to see the owner and copy its handoff command.
-
-A new collection can have the same Check ID and a different claim.
-`forma checks --linked` and `forma handoff CHECK` use one collection.
-They list connections to the same ID elsewhere separately. A theory
-handoff shows each saved address and its dependencies. These reads
-leave the Intent index alone.
-
-For example, if the connection still belongs to the project root,
-review the Check there before renewing it. A changed Check rules
-out `confirm`. The original reason can still apply to part of it.
-
-```sh
-forma --project . handoff "$key" --intent-root .
-forma --project . link attempts "$key" --intent-root . --renew \
-  --on snoozed,after-snooze \
-  --limits "The observer sees requests. The on-time case and subsequent hour remain open."
-```
-
-## Start from a finding
-
-Work in `examples/reminders`. The notifier cannot distinguish the
-two recorded histories. Draft a rule the owner could adopt.
-`propose` prints a draft and leaves Intent untouched.
-
-```sh
-forma --project . read attempts --finding same-requests
-forma --project . propose attempts same-requests --layer behavior \
-  --text "A retry preserves the occurrence. A snooze creates a new one."
-```
-
-Inspect the draft and its evidence. A reopened finding carries a warning,
-including when the meaning of a premise changed and no new run
-exists. Restore an unavailable citation before relying on it.
-The owner decides what counts as delivery, whether two calls are
-ever allowed and where occurrence identity should be recorded. Take an accepted
-decision to the appropriate Intent record in a separate action.
-
-## Record an accepted decision in Intent
-
-Use `forma intent --help` to inspect the bundled CLI. Arguments
-after `intent` belong to Intent and can request writes. An author
-with permission to revise the collection can edit the existing
-Markdown record in `intent/`. If the decision needs a new Behavior,
-`forma --project . intent create behavior "Retries preserve the original effect"`
-starts a record in this collection. Supply the agreed outcome, edge
-cases and Checks under the headings Intent gives you. This command
-does not import the draft or decide any of its open choices.
-
-Run `forma --project . intent validate` for structural feedback. Use
-`forma --project . checks --all` for the full Check ID and link the relevant
-experiments separately. To inspect Intent’s selection for uncommitted
-changes in a Git worktree, run `forma intent checks --list --base HEAD`.
-Without `--list`, that Intent command can write a report form. Even
-an inspection can refresh Intent’s ignored index. See
-[the two directions of work](../../base/intent.md) for the distinction
-between a model property and the application of a Check.
+The output names `driver` as removed, because the list was replaced.

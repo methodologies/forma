@@ -3,14 +3,14 @@
   "theory": "occurrences",
   "kind": "runs",
   "id": "receipt-lifetime",
-  "at": "2026-12-17T23:15:02.600Z",
-  "build": "0.3.0+74568a969656",
+  "at": "2026-12-22T15:57:39.637Z",
+  "build": "0.4.0+f5acc2bb61b7",
   "answers": [
     {
       "id": "accounting",
       "basis": {
-        "execution": "652b593994996e9be52c3bb53914cf4a2510faa9876ee280c8b70195d2cb3fed",
-        "interpretation": "6794aff4fb336ad0c646ea27e338f39096a5850d803f443a9096bc7541d41c25",
+        "execution": "d872641b01796e3dd89f5612bab45e8d20134503b9288a3c57146fa3523ab3a8",
+        "interpretation": "03b150a7e6e919c5cb8e87a9375df8a3f2eda3bdb965b119584fc4861736820e",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -20,7 +20,7 @@
           "sources": [
             {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
           ]
         },
@@ -83,7 +83,7 @@
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
             "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -131,7 +131,7 @@
         "distinct": 6,
         "generated": 6,
         "depth": 6,
-        "seconds": 0.000160375,
+        "seconds": 0.000161709,
         "unchecked": [],
         "trace": [],
         "expected": "ok",
@@ -145,37 +145,34 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [],
       "outcome": "no-counterexample",
-      "detail": "Spock check returned ok for intention. 6 distinct states, 6 generated, depth 6.",
+      "detail": "Spock check returned ok for model intention. 6 distinct states, 6 generated, depth 6.",
       "steps": [],
       "expected": "no-counterexample",
       "asExpected": true
     },
     {
-      "id": "stable",
+      "id": "over-accepted",
       "basis": {
-        "execution": "00fc2719807eacfc99369559bd8e152c5fc2ea170a122045593372c715fccbc1",
-        "interpretation": "55dc36edbdb06ed608c6fe7dd33fe0c1f03f5ecc1f5353c621c0ae8cb7b40377",
+        "execution": "ea32b8ae5f546215ce5b65e1d3d5ae38cc2472b2027aa56f9a48122fc862dd2e",
+        "interpretation": "96e317488d0dab109abbaedb20ad81d581bcaf6ad9988b1c0de246000676556b",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
-          "operation": "refine",
-          "target": "conforms",
-          "entry": "designs/receipt.spock",
+          "operation": "check",
+          "target": "unguarded",
+          "entry": "specifications/promise.spock",
           "sources": [
             {
-              "file": "designs/receipt.spock",
-              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
-            },
-            {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
-          ],
-          "mapping": "refines promise::delivery via Service::visible"
+          ]
         },
         "meaning": {
-          "experiment": "a3da54928598ee8c129039bd65d86148835a7b8f54d76955bdf41cb9184e4cd9",
+          "experiment": "12f5d47287490146facfee6c0cc63a864d6a4887e4fbd512e4d878b5952ad8a1",
           "structure": [
             {
               "ref": "prototype",
@@ -200,67 +197,32 @@
           ],
           "models": [
             {
-              "ref": "forma/occurrences#provider",
-              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
-            },
-            {
               "ref": "forma/occurrences#promise",
-              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+              "hash": "5dffd75f8faa92afe933ac9fd233d841f54e300aed8b212f4d8be79f89fc79e0"
             }
           ],
-          "subjects": [
-            {
-              "ref": "forma/occurrences#premise:receipt",
-              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
-            },
-            {
-              "ref": "forma/occurrences#entity:occurrence",
-              "hash": "0de56028d506ed484c1cf9091dea078dc8df651f73129a3f0c14b612c16e8a4a"
-            }
-          ],
+          "subjects": [],
           "watched": []
         }
       },
       "input": {
         "experiment": {
-          "id": "stable",
-          "statement": "Retaining one key per occurrence preserves the visible delivery contract.",
-          "model": "provider",
-          "operation": "refine",
-          "refinement": {
-            "against": "promise",
-            "spec": "delivery",
-            "via": "Service::visible",
-            "preserves": "Occurrence number, cumulative acceptances and whether the queue considers the current occurrence complete.",
-            "hides": "Repeated calls, missing replies, the internal receipt and the interval before the queue is marked."
+          "id": "over-accepted",
+          "statement": "Each occurrence has at most one acceptance even if the provider never compares its count.",
+          "operation": "check",
+          "model": "promise",
+          "target": "unguarded",
+          "control": {
+            "for": "accounting",
+            "kind": "fault",
+            "name": "Visible::accounting"
           },
-          "scope": "One reminder, one snooze, repeated interruptions and sequential sends. Each provider acceptance and its receipt commit together.",
+          "scope": "Add one acceptance the contract forbids. Keep one reminder and at most one snooze.",
           "limits": [
-            "No overlapping attempts for earlier occurrences, phone display, time bounds or evidence that a particular provider offers this operation."
-          ],
-          "target": "conforms",
-          "uses": [
-            "premise:receipt"
+            "The extra step belongs to this model. It describes no provider."
           ]
         },
         "models": [
-          {
-            "id": "provider",
-            "file": "designs/receipt.spock",
-            "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
-            "imports": [
-              "promise"
-            ],
-            "about": [
-              "receipt",
-              "submit"
-            ],
-            "ref": "forma/occurrences#provider",
-            "path": "forma/occurrences/designs/receipt.spock",
-            "theory": "forma/occurrences",
-            "represents": "proposal",
-            "source": "use promise {}\nconst DISTINCT_KEYS: Bool;\nconst KEEP_RECEIPT: Bool;\n\n// An acceptance and its receipt commit together at the provider.\n// Queue completion can be interrupted independently.\nstruct Service {\n    occurrence: Nat,\n    accepted: Nat,\n    complete: Bool,\n    remembered: Nat,\n    waiting: Bool,\n}\n\nimpl Service {\n    action start() -> Service {\n        Service { occurrence: 1, accepted: 0, complete: false, remembered: 0, waiting: false }\n    }\n    action send(self) -> Service {\n        require !self.complete && !self.waiting;\n        let key = if DISTINCT_KEYS { self.occurrence } else { 1 };\n        let count = if key == self.remembered { self.accepted } else { self.accepted + 1 };\n        Self { ..self, waiting: true, accepted: count, remembered: key }\n    }\n    action interrupt(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, remembered: if KEEP_RECEIPT { self.remembered } else { 0 } }\n    }\n    action mark(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, complete: true }\n    }\n    action snooze(self) -> Service {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Service {\n        any { self.send(), self.interrupt(), self.mark(), self.snooze() }\n    }\n\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.occurrence, accepted: self.accepted, complete: self.complete }\n    }\n    fn finishes() -> Temporal {\n        always(eventually(fn(s: Service) { s.complete }))\n    }\n    fn delivered_again() -> Temporal {\n        possibly(fn(s: Service) { s.occurrence == 2 && s.complete && s.accepted == 2 })\n    }\n}\n\nmodel protocol {\n    const DISTINCT_KEYS = true;\n    const KEEP_RECEIPT = true;\n    init = Service::start;\n    next = Service::next;\n    deadlock = false;\n}\nmodel conforms {\n    ..protocol;\n    refines = [promise::delivery via Service::visible];\n}\nmodel expires {\n    ..conforms;\n    const KEEP_RECEIPT = false;\n}\nmodel same_key {\n    ..conforms;\n    const DISTINCT_KEYS = false;\n}\nmodel second {\n    ..protocol;\n    properties = [Service::delivered_again];\n}\nmodel can_starve {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), weakly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\nmodel recovers {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), strongly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\n\n// The service boundary viewed from the worker.\nspec provider {\n    init = Service::start;\n    next = Service::next;\n}\n"
-          },
           {
             "id": "promise",
             "file": "specifications/promise.spock",
@@ -272,8 +234,8 @@
             "ref": "forma/occurrences#promise",
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
-            "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "represents": "fault",
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -307,77 +269,107 @@
             "within": "prototype"
           }
         ],
-        "subjects": [
-          {
-            "id": "premise:receipt",
-            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
-            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
-            "theory": "forma/occurrences",
-            "bindings": []
-          },
-          {
-            "id": "entity:occurrence",
-            "meaning": "A durable sequence number advances on snooze and stays fixed across an interrupted attempt.",
-            "bindings": [
-              {
-                "file": "designs/receipt.spock",
-                "term": "let key =",
-                "lines": [
-                  21
-                ]
-              }
-            ],
-            "theory": "forma/occurrences"
-          }
-        ],
-        "watched": [],
-        "mapping": "refines promise::delivery via Service::visible"
+        "subjects": [],
+        "watched": []
       },
       "version": "0.18.0",
       "native": {
         "version": 1,
-        "spec": "receipt.spock",
-        "model": "conforms",
+        "spec": "promise.spock",
+        "model": "unguarded",
         "outcome": {
-          "kind": "ok"
+          "kind": "invariant",
+          "name": "Visible::accounting"
         },
-        "distinct": 8,
-        "generated": 10,
-        "depth": 6,
-        "seconds": 0.000167709,
+        "distinct": 4,
+        "generated": 5,
+        "depth": 3,
+        "seconds": 0.00014625,
         "unchecked": [],
-        "trace": [],
+        "trace": [
+          {
+            "action": null,
+            "args": [],
+            "state": {
+              "occurrence": 1,
+              "accepted": 0,
+              "complete": false
+            }
+          },
+          {
+            "action": "Visible::accept",
+            "args": [],
+            "state": {
+              "occurrence": 1,
+              "accepted": 1,
+              "complete": false
+            }
+          },
+          {
+            "action": "Visible::accept_again",
+            "args": [],
+            "state": {
+              "occurrence": 1,
+              "accepted": 2,
+              "complete": false
+            }
+          }
+        ],
         "expected": "ok",
-        "expectation_matched": true,
-        "passed": true
+        "expectation_matched": false,
+        "passed": false
       },
       "properties": [
         {
-          "kind": "step property",
-          "name": "refines promise::delivery via Service::visible"
-        },
-        {
-          "kind": "initial state",
-          "name": "refines promise::delivery via Service::visible: initial states"
+          "kind": "invariant",
+          "name": "Visible::accounting"
         }
       ],
       "fairness": [],
-      "outcome": "no-counterexample",
-      "detail": "Spock check returned ok for conforms. 8 distinct states, 10 generated, depth 6.",
-      "steps": [],
-      "expected": "no-counterexample",
-      "asExpected": true
+      "restrictions": [],
+      "constants": [],
+      "outcome": "counterexample",
+      "detail": "Spock check found a run in model unguarded that violates invariant Visible::accounting. 4 distinct states, 5 generated, depth 3.",
+      "steps": [
+        {
+          "label": "Initial state",
+          "values": {
+            "occurrence": 1,
+            "accepted": 0,
+            "complete": false
+          }
+        },
+        {
+          "label": "Visible::accept",
+          "values": {
+            "occurrence": 1,
+            "accepted": 1,
+            "complete": false
+          }
+        },
+        {
+          "label": "Visible::accept_again",
+          "values": {
+            "occurrence": 1,
+            "accepted": 2,
+            "complete": false
+          }
+        }
+      ],
+      "expected": "counterexample",
+      "asExpected": true,
+      "required": "Visible::accounting"
     },
     {
-      "id": "expired",
+      "id": "stable",
       "basis": {
-        "execution": "411159e409b92b930fe964f06d7fa3321a42251a08b8dc18f68df06cdaaca303",
-        "interpretation": "77ae6a5f5ff214767159f4539f6797a93f74e93859858d4b747722acefbc349c",
+        "execution": "2cd7be5c51c568917ad56140cf139a9bcb9c8335dce37839ea17a9ab8b100c5a",
+        "interpretation": "4ad69427a99c088fb1db19b95f8c64aecadf4012893c82cc7cf346a250770819",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
           "operation": "refine",
-          "target": "expires",
+          "target": "conforms",
           "entry": "designs/receipt.spock",
           "sources": [
             {
@@ -386,13 +378,19 @@
             },
             {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
           ],
           "mapping": "refines promise::delivery via Service::visible"
         },
         "meaning": {
-          "experiment": "49b7c35651832acdff547ebac4feab50903d0c399c4e0595ea8020bb1a9d72fe",
+          "experiment": "12002fa48b8e784f24db68855674855a87adbb8ccb5988b8eedb17bd76a04478",
+          "account": [
+            {
+              "ref": "assumption prototype/receipt-kept",
+              "hash": "86c277d55766a8e08b863bebe795287c6685a7c70051bd192adaee1ba9734e67"
+            }
+          ],
           "structure": [
             {
               "ref": "prototype",
@@ -418,7 +416,279 @@
           "models": [
             {
               "ref": "forma/occurrences#provider",
-              "hash": "7099df772806a2f1a0a62cef0dbbbeae4140a2d0645f417d6f3109886e17213c"
+              "hash": "7d3c21d67b9391f6fb94f865d13dec924e87abe9e7b815d9efcf8aa24da632a9"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#assumption:receipt",
+              "hash": "382bf0fd8642570b031dc142088545ebdf2984e6fe07faaf496abf062caff702"
+            },
+            {
+              "ref": "forma/occurrences#entity:occurrence",
+              "hash": "0de56028d506ed484c1cf9091dea078dc8df651f73129a3f0c14b612c16e8a4a"
+            },
+            {
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "9c95ac8222858315688e3cbf6894ede3eb015a9b53df43ed438ac0611f855f13"
+            }
+          ],
+          "watched": []
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "stable",
+          "statement": "Retaining one key per occurrence preserves the visible delivery contract.",
+          "operation": "refine",
+          "model": "provider",
+          "target": "conforms",
+          "assumes": [
+            "receipt"
+          ],
+          "refinement": {
+            "against": "promise",
+            "spec": "delivery",
+            "via": "Service::visible",
+            "preserves": "Occurrence number, cumulative acceptances and whether the queue considers the current occurrence complete.",
+            "hides": "Repeated calls, missing replies, the internal receipt and the interval before the queue is marked."
+          },
+          "scope": "One reminder, one snooze, repeated interruptions and sequential sends.",
+          "limits": [
+            "No overlapping attempts for earlier occurrences, phone display, time bounds or evidence that a particular provider offers this operation."
+          ]
+        },
+        "models": [
+          {
+            "id": "provider",
+            "file": "designs/receipt.spock",
+            "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
+            "imports": [
+              "promise"
+            ],
+            "assumes": [
+              "one-commit"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#provider",
+            "path": "forma/occurrences/designs/receipt.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "use promise {}\nconst DISTINCT_KEYS: Bool;\nconst KEEP_RECEIPT: Bool;\n\n// An acceptance and its receipt commit together at the provider.\n// Queue completion can be interrupted independently.\nstruct Service {\n    occurrence: Nat,\n    accepted: Nat,\n    complete: Bool,\n    remembered: Nat,\n    waiting: Bool,\n}\n\nimpl Service {\n    action start() -> Service {\n        Service { occurrence: 1, accepted: 0, complete: false, remembered: 0, waiting: false }\n    }\n    action send(self) -> Service {\n        require !self.complete && !self.waiting;\n        let key = if DISTINCT_KEYS { self.occurrence } else { 1 };\n        let count = if key == self.remembered { self.accepted } else { self.accepted + 1 };\n        Self { ..self, waiting: true, accepted: count, remembered: key }\n    }\n    action interrupt(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, remembered: if KEEP_RECEIPT { self.remembered } else { 0 } }\n    }\n    action mark(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, complete: true }\n    }\n    action snooze(self) -> Service {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Service {\n        any { self.send(), self.interrupt(), self.mark(), self.snooze() }\n    }\n\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.occurrence, accepted: self.accepted, complete: self.complete }\n    }\n    fn finishes() -> Temporal {\n        always(eventually(fn(s: Service) { s.complete }))\n    }\n    fn delivered_again() -> Temporal {\n        possibly(fn(s: Service) { s.occurrence == 2 && s.complete && s.accepted == 2 })\n    }\n}\n\nmodel protocol {\n    const DISTINCT_KEYS = true;\n    const KEEP_RECEIPT = true;\n    init = Service::start;\n    next = Service::next;\n    deadlock = false;\n}\nmodel conforms {\n    ..protocol;\n    refines = [promise::delivery via Service::visible];\n}\nmodel expires {\n    ..conforms;\n    const KEEP_RECEIPT = false;\n}\nmodel same_key {\n    ..conforms;\n    const DISTINCT_KEYS = false;\n}\nmodel second {\n    ..protocol;\n    properties = [Service::delivered_again];\n}\nmodel can_starve {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), weakly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\nmodel recovers {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), strongly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\n\n// The service boundary viewed from the worker.\nspec provider {\n    init = Service::start;\n    next = Service::next;\n}\n"
+          },
+          {
+            "id": "promise",
+            "file": "specifications/promise.spock",
+            "meaning": "Each occurrence permits one acceptance. An occurrence can finish only after that acceptance.",
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#promise",
+            "path": "forma/occurrences/specifications/promise.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "prototype",
+            "kind": "component",
+            "name": "Receipt prototype"
+          },
+          {
+            "id": "provider",
+            "kind": "component",
+            "name": "Receipt provider",
+            "within": "prototype"
+          },
+          {
+            "id": "receipt",
+            "from": "provider",
+            "to": "worker",
+            "title": "The provider returns the receipt for that key"
+          },
+          {
+            "id": "submit",
+            "from": "worker",
+            "to": "provider",
+            "title": "The worker submits an occurrence key"
+          },
+          {
+            "id": "worker",
+            "kind": "component",
+            "name": "Delivery worker",
+            "within": "prototype"
+          }
+        ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "prototype/receipt-kept",
+            "role": "assumes",
+            "title": "A receipt outlives every retry",
+            "statement": "The provider keeps its receipt for as long as a retry of that occurrence can still arrive.",
+            "failsWhen": "A retry can outlive the receipt, or reach a provider region that never saw it.",
+            "participants": [
+              "provider"
+            ]
+          }
+        ],
+        "subjects": [
+          {
+            "id": "assumption:receipt",
+            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+            "refersTo": "prototype/receipt-kept",
+            "bindings": [
+              {
+                "file": "designs/receipt.spock",
+                "term": "const KEEP_RECEIPT = true;",
+                "lines": [
+                  54
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "entity:occurrence",
+            "meaning": "A durable sequence number advances on snooze and stays fixed across an interrupted attempt.",
+            "bindings": [
+              {
+                "file": "designs/receipt.spock",
+                "term": "let key =",
+                "lines": [
+                  21
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
+            "bindings": [
+              {
+                "file": "designs/receipt.spock",
+                "term": "Self { ..self, waiting: true, accepted: count, remembered: key }",
+                "lines": [
+                  23
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          }
+        ],
+        "watched": [],
+        "mapping": "refines promise::delivery via Service::visible"
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "receipt.spock",
+        "model": "conforms",
+        "outcome": {
+          "kind": "ok"
+        },
+        "distinct": 8,
+        "generated": 10,
+        "depth": 6,
+        "seconds": 0.000190833,
+        "unchecked": [],
+        "trace": [],
+        "expected": "ok",
+        "expectation_matched": true,
+        "passed": true
+      },
+      "properties": [
+        {
+          "kind": "step property",
+          "name": "refines promise::delivery via Service::visible"
+        },
+        {
+          "kind": "initial state",
+          "name": "refines promise::delivery via Service::visible: initial states"
+        }
+      ],
+      "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "DISTINCT_KEYS",
+          "value": "true"
+        },
+        {
+          "name": "KEEP_RECEIPT",
+          "value": "true"
+        }
+      ],
+      "outcome": "no-counterexample",
+      "detail": "Spock check returned ok for model conforms. 8 distinct states, 10 generated, depth 6.",
+      "steps": [],
+      "expected": "no-counterexample",
+      "asExpected": true
+    },
+    {
+      "id": "expired",
+      "basis": {
+        "execution": "8911740a802752f68815371ffa4652caa6d494ca8f608348e62c227d979f6eb0",
+        "interpretation": "67f177241305b5b889e3ffc423f68c9bd94834b0c9ca8681a866c9c7d9230f63",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "refine",
+          "target": "expires",
+          "entry": "designs/receipt.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
+            }
+          ],
+          "mapping": "refines promise::delivery via Service::visible"
+        },
+        "meaning": {
+          "experiment": "bc0a59ae7f8ce47b61f2245621f9bb3ab2ca366bf51e580cc867ae85d41733e0",
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "701257171b1d1c45596859d9bd451d49c1d6dfca3e2a4cf0e770e98ff0aec6d6"
             },
             {
               "ref": "forma/occurrences#promise",
@@ -429,6 +699,10 @@
             {
               "ref": "forma/occurrences#entity:occurrence",
               "hash": "0de56028d506ed484c1cf9091dea078dc8df651f73129a3f0c14b612c16e8a4a"
+            },
+            {
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "9c95ac8222858315688e3cbf6894ede3eb015a9b53df43ed438ac0611f855f13"
             }
           ],
           "watched": []
@@ -438,8 +712,10 @@
         "experiment": {
           "id": "expired",
           "statement": "The visible delivery contract holds even if an interruption erases the provider receipt.",
-          "model": "provider",
           "operation": "refine",
+          "model": "provider",
+          "target": "expires",
+          "expect": "counterexample",
           "refinement": {
             "against": "promise",
             "spec": "delivery",
@@ -447,12 +723,10 @@
             "preserves": "Occurrence number, cumulative acceptances and whether the queue considers the current occurrence complete.",
             "hides": "Repeated calls, missing replies, the internal receipt and the interval before the queue is marked."
           },
-          "scope": "One reminder, one snooze, repeated interruptions and sequential sends. Each provider acceptance and its receipt commit together.",
+          "scope": "One reminder, one snooze, repeated interruptions and sequential sends.",
           "limits": [
             "No overlapping attempts for earlier occurrences, phone display, time bounds or evidence that a particular provider offers this operation."
-          ],
-          "target": "expires",
-          "expect": "counterexample"
+          ]
         },
         "models": [
           {
@@ -461,6 +735,9 @@
             "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
             "imports": [
               "promise"
+            ],
+            "assumes": [
+              "one-commit"
             ],
             "about": [
               "receipt",
@@ -484,7 +761,7 @@
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
             "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -532,6 +809,21 @@
               }
             ],
             "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
+            "bindings": [
+              {
+                "file": "designs/receipt.spock",
+                "term": "Self { ..self, waiting: true, accepted: count, remembered: key }",
+                "lines": [
+                  23
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
           }
         ],
         "watched": [],
@@ -549,7 +841,7 @@
         "distinct": 5,
         "generated": 5,
         "depth": 4,
-        "seconds": 0.000159792,
+        "seconds": 0.0001885,
         "unchecked": [],
         "trace": [
           {
@@ -612,6 +904,17 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "DISTINCT_KEYS",
+          "value": "true"
+        },
+        {
+          "name": "KEEP_RECEIPT",
+          "value": "false"
+        }
+      ],
       "outcome": "counterexample",
       "detail": "Spock check found a run in model expires that violates step property refines promise::delivery via Service::visible. 5 distinct states, 5 generated, depth 4.",
       "steps": [
@@ -662,8 +965,8 @@
     {
       "id": "reused",
       "basis": {
-        "execution": "c1ed30ef91da57d4108fd075ede130527a784b344b56ceed33f3188986272fdd",
-        "interpretation": "7dcb2a5e7f0cbf41b4960903c27b5dfbd64875072108d92393c0af9fc26354ce",
+        "execution": "741cf9ae698c59444bff2d742f9916c8547164b7fa5d8c2721657b7af7c307b8",
+        "interpretation": "aa13a1c92a373bb494d636f235b706aadcd70279b6c55834da283f06674db957",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -677,13 +980,19 @@
             },
             {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
           ],
           "mapping": "refines promise::delivery via Service::visible"
         },
         "meaning": {
-          "experiment": "8e5fc1e58de8436988dc9c0da0710c250c5c302320887c11ebfd14644d628588",
+          "experiment": "319594ea0b1bb4c47ed1ce8cdecc9e83659e1416f7583feed837171bc4095d87",
+          "account": [
+            {
+              "ref": "assumption prototype/receipt-kept",
+              "hash": "86c277d55766a8e08b863bebe795287c6685a7c70051bd192adaee1ba9734e67"
+            }
+          ],
           "structure": [
             {
               "ref": "prototype",
@@ -709,7 +1018,7 @@
           "models": [
             {
               "ref": "forma/occurrences#provider",
-              "hash": "7099df772806a2f1a0a62cef0dbbbeae4140a2d0645f417d6f3109886e17213c"
+              "hash": "701257171b1d1c45596859d9bd451d49c1d6dfca3e2a4cf0e770e98ff0aec6d6"
             },
             {
               "ref": "forma/occurrences#promise",
@@ -718,12 +1027,16 @@
           ],
           "subjects": [
             {
-              "ref": "forma/occurrences#premise:receipt",
-              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+              "ref": "forma/occurrences#assumption:receipt",
+              "hash": "382bf0fd8642570b031dc142088545ebdf2984e6fe07faaf496abf062caff702"
             },
             {
               "ref": "forma/occurrences#entity:occurrence",
               "hash": "0de56028d506ed484c1cf9091dea078dc8df651f73129a3f0c14b612c16e8a4a"
+            },
+            {
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "9c95ac8222858315688e3cbf6894ede3eb015a9b53df43ed438ac0611f855f13"
             }
           ],
           "watched": []
@@ -733,8 +1046,13 @@
         "experiment": {
           "id": "reused",
           "statement": "The visible delivery contract holds even if a snooze reuses the original key.",
-          "model": "provider",
           "operation": "refine",
+          "model": "provider",
+          "target": "same_key",
+          "expect": "counterexample",
+          "assumes": [
+            "receipt"
+          ],
           "refinement": {
             "against": "promise",
             "spec": "delivery",
@@ -742,14 +1060,9 @@
             "preserves": "Occurrence number, cumulative acceptances and whether the queue considers the current occurrence complete.",
             "hides": "Repeated calls, missing replies, the internal receipt and the interval before the queue is marked."
           },
-          "scope": "One reminder, one snooze, repeated interruptions and sequential sends. Each provider acceptance and its receipt commit together.",
+          "scope": "One reminder, one snooze, repeated interruptions and sequential sends.",
           "limits": [
             "No overlapping attempts for earlier occurrences, phone display, time bounds or evidence that a particular provider offers this operation."
-          ],
-          "target": "same_key",
-          "expect": "counterexample",
-          "uses": [
-            "premise:receipt"
           ]
         },
         "models": [
@@ -759,6 +1072,9 @@
             "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
             "imports": [
               "promise"
+            ],
+            "assumes": [
+              "one-commit"
             ],
             "about": [
               "receipt",
@@ -782,7 +1098,7 @@
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
             "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -816,13 +1132,35 @@
             "within": "prototype"
           }
         ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "prototype/receipt-kept",
+            "role": "assumes",
+            "title": "A receipt outlives every retry",
+            "statement": "The provider keeps its receipt for as long as a retry of that occurrence can still arrive.",
+            "failsWhen": "A retry can outlive the receipt, or reach a provider region that never saw it.",
+            "participants": [
+              "provider"
+            ]
+          }
+        ],
         "subjects": [
           {
-            "id": "premise:receipt",
+            "id": "assumption:receipt",
             "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
             "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
-            "theory": "forma/occurrences",
-            "bindings": []
+            "refersTo": "prototype/receipt-kept",
+            "bindings": [
+              {
+                "file": "designs/receipt.spock",
+                "term": "const KEEP_RECEIPT = true;",
+                "lines": [
+                  54
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
           },
           {
             "id": "entity:occurrence",
@@ -833,6 +1171,21 @@
                 "term": "let key =",
                 "lines": [
                   21
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
+            "bindings": [
+              {
+                "file": "designs/receipt.spock",
+                "term": "Self { ..self, waiting: true, accepted: count, remembered: key }",
+                "lines": [
+                  23
                 ]
               }
             ],
@@ -854,7 +1207,7 @@
         "distinct": 7,
         "generated": 9,
         "depth": 6,
-        "seconds": 0.000174125,
+        "seconds": 0.000198083,
         "unchecked": [],
         "trace": [
           {
@@ -939,6 +1292,17 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "DISTINCT_KEYS",
+          "value": "false"
+        },
+        {
+          "name": "KEEP_RECEIPT",
+          "value": "true"
+        }
+      ],
       "outcome": "counterexample",
       "detail": "Spock check found a run in model same_key that violates step property refines promise::delivery via Service::visible. 7 distinct states, 9 generated, depth 6.",
       "steps": [
@@ -1009,8 +1373,8 @@
     {
       "id": "second",
       "basis": {
-        "execution": "2790a42b6c08157aa49e646316fbd754fe28dedc673bd5feacffdd5d00b59455",
-        "interpretation": "d1162327f108215b80596c2ff635fbca210de8df2ef582e992eeb9ada0e3fbf5",
+        "execution": "238d7fa285d1da657ba5ac53716ad76b8b63a4644bc3ecba70c1f2185d7b3048",
+        "interpretation": "5a4aaecac27c037ff67b29acdba5c6a71562b906723088d384e1ee84ad81e8d1",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -1024,12 +1388,18 @@
             },
             {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
           ]
         },
         "meaning": {
-          "experiment": "63f54adeac5e3932871ba86ebb468f9e9e9c0bc61d23e3bf95b5107f575e6ccf",
+          "experiment": "21c6ad9ace7e2063634a5a8e5aca66901b381a9c2ce7d2f98e43696cbfdab76e",
+          "account": [
+            {
+              "ref": "assumption prototype/receipt-kept",
+              "hash": "86c277d55766a8e08b863bebe795287c6685a7c70051bd192adaee1ba9734e67"
+            }
+          ],
           "structure": [
             {
               "ref": "prototype",
@@ -1055,7 +1425,7 @@
           "models": [
             {
               "ref": "forma/occurrences#provider",
-              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+              "hash": "7d3c21d67b9391f6fb94f865d13dec924e87abe9e7b815d9efcf8aa24da632a9"
             },
             {
               "ref": "forma/occurrences#promise",
@@ -1064,8 +1434,12 @@
           ],
           "subjects": [
             {
-              "ref": "forma/occurrences#premise:receipt",
-              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+              "ref": "forma/occurrences#assumption:receipt",
+              "hash": "382bf0fd8642570b031dc142088545ebdf2984e6fe07faaf496abf062caff702"
+            },
+            {
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "9c95ac8222858315688e3cbf6894ede3eb015a9b53df43ed438ac0611f855f13"
             }
           ],
           "watched": []
@@ -1077,19 +1451,19 @@
           "statement": "The snoozed occurrence can finish with a second acceptance.",
           "operation": "check",
           "model": "provider",
-          "scope": "One reminder, one snooze, repeated interruptions and sequential sends. Each provider acceptance and its receipt commit together.",
-          "limits": [
-            "Completion is a queue mark. This says nothing about elapsed time or delivery to a person."
-          ],
-          "uses": [
-            "premise:receipt"
-          ],
           "target": "second",
           "control": {
             "for": "stable",
             "kind": "witness",
             "name": "Service::delivered_again"
-          }
+          },
+          "assumes": [
+            "receipt"
+          ],
+          "scope": "One reminder, one snooze, repeated interruptions and sequential sends.",
+          "limits": [
+            "Completion is a queue mark. This says nothing about elapsed time or delivery to a person."
+          ]
         },
         "models": [
           {
@@ -1098,6 +1472,9 @@
             "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
             "imports": [
               "promise"
+            ],
+            "assumes": [
+              "one-commit"
             ],
             "about": [
               "receipt",
@@ -1121,7 +1498,7 @@
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
             "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -1155,13 +1532,50 @@
             "within": "prototype"
           }
         ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "prototype/receipt-kept",
+            "role": "assumes",
+            "title": "A receipt outlives every retry",
+            "statement": "The provider keeps its receipt for as long as a retry of that occurrence can still arrive.",
+            "failsWhen": "A retry can outlive the receipt, or reach a provider region that never saw it.",
+            "participants": [
+              "provider"
+            ]
+          }
+        ],
         "subjects": [
           {
-            "id": "premise:receipt",
+            "id": "assumption:receipt",
             "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
             "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
-            "theory": "forma/occurrences",
-            "bindings": []
+            "refersTo": "prototype/receipt-kept",
+            "bindings": [
+              {
+                "file": "designs/receipt.spock",
+                "term": "const KEEP_RECEIPT = true;",
+                "lines": [
+                  54
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
+            "bindings": [
+              {
+                "file": "designs/receipt.spock",
+                "term": "Self { ..self, waiting: true, accepted: count, remembered: key }",
+                "lines": [
+                  23
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
           }
         ],
         "watched": []
@@ -1177,7 +1591,7 @@
         "distinct": 8,
         "generated": 10,
         "depth": 6,
-        "seconds": 0.000154625,
+        "seconds": 0.000181875,
         "unchecked": [],
         "trace": [],
         "witnesses": [
@@ -1265,8 +1679,19 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "DISTINCT_KEYS",
+          "value": "true"
+        },
+        {
+          "name": "KEEP_RECEIPT",
+          "value": "true"
+        }
+      ],
       "outcome": "witness",
-      "detail": "Spock check returned ok for second. 8 distinct states, 10 generated, depth 6. A reachability witness reaches Service::delivered_again in 6 states.",
+      "detail": "Spock check returned ok for model second. 8 distinct states, 10 generated, depth 6. A reachability witness reaches Service::delivered_again in 6 states.",
       "steps": [
         {
           "label": "Initial state",
@@ -1335,5 +1760,5 @@
     }
   ],
   "after": [],
-  "digest": "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596"
+  "digest": "cabc6b2a65bf7ee837e6b8bafc1587c273d3241ccdf8c274a962b7f8209dc61d"
 }

@@ -1,0 +1,8 @@
+{
+  "title": "A finished rename stays on disk",
+  "statement": "Once the file system reports the rename as finished, the new file is there whatever happens next.",
+  "failsWhen": "The phone loses power before the file system writes the rename to disk. The store never asks it to.",
+  "files": [
+    "src/store/store.js"
+  ]
+}

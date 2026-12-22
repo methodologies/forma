@@ -1,66 +1,89 @@
-# Make a claim falsifiable
+# Write a property that can fail
 
-Start from the observation that would change a decision. “Retries are
-safe” is difficult to test. “A retry of this request cannot increase the
-number of accepted changes above one” gives you an identity, an effect
-and a way to recognise failure.
+A model is worth running when it could have told you something you did not
+want to hear. Most weak models are weak in one of two places. They leave
+out the step where things go wrong, or they state a property that nothing
+could break.
 
-## Choose the boundary of a step
+Start from the observation that would change a decision. A property that can
+be tested names an identity, an effect and a way to recognise failure.
 
-Read [delivery.spock](starter/designs/delivery.spock). Both attempts
-belong to one logical request. The server applies a change and records
-the request key in one action. Losing the reply is a separate action
-that enables the retry. The integer `attempts` counts calls, `changes`
-counts effects and `seen` records whether the server recognises the
-request. Collapsing the first two counts would decide the result by
-construction.
+**Example.** *Retries are safe* cannot be tested. *A retry of this request
+never raises the number of accepted changes above one* can.
 
-A database transaction might make the effect and receipt indivisible.
-A queue consumer that performs the two writes separately admits another
-history. Split the step and allow a stop between writes. If a second
-worker can overlap the first, let both check for an absent key before
-either writes. Ask the storage owner which ordering the transaction
-actually excludes. Record the dependency as a premise with a falsifier.
+## Choose the size of a step
 
-## State a claim and its test
+One step of a model happens as a whole. Nothing can come between its
+parts. Whatever you put inside one step, you have assumed.
 
-| Statement under test | Evidence to seek |
-| --- | --- |
-| The client can try the same request again. | A witness with `attempts == 2`. |
-| A retry applies the change at most once. | A reachable state with `changes > 1` would refute it. |
-| Only the owner can publish. | A step where someone else publishes would refute it. |
-| Each accepted request eventually finishes. | A reachable loop that leaves an obligation outstanding under the stated scheduling assumptions would refute it. |
+Go through each step and ask what the system would do in these cases.
 
-One history with two attempts establishes **possibility**. The retry
-and publication rules concern **safety**. A single extra change or
-unauthorised publication is enough to refute them. Eventual completion
-concerns **liveness**. A long delay alone cannot distinguish slow
-completion from starvation. A loop that the scheduling assumptions
-allow to repeat forever can demonstrate starvation in the model.
+- It stops between two writes.
+- A message is lost, repeated or arrives out of order.
+- Two actors overlap, and both look before either acts.
+- A clock moves, or two clocks disagree.
+- Another writer changes the same data.
 
-A deadline changes the test. The end of a five-second window with
-the job still waiting can refute the promise in a finite history.
-Make time a part of the state and show separately that the clock
-can keep moving. See [the deadline exercise](deadline.md) or run
-`forma guide deadline`.
+Each answer goes to one of three places. It becomes a step of the model. It
+becomes an assumption with the event that would end it. Or it becomes a
+limit of the experiment. An answer that goes nowhere is the one a reader
+will miss.
+
+Ask the owner of the storage or the service which of these orders it
+really rules out. A transaction covers less than people remember.
+
+**Example.** A server applies a change and records the key of the request.
+In one database transaction, these can be one step. In a consumer that
+writes to two stores, they are two, and a stop between them admits a
+history in which the change exists and the key does not.
+
+## State the property over something disputable
+
+A property has to be about an effect somebody could dispute. The shape of
+the question decides the kind of evidence.
+
+| You want to say | It is broken by | Kind |
+| --- | --- | --- |
+| This can happen. | A first state from which no history gets there | Reachability |
+| This never happens. | One history in which it does | Safety |
+| This happens eventually. | A history that can go on forever without it | Progress, also called liveness |
+| This happens in time. | One history in which the time runs out | A [deadline](deadline.md), which is a safety property about a clock |
+
+Four forms look like properties and check little or nothing.
+
+- **It repeats an assignment.** An action sets a field, and the property
+  says the field has that value. Only a change to that line can break it.
+- **It guards itself.** One action can break it only by losing its own
+  `require`. That is a beginning. Look for a property that needs several
+  steps, an overlap or a stop to break.
+- **Its condition never becomes true.** `A ==> B` says nothing until some
+  history reaches A. Ask for a witness of A.
+- **It counts the wrong thing.** Two quantities that should differ have
+  been merged into one, so the result is decided before the search.
+
+A property over a log of events is often stronger than one over the current
+state. A state forgets how it was reached, and the log does not.
 
 ## Give each experiment a home
 
-In a fresh project run `forma init delivery --example`. If you already
-created the starter, keep using it. Begin with four of its files.
+A theory keeps each part in its own file. Run
+`forma init delivery --example` in an empty project to see them.
 
 ```text
 forma/delivery/
-  theory.json                 The situation and the models
-  vocabulary.json             The assumption that a key survives a retry
-  designs/delivery.spock      The actions and three candidate targets
-  analysis/once.json          The experiment for the ordinary target
+  theory.json                 the situation and the models
+  vocabulary.json             the property and the assumption, in words
+  designs/delivery.spock      the steps, and three targets
+  analysis/once.json          the experiment that matters
+  analysis/retry.json         its witness
+  analysis/forget.json        its fault
 ```
 
-The header declares a local model, `service`, with
-`"file": "designs/delivery.spock"` and a meaning. In that Spock
-file the target called `delivery` selects the actions and invariant.
-The [experiment](starter/analysis/once.json) selects both names.
+The word *model* has two uses here. In `theory.json` a **model** is one
+source file with a name of its own, here `service`. Inside the file, each
+`model` block is a **target**. It says which steps and which property to run,
+so that one file can hold several designs. The experiment
+[`once`](starter/analysis/once.json) names both.
 
 ```json
 {
@@ -68,6 +91,12 @@ The [experiment](starter/analysis/once.json) selects both names.
   "operation": "check",
   "model": "service",
   "target": "delivery",
+  "examines": [
+    "one-change"
+  ],
+  "assumes": [
+    "retention"
+  ],
   "scope": "One request, one lost reply and at most two attempts.",
   "limits": [
     "No distinct client requests, timeouts or concurrent writers."
@@ -75,79 +104,95 @@ The [experiment](starter/analysis/once.json) selects both names.
 }
 ```
 
-The filename supplies `once`. The same source also declares the
-targets `retry` and `forget`. Each has a separate experiment in
-`analysis/`. Run `forma map delivery` to see the selected targets.
-Use `forma trial delivery` while editing. If you have yet to save the
-three answers, use `forma run delivery --name lost-reply`. To see
-the set as recorded, use `forma read delivery --run lost-reply`.
+`examines` names what is under test and `assumes` what is taken for
+granted. Both are defined in `vocabulary.json`, where a
+[binding](starter/vocabulary.json) ties each to its line in the model. A
+reading then prints your words directly above the text Spock checked. The
+binding alone would do, since it names the experiment too. The two lists
+are there for whoever opens this file.
 
-When writing your own theory, replace the server with the component
-that owns the effect. Keep a premise in `vocabulary.json` when two
-experiments depend on it. Reference it in `uses` or give it a binding
-to the term in the source. The [starter binding](starter/vocabulary.json)
-names the two targets that need the key to survive. The fault
-deliberately omits that protection.
+The other two targets, `retry` and `forget`, have experiments of their own,
+because each makes a different point.
 
-## A change of scope
+## Make the experiment earn its answer
 
-Use a disposable copy of the starter with `lost-reply` saved and
-no findings yet. Run `forma review --strict`. It reports no
-outstanding work. The one gap is the absence of a refinement to a
-simpler specification.
+An experiment that passes has told you little until you know that it could
+have failed. Two companions show that.
 
-In the `scope` field of `forma/delivery/analysis/once.json`, replace
-“at most two attempts” with “exactly two attempts”. Leave the model
-alone. The narrower wording excludes histories with a single attempt.
-The original search still covers those histories.
+**A witness reaches the case.** A server that accepts nothing never
+duplicates anything. Ask for a history with the second attempt.
 
-Run `forma review`. The experiment `once` needs review because the
-scope you want the result to cover has changed. Plain `review` reports
-the work and exits successfully. With this edit `forma review --strict`
-exits with 1. Restore “at most two attempts” and run it again. The
-work clears and the gap remains.
+**A fault breaks the property.** Take one protection away. This property has
+to be false then, and no other. Name the property in the control. A
+crash of the tool or an unrelated deadlock shows nothing.
 
-## Test the argument
-
-One model can satisfy a safety property by rejecting every attempt.
-Add a reachability experiment to demonstrate the intended use. Then break
-the proposed mechanism and look for the named violation. In the starter,
-`retry` and `forget` are controls for `once`. A crash in the tool or an
-unrelated deadlock cannot establish the desired sensitivity.
+If several properties are selected, Spock stops at the first one that
+breaks. To learn whether a fault breaks a second property, select that one
+alone. A property that survives every fault you can think of deserves
+suspicion before it deserves trust.
 
 ```sh
+forma trial delivery
 forma trial delivery once --target forget
-forma compare delivery retry delivery forget
 ```
 
-The trial puts the original claim against a target that never
-records a key. Its counterexample is unexpected for `once`. The
-saved `forget` control expects that exact violation. The comparison
-shows where `seen` first differs. Follow both histories to
-[step 4](README.md#try-it) to see when the counts diverge.
+The second command puts the original statement against the faulty target.
+Its counterexample is unexpected there, and expected in `forget`. The
+history is the same. Only what its author expected of it differs.
 
-For a branching property such as `possibly`, Spock 0.18.0 needs
-the complete graph. It refuses a model with `constraints` or
-`step_constraints`. Give the witness a finite model. For example,
-the starter stops offering `apply` after two attempts. That guard
-changes the allowed behaviour. State the bound and check that the
-lost reply and retry are still possible inside it.
+`"$FORMA_SPOCK" lint FILE` names actions that no reachable state enables.
+Such an action is often the step you were most interested in. The same
+report finds no coverage for a fault, because its search ends at the
+violation. That note asks for no repair.
 
-A trial changes no saved answer. To keep a useful variation, name the
-experiment in the [definition](../spec/checks.md#experiments), state its
-limits and run it. A control's expected result explains the experiment.
-It cannot repair a violation.
+## Read what the search covered
 
-## Account for what the tool did
+An exact search covers the model you gave it, and only that. The steps that
+can follow depend on the state alone. One visit to each state therefore covers
+every history of the model, the endless ones included.
 
-An exact search investigates a selected model within its bounds.
-A successful induction discharges the reported obligations. A failed
-induction step might start from a state the system cannot reach.
-Look for a reachable counterexample or strengthen the inductive argument.
-A proof can establish the wrong property perfectly. Check the premise,
-the observation and the scope again before using it.
+- **The model has bounds.** Two attempts and one client are choices. Say
+  so in `scope`, and check that the case in question fits inside them. Many
+  mistakes show in small sizes already, which is known as the *small scope
+  hypothesis*. It is an experience and proves nothing about a larger size.
+- **A search constraint cuts it short.** A model can tell Spock to go no
+  further from certain states. What follows them is never explored, whatever
+  the property. Prefer a guard in the model, which is visible to everyone who
+  reads it. Forma prints every such line under the result, and refuses one
+  that could hide missing progress.
+- **A symmetry merges states.** Spock then keeps one state for all that
+  differ only in names. It is sound only if the names really are
+  interchangeable.
+- **A proof goes step by step.** It shows that the property holds at the
+  start, and that no step can break it once it holds. Each part is an
+  obligation, and any can stay unknown. A failed step can begin in a state
+  the system never reaches. The answer shows that state and how far the tool
+  looked for a way there. If it never occurs, say why in a property of its
+  own, and list both under `inductive` in the target.
 
-Give each independent claim a focused experiment where possible. A model
-with several properties can stop at the first violation. The names in
-the selection identify the intended checks. Read the actual report and any
-unchecked properties before attributing an answer.
+A proof can establish the wrong property perfectly. Go back to your words
+and read them against the text once more.
+
+## Change the scope and look again
+
+A result belongs to the words it was run with. Widen or narrow the scope,
+and the old answer may no longer be about the new sentence.
+
+Try it on the theory `delivery`, after saving a run. In the `scope` of
+`forma/delivery/analysis/once.json`, replace “at most two attempts” with
+“exactly two attempts”. The model has not changed, and the saved search
+still covers histories with one attempt.
+
+`forma review` asks for another reading of `once`. `forma review --strict`
+exits with 1. Restore the words, and the work clears.
+
+## Test to apply elsewhere
+
+Before you rely on a favourable result, finish these sentences.
+
+1. *It would have failed if …* names a fault you tried.
+2. *It reaches …* names a history you have seen.
+3. *It says nothing about …* names what a reader might think it covers.
+4. *It stops being true when …* names an event somebody can watch for.
+
+If one of them has no ending, that is the next thing to do.

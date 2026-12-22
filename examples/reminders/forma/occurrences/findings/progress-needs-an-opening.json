@@ -3,7 +3,7 @@
   "theory": "occurrences",
   "kind": "findings",
   "id": "progress-needs-an-opening",
-  "at": "2026-12-17T23:15:03.156Z",
+  "at": "2026-12-22T15:57:40.786Z",
   "conclusion": "A safe retry can still loop forever without completing the queue entry.",
   "because": "An interruption can disable the mark each time it becomes possible. Weak fairness permits that loop. The model only rules it out when a repeatedly enabled mark eventually runs.",
   "reopen": "The app can guarantee a long enough uninterrupted interval, or an independent recovery path can finish the entry.",
@@ -11,15 +11,15 @@
     {
       "id": "interrupted",
       "run": "interrupted-retries",
-      "digest": "52e8bd088f19217d2993ab802a57035c100128fd9f39d3981c9d2996ac6e70ac",
+      "digest": "a0bbc3f4310bcee964b9263d360827e36502c9b50e519823a1d1854acd2ca18d",
       "outcome": "counterexample"
     },
     {
       "id": "progress",
       "run": "interrupted-retries",
-      "digest": "52e8bd088f19217d2993ab802a57035c100128fd9f39d3981c9d2996ac6e70ac",
+      "digest": "a0bbc3f4310bcee964b9263d360827e36502c9b50e519823a1d1854acd2ca18d",
       "outcome": "no-counterexample"
     }
   ],
-  "digest": "5bd1b35c5c44da84e8310d837e934c6153218a251c74e4b39103d61ecf483288"
+  "digest": "b940b77e7ed95c9633003c47ff723f9cb22a8d3d53e3b6a46a0dd09fa14c3806"
 }

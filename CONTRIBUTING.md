@@ -1,18 +1,11 @@
-# Contributing
+# Contributions
 
-All issues and pull requests are ignored.
+Forma is closed to submissions. Please do not open issues or pull
+requests, send reports or contact the maintainers by email or private
+message.
 
-Questions and focused feedback can be sent to
-[info@methodologies.xyz](mailto:info@methodologies.xyz).
+Do not send the maintainers private information, code or attachments.
+The [security policy](SECURITY.md) explains the operator's
+responsibilities.
 
-Please do not send code or attachments.
-
-Every email must include the following statement:
-
-> I confirm that I have authority to submit this contribution and to make
-> the dedication and grant the license stated here. I dedicate it under
-> CC0 1.0 Universal and also license it under the Zero-Clause BSD license
-> (0BSD), allowing recipients to choose either.
-
-Emails containing code or attachments, or missing the statement above,
-will be ignored.
+The source is yours to take and change under [either licence](LICENSE).

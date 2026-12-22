@@ -1,30 +1,43 @@
-# Worked theories
+# Example projects
 
-Begin in one of the folders below. Each example includes the native
-sources, selected runs and findings. Start with `forma system` to
-see who takes part, then follow one exchange. Run `forma view --tree`
-for the project’s own groupings or open
-`forma-explorer serve` inside an example. Its `forma/view.json` keeps
-the other examples out of the reading. In Todos the device and server
-share one view. In Reminders the scheduler and the proposed protocol
-have distinct topics.
+Four small projects, each with a real decision in it. They keep their
+models, their saved results and their conclusions, so you can read
+everything without running anything.
 
-| Project | The decision at stake |
-| --- | --- |
-| [Reminders](reminders/README.md) | Distinguishing a retry from a snooze at the notifier |
-| [Todos](todos/README.md) | Keeping a task hidden on a device after deletion |
-| [Lease](lease/README.md) | Rejecting late writes across a lease handover |
-| [Paperclip ERP](paperclip-erp/README.md) | Retaining a receipt after Finance issues an invoice |
+| Project | The decision | What it adds |
+| --- | --- | --- |
+| [Reminders](reminders/README.md) | Whether the notifier can drop a repeated request | The whole road, from two messages to a different design and a program that tries it. Begin here. |
+| [Todos](todos/README.md) | Where a deletion has to be remembered | One promise with two owners, and a different meaning at each |
+| [Lease](lease/README.md) | Which late writes a store has to refuse | A proof, and the assumption that carries it |
+| [Paperclip ERP](paperclip-erp/README.md) | How long a receipt has to last | An account shared by two components, and a commitment in Intent |
 
-In [Reminders](reminders/README.md), `forma system notifier` leads
-to what the notifier received. `forma read attempts --finding same-requests`
-explains the consequence for suppressing duplicate notifications.
-`forma runs attempts` names the evidence the author kept and shows
-where it matters. Try the `trial` commands in a project to repeat an
-experiment without adding to that record.
+Reminders is the only one with an application behind it. The others hold a
+design.
 
-See the [getting started guide](../docs/how-to/set-up.md) for Spock
-and Z3. The Reminders drivers also execute code. Inspect the
-[app adapter](reminders/forma/attempts/conformance/session.mjs) and
-the [prototype observer](reminders/forma/occurrences/conformance/observe.mjs)
-before using them.
+## Reading one
+
+Run a command from inside the project it is about.
+
+```sh
+cd examples/reminders
+forma --project . system
+```
+
+`--project .` says that this folder is the whole project. In the right
+folder it changes nothing. In a wrong one the command finds nothing, and no
+other project answers in its place. In your own project you can leave it
+out.
+
+Each example is its own root, so nothing from its neighbours appears.
+`forma-explorer serve --project .` opens the same evidence in a browser.
+
+## Trying a change
+
+Work on a copy. `forma trial` saves nothing, and needs
+[Spock](../docs/how-to/set-up.md#install-the-model-checker). A proof needs Z3
+as well.
+
+Three experiments in Reminders run code, through two drivers. Read the
+[app driver](reminders/forma/attempts/conformance/driver.mjs) and the
+[prototype driver](reminders/forma/occurrences/conformance/drive.mjs)
+before you allow it.

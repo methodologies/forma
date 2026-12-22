@@ -3,14 +3,14 @@
   "theory": "occurrences",
   "kind": "runs",
   "id": "worker-restart",
-  "at": "2026-12-17T23:15:03.074Z",
-  "build": "0.3.0+74568a969656",
+  "at": "2026-12-22T15:57:40.457Z",
+  "build": "0.4.0+f5acc2bb61b7",
   "answers": [
     {
       "id": "worker",
       "basis": {
-        "execution": "e13bbbcdf669a988b2e84d6d2d4793a91bb2798e026635d5586bd2ef2f865f26",
-        "interpretation": "aa4d54dd16e374a3fcc03215efe86b686c1718461d69e0dfbbe0e12ca959b656",
+        "execution": "8df0cfb56e0c12e077a76f75c0ea61e6a7e2650abe7c71dd8d502402990bba43",
+        "interpretation": "d117b2113a9eacd1f2d3e54c140f3a481c2cf24e8120a6f534c2442f7232e954",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -24,17 +24,39 @@
             },
             {
               "file": "implementations/worker.spock",
-              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+              "hash": "c53b1e5b305ebf048bd5664c37326d8c43445c461dc754e53a511f9ac4543bc1"
             },
             {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
           ],
           "mapping": "refines receipt::provider via Worker::service"
         },
         "meaning": {
-          "experiment": "10c9609be2285c335bb34f8a851415e1d317ffbc41e1b62709a1f25b3a38be0b",
+          "experiment": "326b93d4c7b8337988f7dc5cbe087d81f8b2cd1c0ddc438ee5043c4b59eddaef",
+          "account": [
+            {
+              "ref": "assumption prototype/one-worker",
+              "hash": "32715df15482905916f6adc34b1d74b5ab4eb267ff918e86113bdeb8216ddec2"
+            },
+            {
+              "ref": "assumption prototype/receipt-kept",
+              "hash": "86c277d55766a8e08b863bebe795287c6685a7c70051bd192adaee1ba9734e67"
+            },
+            {
+              "ref": "assumption prototype/whole-writes",
+              "hash": "e698dc0df0f748976d53a7496fe116bda63d65a39696d869b69e06936b8d4e9d"
+            },
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "property prototype/one-acceptance",
+              "hash": "794ac8a4b4590846a60c46bb8989ac362d03bb21824d05194203ca1ad5dbda6a"
+            }
+          ],
           "structure": [
             {
               "ref": "prototype",
@@ -60,11 +82,11 @@
           "models": [
             {
               "ref": "forma/occurrences#worker",
-              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+              "hash": "083100763a361012fc2d6924d2c64392d7eafce60b76717302ff03cb9541e8f4"
             },
             {
               "ref": "forma/occurrences#provider",
-              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+              "hash": "7d3c21d67b9391f6fb94f865d13dec924e87abe9e7b815d9efcf8aa24da632a9"
             },
             {
               "ref": "forma/occurrences#promise",
@@ -73,12 +95,16 @@
           ],
           "subjects": [
             {
-              "ref": "forma/occurrences#premise:receipt",
-              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+              "ref": "forma/occurrences#assumption:receipt",
+              "hash": "0556dc766c40fb44209ada3c67b304d36477d4d7d7e0ea467123c596a5d802b6"
             },
             {
-              "ref": "forma/occurrences#premise:sequential",
-              "hash": "30fa62d93e8d5ce05e3e759e078ad7a11b1699b17f7e4c49db2a5e4f57387444"
+              "ref": "forma/occurrences#assumption:sequential",
+              "hash": "00fc2f8e0c936e1a2a2ce17d4b6b225442b434e8aee7199a3841b046fe5e190a"
+            },
+            {
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "f255ec7b1fa673814e542c1de8b038fce5d17b0cf443e2a62b9780bb04df249d"
             }
           ],
           "watched": []
@@ -91,12 +117,11 @@
           "operation": "refine",
           "model": "worker",
           "target": "worker",
-          "scope": "One worker, one reminder and one possible snooze. There can be any number of interruptions between calls.",
-          "limits": [
-            "The projection forgets the prepared number. File durability, concurrent writes, time and the device display are outside this check."
+          "examines": [
+            "prototype/one-acceptance"
           ],
-          "uses": [
-            "premise:receipt"
+          "assumes": [
+            "receipt"
           ],
           "refinement": {
             "against": "provider",
@@ -104,7 +129,11 @@
             "via": "Worker::service",
             "preserves": "The occurrence number, accepted count, last receipt, pending reply and queue mark. The imported service keeps distinct keys and retains its receipt.",
             "hides": "Preparing a request and losing it before submission make no visible change. A submitted reply corresponds to a waiting queue mark."
-          }
+          },
+          "scope": "One worker, one reminder and one possible snooze. There can be any number of interruptions between calls.",
+          "limits": [
+            "The projection forgets the prepared number. File durability, concurrent writes, time and the device display are outside this check."
+          ]
         },
         "models": [
           {
@@ -115,8 +144,9 @@
               "provider",
               "promise"
             ],
-            "uses": [
-              "premise:sequential"
+            "assumes": [
+              "sequential",
+              "prototype/whole-writes"
             ],
             "about": [
               "receipt",
@@ -126,7 +156,7 @@
             "path": "forma/occurrences/implementations/worker.spock",
             "theory": "forma/occurrences",
             "represents": "prototype",
-            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\nmodel volatile_delivery {\n    ..delivery;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
           },
           {
             "id": "provider",
@@ -134,6 +164,9 @@
             "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
             "imports": [
               "promise"
+            ],
+            "assumes": [
+              "one-commit"
             ],
             "about": [
               "receipt",
@@ -157,7 +190,7 @@
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
             "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -191,16 +224,84 @@
             "within": "prototype"
           }
         ],
-        "subjects": [
+        "account": [
           {
-            "id": "premise:receipt",
-            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
-            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
-            "theory": "forma/occurrences",
-            "bindings": []
+            "kind": "assumption",
+            "ref": "prototype/one-worker",
+            "role": "assumes",
+            "title": "One worker at a time",
+            "statement": "A single worker submits and marks one occurrence before it starts the next.",
+            "failsWhen": "Two workers can submit at once, or a delayed attempt arrives after a snooze.",
+            "participants": [
+              "worker"
+            ]
           },
           {
-            "id": "premise:sequential",
+            "kind": "assumption",
+            "ref": "prototype/receipt-kept",
+            "role": "assumes",
+            "title": "A receipt outlives every retry",
+            "statement": "The provider keeps its receipt for as long as a retry of that occurrence can still arrive.",
+            "failsWhen": "A retry can outlive the receipt, or reach a provider region that never saw it.",
+            "participants": [
+              "provider"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "prototype/whole-writes",
+            "role": "assumes",
+            "title": "Each store write completes",
+            "statement": "A restart can interrupt the worker between calls. It never interrupts a write.",
+            "failsWhen": "A stop can leave half of a write, or a write can be reported before it lands."
+          },
+          {
+            "kind": "behaviour",
+            "ref": "prototype/resubmission",
+            "title": "A second submission after a lost reply",
+            "description": "The worker retries with the same key after a restart. The provider looks up the receipt for that key. A snooze advances the key.",
+            "interactions": [
+              "submit",
+              "receipt"
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "prototype/one-acceptance",
+            "role": "examines",
+            "title": "One acceptance per occurrence",
+            "statement": "The provider records at most one acceptance for a scheduled occurrence, even when the worker submits its key again.",
+            "behaviours": [
+              "resubmission"
+            ],
+            "assumes": [
+              "one-worker",
+              "receipt-kept",
+              "whole-writes"
+            ],
+            "origin": "constraint",
+            "rationale": "The provider can recognise a repeated submission even when the worker lost the reply. This counts provider acceptances. Delivery to a phone is outside the prototype."
+          }
+        ],
+        "subjects": [
+          {
+            "id": "assumption:receipt",
+            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+            "refersTo": "prototype/receipt-kept",
+            "bindings": [
+              {
+                "file": "implementations/worker.spock",
+                "term": "const KEEP_RECEIPT = true;",
+                "lines": [
+                  1
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:sequential",
             "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
             "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
             "bindings": [
@@ -212,6 +313,14 @@
                 ]
               }
             ],
+            "refersTo": "prototype/one-worker",
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
+            "bindings": [],
             "theory": "forma/occurrences"
           }
         ],
@@ -229,7 +338,7 @@
         "distinct": 12,
         "generated": 18,
         "depth": 9,
-        "seconds": 0.000199792,
+        "seconds": 0.0002245,
         "unchecked": [],
         "trace": [],
         "expected": "ok",
@@ -247,8 +356,23 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "LOSE_KEY",
+          "value": "false"
+        },
+        {
+          "name": "receipt::DISTINCT_KEYS",
+          "value": "true"
+        },
+        {
+          "name": "receipt::KEEP_RECEIPT",
+          "value": "true"
+        }
+      ],
       "outcome": "no-counterexample",
-      "detail": "Spock check returned ok for worker. 12 distinct states, 18 generated, depth 9.",
+      "detail": "Spock check returned ok for model worker. 12 distinct states, 18 generated, depth 9.",
       "steps": [],
       "expected": "no-counterexample",
       "asExpected": true
@@ -256,8 +380,8 @@
     {
       "id": "end-to-end",
       "basis": {
-        "execution": "c670f64480b7006f312ef6cb304c1c9b1fc8147734a405335628b069601c1ca9",
-        "interpretation": "5a418d69a95d3d69ab132adc3412f5fdf7896adb268a2ba13aba92247518b06d",
+        "execution": "297ae0d1a46426e297fbed8f56aaec146067af71b06ca083f186e81061ee5194",
+        "interpretation": "9397bb7c2716da392a172d6158c6c0b158c9e2416c774d83461eb55ba836376b",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -271,17 +395,39 @@
             },
             {
               "file": "implementations/worker.spock",
-              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+              "hash": "c53b1e5b305ebf048bd5664c37326d8c43445c461dc754e53a511f9ac4543bc1"
             },
             {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
           ],
           "mapping": "refines promise::delivery via Worker::visible"
         },
         "meaning": {
-          "experiment": "a79cbaf15ca052e7b481c137a9ecc04d1333b2626b2a1d39abbd04aa6c092ea0",
+          "experiment": "d73008c2fbf1aa8e18a042edc1bf253ba82799e652b4bb336556dcab154b74ea",
+          "account": [
+            {
+              "ref": "assumption prototype/one-worker",
+              "hash": "32715df15482905916f6adc34b1d74b5ab4eb267ff918e86113bdeb8216ddec2"
+            },
+            {
+              "ref": "assumption prototype/receipt-kept",
+              "hash": "86c277d55766a8e08b863bebe795287c6685a7c70051bd192adaee1ba9734e67"
+            },
+            {
+              "ref": "assumption prototype/whole-writes",
+              "hash": "e698dc0df0f748976d53a7496fe116bda63d65a39696d869b69e06936b8d4e9d"
+            },
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "property prototype/one-acceptance",
+              "hash": "794ac8a4b4590846a60c46bb8989ac362d03bb21824d05194203ca1ad5dbda6a"
+            }
+          ],
           "structure": [
             {
               "ref": "prototype",
@@ -307,11 +453,11 @@
           "models": [
             {
               "ref": "forma/occurrences#worker",
-              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+              "hash": "083100763a361012fc2d6924d2c64392d7eafce60b76717302ff03cb9541e8f4"
             },
             {
               "ref": "forma/occurrences#provider",
-              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+              "hash": "7d3c21d67b9391f6fb94f865d13dec924e87abe9e7b815d9efcf8aa24da632a9"
             },
             {
               "ref": "forma/occurrences#promise",
@@ -320,12 +466,16 @@
           ],
           "subjects": [
             {
-              "ref": "forma/occurrences#premise:receipt",
-              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+              "ref": "forma/occurrences#assumption:receipt",
+              "hash": "0556dc766c40fb44209ada3c67b304d36477d4d7d7e0ea467123c596a5d802b6"
             },
             {
-              "ref": "forma/occurrences#premise:sequential",
-              "hash": "ebfb5e8ff041c2b315d203d3f800ecc189510c81976825e3458a151394120277"
+              "ref": "forma/occurrences#assumption:sequential",
+              "hash": "fb5503478b48f138d15b542fb17f513914392bfbd5940b454b9df13a5c21a8b1"
+            },
+            {
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "f255ec7b1fa673814e542c1de8b038fce5d17b0cf443e2a62b9780bb04df249d"
             }
           ],
           "watched": []
@@ -338,12 +488,11 @@
           "operation": "refine",
           "model": "worker",
           "target": "delivery",
-          "scope": "One sequential worker, one reminder and at most one snooze. The worker can restart between steps.",
-          "limits": [
-            "This checks the worker model. It leaves progress, time, device display and failures within a store write open."
+          "examines": [
+            "prototype/one-acceptance"
           ],
-          "uses": [
-            "premise:receipt"
+          "assumes": [
+            "receipt"
           ],
           "refinement": {
             "against": "promise",
@@ -351,7 +500,11 @@
             "via": "Worker::visible",
             "preserves": "The occurrence, total acceptances and completion flag directly from worker state.",
             "hides": "Local preparation, the receipt key and the reply between submission and the queue mark."
-          }
+          },
+          "scope": "One sequential worker, one reminder and at most one snooze. The worker can restart between steps.",
+          "limits": [
+            "This checks the worker model. It leaves progress, time, device display and failures within a store write open."
+          ]
         },
         "models": [
           {
@@ -362,8 +515,9 @@
               "provider",
               "promise"
             ],
-            "uses": [
-              "premise:sequential"
+            "assumes": [
+              "sequential",
+              "prototype/whole-writes"
             ],
             "about": [
               "receipt",
@@ -373,7 +527,7 @@
             "path": "forma/occurrences/implementations/worker.spock",
             "theory": "forma/occurrences",
             "represents": "prototype",
-            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\nmodel volatile_delivery {\n    ..delivery;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
           },
           {
             "id": "provider",
@@ -381,6 +535,9 @@
             "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
             "imports": [
               "promise"
+            ],
+            "assumes": [
+              "one-commit"
             ],
             "about": [
               "receipt",
@@ -404,7 +561,7 @@
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
             "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -438,18 +595,94 @@
             "within": "prototype"
           }
         ],
-        "subjects": [
+        "account": [
           {
-            "id": "premise:receipt",
-            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
-            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
-            "theory": "forma/occurrences",
-            "bindings": []
+            "kind": "assumption",
+            "ref": "prototype/one-worker",
+            "role": "assumes",
+            "title": "One worker at a time",
+            "statement": "A single worker submits and marks one occurrence before it starts the next.",
+            "failsWhen": "Two workers can submit at once, or a delayed attempt arrives after a snooze.",
+            "participants": [
+              "worker"
+            ]
           },
           {
-            "id": "premise:sequential",
+            "kind": "assumption",
+            "ref": "prototype/receipt-kept",
+            "role": "assumes",
+            "title": "A receipt outlives every retry",
+            "statement": "The provider keeps its receipt for as long as a retry of that occurrence can still arrive.",
+            "failsWhen": "A retry can outlive the receipt, or reach a provider region that never saw it.",
+            "participants": [
+              "provider"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "prototype/whole-writes",
+            "role": "assumes",
+            "title": "Each store write completes",
+            "statement": "A restart can interrupt the worker between calls. It never interrupts a write.",
+            "failsWhen": "A stop can leave half of a write, or a write can be reported before it lands."
+          },
+          {
+            "kind": "behaviour",
+            "ref": "prototype/resubmission",
+            "title": "A second submission after a lost reply",
+            "description": "The worker retries with the same key after a restart. The provider looks up the receipt for that key. A snooze advances the key.",
+            "interactions": [
+              "submit",
+              "receipt"
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "prototype/one-acceptance",
+            "role": "examines",
+            "title": "One acceptance per occurrence",
+            "statement": "The provider records at most one acceptance for a scheduled occurrence, even when the worker submits its key again.",
+            "behaviours": [
+              "resubmission"
+            ],
+            "assumes": [
+              "one-worker",
+              "receipt-kept",
+              "whole-writes"
+            ],
+            "origin": "constraint",
+            "rationale": "The provider can recognise a repeated submission even when the worker lost the reply. This counts provider acceptances. Delivery to a phone is outside the prototype."
+          }
+        ],
+        "subjects": [
+          {
+            "id": "assumption:receipt",
+            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+            "refersTo": "prototype/receipt-kept",
+            "bindings": [
+              {
+                "file": "implementations/worker.spock",
+                "term": "const KEEP_RECEIPT = true;",
+                "lines": [
+                  1
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:sequential",
             "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
             "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+            "bindings": [],
+            "refersTo": "prototype/one-worker",
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
             "bindings": [],
             "theory": "forma/occurrences"
           }
@@ -468,7 +701,7 @@
         "distinct": 12,
         "generated": 18,
         "depth": 9,
-        "seconds": 0.000172458,
+        "seconds": 0.000220708,
         "unchecked": [],
         "trace": [],
         "expected": "ok",
@@ -486,8 +719,23 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "LOSE_KEY",
+          "value": "false"
+        },
+        {
+          "name": "receipt::DISTINCT_KEYS",
+          "value": "true"
+        },
+        {
+          "name": "receipt::KEEP_RECEIPT",
+          "value": "true"
+        }
+      ],
       "outcome": "no-counterexample",
-      "detail": "Spock check returned ok for delivery. 12 distinct states, 18 generated, depth 9.",
+      "detail": "Spock check returned ok for model delivery. 12 distinct states, 18 generated, depth 9.",
       "steps": [],
       "expected": "no-counterexample",
       "asExpected": true
@@ -495,8 +743,8 @@
     {
       "id": "volatile-key",
       "basis": {
-        "execution": "f3749b4748fd81c33b92576c8ba5646b0c617e8478c87880b75ca2e9841572ab",
-        "interpretation": "f98d1c3b128459f8d244359f8c6b09df69d30af9f97ffd152c9447f16ba95ef3",
+        "execution": "8bce1a0fa9d17ba2578255ac9d1b17c0049e607e0a89a31a93f9014455a60ee4",
+        "interpretation": "16c6f1b9e499f9383a825c9757fe843dd71bd7dd6568844c2d9759cb0bba68a0",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -510,17 +758,35 @@
             },
             {
               "file": "implementations/worker.spock",
-              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+              "hash": "c53b1e5b305ebf048bd5664c37326d8c43445c461dc754e53a511f9ac4543bc1"
             },
             {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
           ],
           "mapping": "refines receipt::provider via Worker::service"
         },
         "meaning": {
-          "experiment": "1db4fbcda9f5a1bb95df5d3eca75edf610f9064e9abda056304fda6feb9ca832",
+          "experiment": "5124249befdd296405e654d04a3d7f97a8e6efacf9bb1cd908731b64dc7ca613",
+          "account": [
+            {
+              "ref": "assumption prototype/one-worker",
+              "hash": "32715df15482905916f6adc34b1d74b5ab4eb267ff918e86113bdeb8216ddec2"
+            },
+            {
+              "ref": "assumption prototype/whole-writes",
+              "hash": "e698dc0df0f748976d53a7496fe116bda63d65a39696d869b69e06936b8d4e9d"
+            },
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "property prototype/one-acceptance",
+              "hash": "794ac8a4b4590846a60c46bb8989ac362d03bb21824d05194203ca1ad5dbda6a"
+            }
+          ],
           "structure": [
             {
               "ref": "prototype",
@@ -546,11 +812,11 @@
           "models": [
             {
               "ref": "forma/occurrences#worker",
-              "hash": "ddc605afbdc7e216bdbc9d48e4119c3111227d2748236503707c4b257df5531c"
+              "hash": "0b3b6461ffcd49b1235746981efcd74b2f1f5e285a4b2a4959981e22d4a34fbc"
             },
             {
               "ref": "forma/occurrences#provider",
-              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+              "hash": "7d3c21d67b9391f6fb94f865d13dec924e87abe9e7b815d9efcf8aa24da632a9"
             },
             {
               "ref": "forma/occurrences#promise",
@@ -559,8 +825,12 @@
           ],
           "subjects": [
             {
-              "ref": "forma/occurrences#premise:sequential",
-              "hash": "30fa62d93e8d5ce05e3e759e078ad7a11b1699b17f7e4c49db2a5e4f57387444"
+              "ref": "forma/occurrences#assumption:sequential",
+              "hash": "00fc2f8e0c936e1a2a2ce17d4b6b225442b434e8aee7199a3841b046fe5e190a"
+            },
+            {
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "f255ec7b1fa673814e542c1de8b038fce5d17b0cf443e2a62b9780bb04df249d"
             }
           ],
           "watched": []
@@ -573,9 +843,9 @@
           "operation": "refine",
           "model": "worker",
           "target": "volatile_key",
-          "scope": "One worker, one reminder and one possible snooze. There can be any number of interruptions between calls.",
-          "limits": [
-            "The projection forgets the prepared number. File durability, concurrent writes, time and the device display are outside this check."
+          "expect": "counterexample",
+          "examines": [
+            "prototype/one-acceptance"
           ],
           "refinement": {
             "against": "provider",
@@ -584,7 +854,10 @@
             "preserves": "The occurrence number, accepted count, last receipt, pending reply and queue mark. The imported service keeps distinct keys and retains its receipt.",
             "hides": "Preparing a request and losing it before submission make no visible change. A submitted reply corresponds to a waiting queue mark."
           },
-          "expect": "counterexample"
+          "scope": "One worker, one reminder and one possible snooze. There can be any number of interruptions between calls.",
+          "limits": [
+            "The projection forgets the prepared number. File durability, concurrent writes, time and the device display are outside this check."
+          ]
         },
         "models": [
           {
@@ -595,8 +868,9 @@
               "provider",
               "promise"
             ],
-            "uses": [
-              "premise:sequential"
+            "assumes": [
+              "sequential",
+              "prototype/whole-writes"
             ],
             "about": [
               "receipt",
@@ -606,7 +880,7 @@
             "path": "forma/occurrences/implementations/worker.spock",
             "theory": "forma/occurrences",
             "represents": "fault",
-            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\nmodel volatile_delivery {\n    ..delivery;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
           },
           {
             "id": "provider",
@@ -614,6 +888,9 @@
             "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
             "imports": [
               "promise"
+            ],
+            "assumes": [
+              "one-commit"
             ],
             "about": [
               "receipt",
@@ -637,7 +914,7 @@
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
             "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -671,9 +948,57 @@
             "within": "prototype"
           }
         ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "prototype/one-worker",
+            "role": "assumes",
+            "title": "One worker at a time",
+            "statement": "A single worker submits and marks one occurrence before it starts the next.",
+            "failsWhen": "Two workers can submit at once, or a delayed attempt arrives after a snooze.",
+            "participants": [
+              "worker"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "prototype/whole-writes",
+            "role": "assumes",
+            "title": "Each store write completes",
+            "statement": "A restart can interrupt the worker between calls. It never interrupts a write.",
+            "failsWhen": "A stop can leave half of a write, or a write can be reported before it lands."
+          },
+          {
+            "kind": "behaviour",
+            "ref": "prototype/resubmission",
+            "title": "A second submission after a lost reply",
+            "description": "The worker retries with the same key after a restart. The provider looks up the receipt for that key. A snooze advances the key.",
+            "interactions": [
+              "submit",
+              "receipt"
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "prototype/one-acceptance",
+            "role": "examines",
+            "title": "One acceptance per occurrence",
+            "statement": "The provider records at most one acceptance for a scheduled occurrence, even when the worker submits its key again.",
+            "behaviours": [
+              "resubmission"
+            ],
+            "assumes": [
+              "one-worker",
+              "receipt-kept",
+              "whole-writes"
+            ],
+            "origin": "constraint",
+            "rationale": "The provider can recognise a repeated submission even when the worker lost the reply. This counts provider acceptances. Delivery to a phone is outside the prototype."
+          }
+        ],
         "subjects": [
           {
-            "id": "premise:sequential",
+            "id": "assumption:sequential",
             "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
             "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
             "bindings": [
@@ -685,6 +1010,14 @@
                 ]
               }
             ],
+            "refersTo": "prototype/one-worker",
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
+            "bindings": [],
             "theory": "forma/occurrences"
           }
         ],
@@ -703,7 +1036,7 @@
         "distinct": 4,
         "generated": 5,
         "depth": 4,
-        "seconds": 0.00016275,
+        "seconds": 0.0001825,
         "unchecked": [],
         "trace": [
           {
@@ -770,6 +1103,21 @@
         }
       ],
       "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "LOSE_KEY",
+          "value": "true"
+        },
+        {
+          "name": "receipt::DISTINCT_KEYS",
+          "value": "true"
+        },
+        {
+          "name": "receipt::KEEP_RECEIPT",
+          "value": "true"
+        }
+      ],
       "outcome": "counterexample",
       "detail": "Spock check found a run in model volatile_key that violates step property refines receipt::provider via Worker::service. 4 distinct states, 5 generated, depth 4.",
       "steps": [
@@ -822,15 +1170,15 @@
       "asExpected": true
     },
     {
-      "id": "restart",
+      "id": "lost-key",
       "basis": {
-        "execution": "f9281ad4bd26fa4a9e65afe3571c84f5bbc98b2f960a1d7ddcadd6e0152b52c9",
-        "interpretation": "a837b9d5e57904a48ca75ce5c67cf34afe1add81c34fc9f28aebf8c72e369641",
+        "execution": "e20cc5ccdb5647d4d9f5aead4951b3f21b5b3c7f0fd2154d449e9655a9e0ce4a",
+        "interpretation": "9374284fe84a947780771af300355d68cd7f9e91c90eaa0b36122645ddfa5545",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
-          "operation": "trace",
-          "target": "worker",
+          "operation": "check",
+          "target": "volatile_delivery",
           "entry": "implementations/worker.spock",
           "sources": [
             {
@@ -839,25 +1187,34 @@
             },
             {
               "file": "implementations/worker.spock",
-              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+              "hash": "c53b1e5b305ebf048bd5664c37326d8c43445c461dc754e53a511f9ac4543bc1"
             },
             {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
-          ],
-          "observes": [
-            "number",
-            "finished",
-            "pending",
-            "replied",
-            "last",
-            "count"
-          ],
-          "trace": "022f924880c686daa9979411c8135eebf275cd4b6909967796da31192e7270d3"
+          ]
         },
         "meaning": {
-          "experiment": "d3bb80b7c57d1607966b5ee6b5a9f0310d9602b45b1a5fe6b26c0a1f653244e0",
+          "experiment": "260431994eb216a1ecb46d70c4dad4ac8d07917696eede1f2ee7360e3df53822",
+          "account": [
+            {
+              "ref": "assumption prototype/one-worker",
+              "hash": "32715df15482905916f6adc34b1d74b5ab4eb267ff918e86113bdeb8216ddec2"
+            },
+            {
+              "ref": "assumption prototype/whole-writes",
+              "hash": "e698dc0df0f748976d53a7496fe116bda63d65a39696d869b69e06936b8d4e9d"
+            },
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "property prototype/one-acceptance",
+              "hash": "794ac8a4b4590846a60c46bb8989ac362d03bb21824d05194203ca1ad5dbda6a"
+            }
+          ],
           "structure": [
             {
               "ref": "prototype",
@@ -883,11 +1240,11 @@
           "models": [
             {
               "ref": "forma/occurrences#worker",
-              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+              "hash": "0b3b6461ffcd49b1235746981efcd74b2f1f5e285a4b2a4959981e22d4a34fbc"
             },
             {
               "ref": "forma/occurrences#provider",
-              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+              "hash": "7d3c21d67b9391f6fb94f865d13dec924e87abe9e7b815d9efcf8aa24da632a9"
             },
             {
               "ref": "forma/occurrences#promise",
@@ -896,68 +1253,36 @@
           ],
           "subjects": [
             {
-              "ref": "forma/occurrences#premise:receipt",
-              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+              "ref": "forma/occurrences#assumption:sequential",
+              "hash": "fb5503478b48f138d15b542fb17f513914392bfbd5940b454b9df13a5c21a8b1"
             },
             {
-              "ref": "forma/occurrences#premise:sequential",
-              "hash": "ebfb5e8ff041c2b315d203d3f800ecc189510c81976825e3458a151394120277"
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "f255ec7b1fa673814e542c1de8b038fce5d17b0cf443e2a62b9780bb04df249d"
             }
           ],
-          "watched": [
-            {
-              "path": "forma/occurrences/conformance/observe.mjs",
-              "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
-            },
-            {
-              "path": "forma/occurrences/conformance/record.mjs",
-              "hash": "19d80b6c3e5abd7ef4a950d56aced914e9245cdb7ac18721481db11f66fbee1e"
-            },
-            {
-              "path": "prototype/delivery.mjs",
-              "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
-            },
-            {
-              "path": "src/store/store.js",
-              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
-            }
-          ]
+          "watched": []
         }
       },
       "input": {
         "experiment": {
-          "id": "restart",
-          "statement": "The worker model admits the prototype’s recorded retry after restart and its separate acceptance after snooze.",
-          "operation": "trace",
+          "id": "lost-key",
+          "statement": "The worker preserves the visible delivery contract even if a restart erases the last receipt.",
+          "operation": "check",
           "model": "worker",
-          "target": "worker",
-          "observes": [
-            "number",
-            "finished",
-            "pending",
-            "replied",
-            "last",
-            "count"
-          ],
-          "uses": [
-            "premise:receipt"
-          ],
-          "limits": [
-            "This is the two-store prototype. The scheduler in the app still sends the old request.",
-            "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
-          ],
-          "trace": "conformance/restart.ndjson",
-          "scope": "One recording. After reopening, the worker repeats the first submission, saves its reply and submits a second occurrence.",
-          "watch": [
-            "prototype/delivery.mjs",
-            "src/store/store.js",
-            "forma/occurrences/conformance/observe.mjs"
-          ],
-          "recorder": {
-            "runtime": "node",
-            "entry": "forma/occurrences/conformance/record.mjs"
+          "target": "volatile_delivery",
+          "control": {
+            "for": "end-to-end",
+            "kind": "fault",
+            "name": "refines promise::delivery via Worker::visible"
           },
-          "program": "prototype"
+          "examines": [
+            "prototype/one-acceptance"
+          ],
+          "scope": "Compare the worker with the promise directly. Change only what survives a restart.",
+          "limits": [
+            "The history belongs to a worker that forgets. The prototype keeps its receipts in a file."
+          ]
         },
         "models": [
           {
@@ -968,8 +1293,9 @@
               "provider",
               "promise"
             ],
-            "uses": [
-              "premise:sequential"
+            "assumes": [
+              "sequential",
+              "prototype/whole-writes"
             ],
             "about": [
               "receipt",
@@ -978,8 +1304,8 @@
             "ref": "forma/occurrences#worker",
             "path": "forma/occurrences/implementations/worker.spock",
             "theory": "forma/occurrences",
-            "represents": "prototype",
-            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+            "represents": "fault",
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\nmodel volatile_delivery {\n    ..delivery;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
           },
           {
             "id": "provider",
@@ -987,6 +1313,9 @@
             "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
             "imports": [
               "promise"
+            ],
+            "assumes": [
+              "one-commit"
             ],
             "about": [
               "receipt",
@@ -1010,7 +1339,7 @@
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
             "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -1044,18 +1373,609 @@
             "within": "prototype"
           }
         ],
-        "subjects": [
+        "account": [
           {
-            "id": "premise:receipt",
-            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
-            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
-            "theory": "forma/occurrences",
-            "bindings": []
+            "kind": "assumption",
+            "ref": "prototype/one-worker",
+            "role": "assumes",
+            "title": "One worker at a time",
+            "statement": "A single worker submits and marks one occurrence before it starts the next.",
+            "failsWhen": "Two workers can submit at once, or a delayed attempt arrives after a snooze.",
+            "participants": [
+              "worker"
+            ]
           },
           {
-            "id": "premise:sequential",
+            "kind": "assumption",
+            "ref": "prototype/whole-writes",
+            "role": "assumes",
+            "title": "Each store write completes",
+            "statement": "A restart can interrupt the worker between calls. It never interrupts a write.",
+            "failsWhen": "A stop can leave half of a write, or a write can be reported before it lands."
+          },
+          {
+            "kind": "behaviour",
+            "ref": "prototype/resubmission",
+            "title": "A second submission after a lost reply",
+            "description": "The worker retries with the same key after a restart. The provider looks up the receipt for that key. A snooze advances the key.",
+            "interactions": [
+              "submit",
+              "receipt"
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "prototype/one-acceptance",
+            "role": "examines",
+            "title": "One acceptance per occurrence",
+            "statement": "The provider records at most one acceptance for a scheduled occurrence, even when the worker submits its key again.",
+            "behaviours": [
+              "resubmission"
+            ],
+            "assumes": [
+              "one-worker",
+              "receipt-kept",
+              "whole-writes"
+            ],
+            "origin": "constraint",
+            "rationale": "The provider can recognise a repeated submission even when the worker lost the reply. This counts provider acceptances. Delivery to a phone is outside the prototype."
+          }
+        ],
+        "subjects": [
+          {
+            "id": "assumption:sequential",
             "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
             "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+            "bindings": [],
+            "refersTo": "prototype/one-worker",
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
+            "bindings": [],
+            "theory": "forma/occurrences"
+          }
+        ],
+        "watched": []
+      },
+      "version": "0.18.0",
+      "native": {
+        "version": 1,
+        "spec": "worker.spock",
+        "model": "volatile_delivery",
+        "outcome": {
+          "kind": "step_property",
+          "name": "refines promise::delivery via Worker::visible"
+        },
+        "distinct": 8,
+        "generated": 9,
+        "depth": 6,
+        "seconds": 0.000215917,
+        "unchecked": [],
+        "trace": [
+          {
+            "action": null,
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 0,
+              "replied": false,
+              "last": 0,
+              "count": 0
+            }
+          },
+          {
+            "action": "Worker::prepare",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": false,
+              "last": 0,
+              "count": 0
+            }
+          },
+          {
+            "action": "Worker::submit",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": true,
+              "last": 1,
+              "count": 1
+            }
+          },
+          {
+            "action": "Worker::restart",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 0,
+              "replied": false,
+              "last": 0,
+              "count": 1
+            }
+          },
+          {
+            "action": "Worker::prepare",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": false,
+              "last": 0,
+              "count": 1
+            }
+          },
+          {
+            "action": "Worker::submit",
+            "args": [],
+            "state": {
+              "number": 1,
+              "finished": false,
+              "pending": 1,
+              "replied": true,
+              "last": 1,
+              "count": 2
+            }
+          }
+        ],
+        "expected": "ok",
+        "expectation_matched": false,
+        "passed": false
+      },
+      "properties": [
+        {
+          "kind": "step property",
+          "name": "refines promise::delivery via Worker::visible"
+        },
+        {
+          "kind": "initial state",
+          "name": "refines promise::delivery via Worker::visible: initial states"
+        }
+      ],
+      "fairness": [],
+      "restrictions": [],
+      "constants": [
+        {
+          "name": "LOSE_KEY",
+          "value": "true"
+        },
+        {
+          "name": "receipt::DISTINCT_KEYS",
+          "value": "true"
+        },
+        {
+          "name": "receipt::KEEP_RECEIPT",
+          "value": "true"
+        }
+      ],
+      "outcome": "counterexample",
+      "detail": "Spock check found a run in model volatile_delivery that violates step property refines promise::delivery via Worker::visible. 8 distinct states, 9 generated, depth 6.",
+      "steps": [
+        {
+          "label": "Initial state",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 0,
+            "replied": false,
+            "last": 0,
+            "count": 0
+          }
+        },
+        {
+          "label": "Worker::prepare",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 1,
+            "replied": false,
+            "last": 0,
+            "count": 0
+          }
+        },
+        {
+          "label": "Worker::submit",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 1,
+            "replied": true,
+            "last": 1,
+            "count": 1
+          }
+        },
+        {
+          "label": "Worker::restart",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 0,
+            "replied": false,
+            "last": 0,
+            "count": 1
+          }
+        },
+        {
+          "label": "Worker::prepare",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 1,
+            "replied": false,
+            "last": 0,
+            "count": 1
+          }
+        },
+        {
+          "label": "Worker::submit",
+          "values": {
+            "number": 1,
+            "finished": false,
+            "pending": 1,
+            "replied": true,
+            "last": 1,
+            "count": 2
+          }
+        }
+      ],
+      "expected": "counterexample",
+      "asExpected": true,
+      "required": "refines promise::delivery via Worker::visible"
+    },
+    {
+      "id": "restart",
+      "basis": {
+        "execution": "82bc13b4bcbeb33c63411ae64aaa0b5f53c1f970878a6ba378b41416b3dc82da",
+        "interpretation": "6f21d9b7a35b0debec674e688cd90042f50d1ff9d056adee8b2edba260a5c86c",
+        "run": {
+          "spock": "0.18.0",
+          "protocol": 1,
+          "operation": "trace",
+          "target": "worker",
+          "entry": "implementations/worker.spock",
+          "sources": [
+            {
+              "file": "designs/receipt.spock",
+              "hash": "0e9a09c4d934f5545650d2f20645e9aee3241ccafd52b43512e2f981a5c697b8"
+            },
+            {
+              "file": "implementations/worker.spock",
+              "hash": "c53b1e5b305ebf048bd5664c37326d8c43445c461dc754e53a511f9ac4543bc1"
+            },
+            {
+              "file": "specifications/promise.spock",
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
+            }
+          ],
+          "observes": [
+            "number",
+            "finished",
+            "pending",
+            "replied",
+            "last",
+            "count"
+          ],
+          "trace": "022f924880c686daa9979411c8135eebf275cd4b6909967796da31192e7270d3"
+        },
+        "meaning": {
+          "experiment": "36463f001acd9c0f8183a892738e9a79795b4bc6a9e59dcca733fa6f09980fa2",
+          "account": [
+            {
+              "ref": "assumption prototype/one-worker",
+              "hash": "32715df15482905916f6adc34b1d74b5ab4eb267ff918e86113bdeb8216ddec2"
+            },
+            {
+              "ref": "assumption prototype/receipt-kept",
+              "hash": "86c277d55766a8e08b863bebe795287c6685a7c70051bd192adaee1ba9734e67"
+            },
+            {
+              "ref": "assumption prototype/whole-writes",
+              "hash": "e698dc0df0f748976d53a7496fe116bda63d65a39696d869b69e06936b8d4e9d"
+            },
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "property prototype/one-acceptance",
+              "hash": "794ac8a4b4590846a60c46bb8989ac362d03bb21824d05194203ca1ad5dbda6a"
+            }
+          ],
+          "structure": [
+            {
+              "ref": "prototype",
+              "hash": "50c8afe28e8d24bbe55b0be4f601b91fbec7526ebb22c1fbfef74bc9ced5ba39"
+            },
+            {
+              "ref": "provider",
+              "hash": "db3825a2276ecda0c5a1ff777d66bf5db57deb42fd38a83a7dd8bbfc489d6d6c"
+            },
+            {
+              "ref": "receipt",
+              "hash": "c349d34724d2b8c5f0e532fc34c257fc95c89f483e8ec434f05eb4073fb76ceb"
+            },
+            {
+              "ref": "submit",
+              "hash": "c067a409b611b48ceed0b45cb30c1f39defd58d4201d2dedcc4a57622ab5e0ba"
+            },
+            {
+              "ref": "worker",
+              "hash": "4f3680beba3dff8608559d51dfd4cca05e2e8f096628188ed0e00b71dd0526ec"
+            }
+          ],
+          "models": [
+            {
+              "ref": "forma/occurrences#worker",
+              "hash": "083100763a361012fc2d6924d2c64392d7eafce60b76717302ff03cb9541e8f4"
+            },
+            {
+              "ref": "forma/occurrences#provider",
+              "hash": "7d3c21d67b9391f6fb94f865d13dec924e87abe9e7b815d9efcf8aa24da632a9"
+            },
+            {
+              "ref": "forma/occurrences#promise",
+              "hash": "29bfbbca4b537abfce41c4619946c7282b5b4d7b743c01ae09206bc04997c9db"
+            }
+          ],
+          "subjects": [
+            {
+              "ref": "forma/occurrences#assumption:receipt",
+              "hash": "0556dc766c40fb44209ada3c67b304d36477d4d7d7e0ea467123c596a5d802b6"
+            },
+            {
+              "ref": "forma/occurrences#assumption:sequential",
+              "hash": "fb5503478b48f138d15b542fb17f513914392bfbd5940b454b9df13a5c21a8b1"
+            },
+            {
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "f255ec7b1fa673814e542c1de8b038fce5d17b0cf443e2a62b9780bb04df249d"
+            }
+          ],
+          "watched": [
+            {
+              "path": "forma/occurrences/conformance/observe.mjs",
+              "hash": "e23ed73d7dce59ba3923d4de73f1f3b8864d0bd2c08eb8d54d1f4be4a1dd1069"
+            },
+            {
+              "path": "forma/occurrences/conformance/record.mjs",
+              "hash": "19d80b6c3e5abd7ef4a950d56aced914e9245cdb7ac18721481db11f66fbee1e"
+            },
+            {
+              "path": "prototype/delivery.mjs",
+              "hash": "6714c6e6daa69e39cacbae99555ec990f2870c154e54cc9337ee5192069858ec"
+            },
+            {
+              "path": "src/store/store.js",
+              "hash": "87943ff384cfd1ff9cc770b2656069595b7591b98b8e17d3033f5872c578cd1a"
+            }
+          ]
+        }
+      },
+      "input": {
+        "experiment": {
+          "id": "restart",
+          "statement": "The worker model admits the prototype’s recorded retry after restart and its separate acceptance after snooze.",
+          "operation": "trace",
+          "model": "worker",
+          "target": "worker",
+          "examines": [
+            "prototype/one-acceptance"
+          ],
+          "assumes": [
+            "receipt"
+          ],
+          "program": "prototype",
+          "trace": "conformance/restart.ndjson",
+          "recorder": {
+            "runtime": "node",
+            "entry": "forma/occurrences/conformance/record.mjs"
+          },
+          "observes": [
+            "number",
+            "finished",
+            "pending",
+            "replied",
+            "last",
+            "count"
+          ],
+          "scope": "One recording. After reopening, the worker repeats the first submission, saves its reply and submits a second occurrence.",
+          "limits": [
+            "The observer measures only the worker and provider in the two-store prototype. It cannot establish which protocol the app uses.",
+            "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
+          ],
+          "watch": [
+            "prototype/delivery.mjs",
+            "src/store/store.js",
+            "forma/occurrences/conformance/observe.mjs"
+          ]
+        },
+        "models": [
+          {
+            "id": "worker",
+            "file": "implementations/worker.spock",
+            "meaning": "A worker prepares a request in memory, submits it to the provider and saves the reply in a separate queue store. A restart discards its memory.",
+            "imports": [
+              "provider",
+              "promise"
+            ],
+            "assumes": [
+              "sequential",
+              "prototype/whole-writes"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#worker",
+            "path": "forma/occurrences/implementations/worker.spock",
+            "theory": "forma/occurrences",
+            "represents": "prototype",
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\nmodel volatile_delivery {\n    ..delivery;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+          },
+          {
+            "id": "provider",
+            "file": "designs/receipt.spock",
+            "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
+            "imports": [
+              "promise"
+            ],
+            "assumes": [
+              "one-commit"
+            ],
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#provider",
+            "path": "forma/occurrences/designs/receipt.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "use promise {}\nconst DISTINCT_KEYS: Bool;\nconst KEEP_RECEIPT: Bool;\n\n// An acceptance and its receipt commit together at the provider.\n// Queue completion can be interrupted independently.\nstruct Service {\n    occurrence: Nat,\n    accepted: Nat,\n    complete: Bool,\n    remembered: Nat,\n    waiting: Bool,\n}\n\nimpl Service {\n    action start() -> Service {\n        Service { occurrence: 1, accepted: 0, complete: false, remembered: 0, waiting: false }\n    }\n    action send(self) -> Service {\n        require !self.complete && !self.waiting;\n        let key = if DISTINCT_KEYS { self.occurrence } else { 1 };\n        let count = if key == self.remembered { self.accepted } else { self.accepted + 1 };\n        Self { ..self, waiting: true, accepted: count, remembered: key }\n    }\n    action interrupt(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, remembered: if KEEP_RECEIPT { self.remembered } else { 0 } }\n    }\n    action mark(self) -> Service {\n        require self.waiting;\n        Self { ..self, waiting: false, complete: true }\n    }\n    action snooze(self) -> Service {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Service {\n        any { self.send(), self.interrupt(), self.mark(), self.snooze() }\n    }\n\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.occurrence, accepted: self.accepted, complete: self.complete }\n    }\n    fn finishes() -> Temporal {\n        always(eventually(fn(s: Service) { s.complete }))\n    }\n    fn delivered_again() -> Temporal {\n        possibly(fn(s: Service) { s.occurrence == 2 && s.complete && s.accepted == 2 })\n    }\n}\n\nmodel protocol {\n    const DISTINCT_KEYS = true;\n    const KEEP_RECEIPT = true;\n    init = Service::start;\n    next = Service::next;\n    deadlock = false;\n}\nmodel conforms {\n    ..protocol;\n    refines = [promise::delivery via Service::visible];\n}\nmodel expires {\n    ..conforms;\n    const KEEP_RECEIPT = false;\n}\nmodel same_key {\n    ..conforms;\n    const DISTINCT_KEYS = false;\n}\nmodel second {\n    ..protocol;\n    properties = [Service::delivered_again];\n}\nmodel can_starve {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), weakly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\nmodel recovers {\n    ..protocol;\n    fairness = [weakly_fair(Service::send), strongly_fair(Service::mark)];\n    properties = [Service::finishes];\n}\n\n// The service boundary viewed from the worker.\nspec provider {\n    init = Service::start;\n    next = Service::next;\n}\n"
+          },
+          {
+            "id": "promise",
+            "file": "specifications/promise.spock",
+            "meaning": "Each occurrence permits one acceptance. An occurrence can finish only after that acceptance.",
+            "about": [
+              "receipt",
+              "submit"
+            ],
+            "ref": "forma/occurrences#promise",
+            "path": "forma/occurrences/specifications/promise.spock",
+            "theory": "forma/occurrences",
+            "represents": "proposal",
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
+          }
+        ],
+        "structure": [
+          {
+            "id": "prototype",
+            "kind": "component",
+            "name": "Receipt prototype"
+          },
+          {
+            "id": "provider",
+            "kind": "component",
+            "name": "Receipt provider",
+            "within": "prototype"
+          },
+          {
+            "id": "receipt",
+            "from": "provider",
+            "to": "worker",
+            "title": "The provider returns the receipt for that key"
+          },
+          {
+            "id": "submit",
+            "from": "worker",
+            "to": "provider",
+            "title": "The worker submits an occurrence key"
+          },
+          {
+            "id": "worker",
+            "kind": "component",
+            "name": "Delivery worker",
+            "within": "prototype"
+          }
+        ],
+        "account": [
+          {
+            "kind": "assumption",
+            "ref": "prototype/one-worker",
+            "role": "assumes",
+            "title": "One worker at a time",
+            "statement": "A single worker submits and marks one occurrence before it starts the next.",
+            "failsWhen": "Two workers can submit at once, or a delayed attempt arrives after a snooze.",
+            "participants": [
+              "worker"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "prototype/receipt-kept",
+            "role": "assumes",
+            "title": "A receipt outlives every retry",
+            "statement": "The provider keeps its receipt for as long as a retry of that occurrence can still arrive.",
+            "failsWhen": "A retry can outlive the receipt, or reach a provider region that never saw it.",
+            "participants": [
+              "provider"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "prototype/whole-writes",
+            "role": "assumes",
+            "title": "Each store write completes",
+            "statement": "A restart can interrupt the worker between calls. It never interrupts a write.",
+            "failsWhen": "A stop can leave half of a write, or a write can be reported before it lands."
+          },
+          {
+            "kind": "behaviour",
+            "ref": "prototype/resubmission",
+            "title": "A second submission after a lost reply",
+            "description": "The worker retries with the same key after a restart. The provider looks up the receipt for that key. A snooze advances the key.",
+            "interactions": [
+              "submit",
+              "receipt"
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "prototype/one-acceptance",
+            "role": "examines",
+            "title": "One acceptance per occurrence",
+            "statement": "The provider records at most one acceptance for a scheduled occurrence, even when the worker submits its key again.",
+            "behaviours": [
+              "resubmission"
+            ],
+            "assumes": [
+              "one-worker",
+              "receipt-kept",
+              "whole-writes"
+            ],
+            "origin": "constraint",
+            "rationale": "The provider can recognise a repeated submission even when the worker lost the reply. This counts provider acceptances. Delivery to a phone is outside the prototype."
+          }
+        ],
+        "subjects": [
+          {
+            "id": "assumption:receipt",
+            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+            "refersTo": "prototype/receipt-kept",
+            "bindings": [
+              {
+                "file": "implementations/worker.spock",
+                "term": "const KEEP_RECEIPT = true;",
+                "lines": [
+                  1
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:sequential",
+            "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
+            "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+            "bindings": [],
+            "refersTo": "prototype/one-worker",
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
             "bindings": [],
             "theory": "forma/occurrences"
           }
@@ -1096,7 +2016,7 @@
         "matched": 11,
         "most": 1,
         "generated": 17,
-        "seconds": 0.002185834,
+        "seconds": 0.002269375,
         "behavior": [
           {
             "line": 1,
@@ -1279,7 +2199,7 @@
         }
       },
       "outcome": "matches",
-      "detail": "11 of 11 observations match worker.",
+      "detail": "11 of 11 observations match model worker.",
       "missing": [],
       "expected": "matches",
       "asExpected": true
@@ -1287,8 +2207,8 @@
     {
       "id": "drive",
       "basis": {
-        "execution": "fc5b9854b7bdd669f10861b7fc67ebe0d8509b0787d82f04ca5d7c01223b446b",
-        "interpretation": "8cab4d6d13f425a57982947078aceffa3d4532f72312464bab2d44a5126e450b",
+        "execution": "c774a03fd32e07e8607f4a3d0aa1f4279ae83165e4540f82448d69d2f40cb566",
+        "interpretation": "189d84638649897143aa4249d774f8266e52e8dcfd9f231a05b5d5c4e2372e8c",
         "run": {
           "spock": "0.18.0",
           "protocol": 1,
@@ -1302,11 +2222,11 @@
             },
             {
               "file": "implementations/worker.spock",
-              "hash": "627101fcb858e28346cfa87f3074b96a6f4389011e010046af496b0d41a1b096"
+              "hash": "c53b1e5b305ebf048bd5664c37326d8c43445c461dc754e53a511f9ac4543bc1"
             },
             {
               "file": "specifications/promise.spock",
-              "hash": "d6784c4326da096303fe8492d40b9a7a73d1fe0e8bf6f4b11dfa3d22d87fc06a"
+              "hash": "6ee8f701b736332ae076b286d3b397afe601c52c431d4a69f8af344417f0dfd1"
             }
           ],
           "test": "store",
@@ -1338,7 +2258,29 @@
           ]
         },
         "meaning": {
-          "experiment": "15f53f2419d342cc66ca52fa866b2a1d49d9f6e59139a55c0f78fb4720b68584",
+          "experiment": "38ed39991fee9b769efee9fd8bee204d60b15e819a3885dfeaa79b2440da3cc1",
+          "account": [
+            {
+              "ref": "assumption prototype/one-worker",
+              "hash": "32715df15482905916f6adc34b1d74b5ab4eb267ff918e86113bdeb8216ddec2"
+            },
+            {
+              "ref": "assumption prototype/receipt-kept",
+              "hash": "86c277d55766a8e08b863bebe795287c6685a7c70051bd192adaee1ba9734e67"
+            },
+            {
+              "ref": "assumption prototype/whole-writes",
+              "hash": "e698dc0df0f748976d53a7496fe116bda63d65a39696d869b69e06936b8d4e9d"
+            },
+            {
+              "ref": "behaviour prototype/resubmission",
+              "hash": "023a016ea217d124221a2e16b3c0e3045eb84ce5ce487d94f57a5aee4046c7ce"
+            },
+            {
+              "ref": "property prototype/one-acceptance",
+              "hash": "794ac8a4b4590846a60c46bb8989ac362d03bb21824d05194203ca1ad5dbda6a"
+            }
+          ],
           "structure": [
             {
               "ref": "prototype",
@@ -1364,11 +2306,11 @@
           "models": [
             {
               "ref": "forma/occurrences#worker",
-              "hash": "8e4966b1d4b10d1dc3c7a66abcc11b918cba16e11125a033355910856a41f263"
+              "hash": "083100763a361012fc2d6924d2c64392d7eafce60b76717302ff03cb9541e8f4"
             },
             {
               "ref": "forma/occurrences#provider",
-              "hash": "a6ffebc7833d6a5c88667de88bb57156389d1dc47cb3fff3443300546c04e39f"
+              "hash": "7d3c21d67b9391f6fb94f865d13dec924e87abe9e7b815d9efcf8aa24da632a9"
             },
             {
               "ref": "forma/occurrences#promise",
@@ -1377,12 +2319,16 @@
           ],
           "subjects": [
             {
-              "ref": "forma/occurrences#premise:receipt",
-              "hash": "5b7b45fd926c9e04b16ada91eb3f7168a636a447b44a69f661d2b4307f8aef69"
+              "ref": "forma/occurrences#assumption:receipt",
+              "hash": "0556dc766c40fb44209ada3c67b304d36477d4d7d7e0ea467123c596a5d802b6"
             },
             {
-              "ref": "forma/occurrences#premise:sequential",
-              "hash": "ebfb5e8ff041c2b315d203d3f800ecc189510c81976825e3458a151394120277"
+              "ref": "forma/occurrences#assumption:sequential",
+              "hash": "fb5503478b48f138d15b542fb17f513914392bfbd5940b454b9df13a5c21a8b1"
+            },
+            {
+              "ref": "forma/occurrences#assumption:one-commit",
+              "hash": "f255ec7b1fa673814e542c1de8b038fce5d17b0cf443e2a62b9780bb04df249d"
             }
           ],
           "watched": [
@@ -1408,6 +2354,15 @@
           "operation": "test",
           "model": "worker",
           "target": "worker",
+          "examines": [
+            "prototype/one-acceptance"
+          ],
+          "assumes": [
+            "receipt"
+          ],
+          "program": "prototype",
+          "test": "store",
+          "driver": "forma/occurrences/conformance/drive.mjs",
           "observes": [
             "number",
             "finished",
@@ -1416,22 +2371,16 @@
             "last",
             "count"
           ],
-          "uses": [
-            "premise:receipt"
-          ],
+          "scope": "Twelve seeds, each with up to sixteen calls. Reopening both stores simulates restarting between completed calls.",
           "limits": [
-            "This is the two-store prototype. The scheduler in the app still sends the old request.",
+            "The observer measures only the worker and provider in the two-store prototype. It cannot establish which protocol the app uses.",
             "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
           ],
-          "test": "store",
-          "driver": "forma/occurrences/conformance/drive.mjs",
-          "scope": "Twelve seeds, each with up to sixteen calls. Reopening both stores simulates restarting between completed calls.",
           "watch": [
             "prototype/delivery.mjs",
             "src/store/store.js",
             "forma/occurrences/conformance/observe.mjs"
-          ],
-          "program": "prototype"
+          ]
         },
         "models": [
           {
@@ -1442,8 +2391,9 @@
               "provider",
               "promise"
             ],
-            "uses": [
-              "premise:sequential"
+            "assumes": [
+              "sequential",
+              "prototype/whole-writes"
             ],
             "about": [
               "receipt",
@@ -1453,7 +2403,7 @@
             "path": "forma/occurrences/implementations/worker.spock",
             "theory": "forma/occurrences",
             "represents": "prototype",
-            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
+            "source": "use receipt { const DISTINCT_KEYS = true; const KEEP_RECEIPT = true; }\nuse promise {}\nconst LOSE_KEY: Bool;\n\n// Slots in two independent stores. The worker's prepared request and\n// successful reply are volatile. A restart drops both.\nstruct Worker {\n    number: Nat,\n    finished: Bool,\n    pending: Nat,\n    replied: Bool,\n    last: Nat,\n    count: Nat,\n}\n\nimpl Worker {\n    action start() -> Worker {\n        Worker { number: 1, finished: false, pending: 0, replied: false, last: 0, count: 0 }\n    }\n    action prepare(self) -> Worker {\n        require !self.finished && self.pending == 0;\n        Self { ..self, pending: self.number }\n    }\n    action submit(self) -> Worker {\n        require self.pending > 0 && !self.replied;\n        let n = if self.pending == self.last { self.count } else { self.count + 1 };\n        Self { ..self, last: self.pending, count: n, replied: true }\n    }\n    action restart(self) -> Worker {\n        require self.pending > 0;\n        Self { ..self, pending: 0, replied: false, last: if LOSE_KEY { 0 } else { self.last } }\n    }\n    action save(self) -> Worker {\n        require self.replied;\n        Self { ..self, pending: 0, replied: false, finished: true }\n    }\n    action snooze(self) -> Worker {\n        require self.finished && self.number == 1;\n        Self { ..self, number: 2, finished: false }\n    }\n    action next(self) -> Worker {\n        any { self.prepare(), self.submit(), self.restart(), self.save(), self.snooze() }\n    }\n    // Read the externally visible contract directly from the worker.\n    fn visible(self) -> promise::Visible {\n        promise::Visible { occurrence: self.number, accepted: self.count, complete: self.finished }\n    }\n    fn service(self) -> receipt::Service {\n        receipt::Service { occurrence: self.number, accepted: self.count, complete: self.finished,\n            remembered: self.last, waiting: self.replied }\n    }\n}\nmodel worker {\n    const LOSE_KEY = false;\n    init = Worker::start;\n    next = Worker::next;\n    deadlock = false;\n    refines = [receipt::provider via Worker::service];\n}\nmodel delivery {\n    ..worker;\n    refines = [promise::delivery via Worker::visible];\n}\nmodel volatile_key {\n    ..worker;\n    const LOSE_KEY = true;\n}\nmodel volatile_delivery {\n    ..delivery;\n    const LOSE_KEY = true;\n}\n\ntest store {\n    model = worker;\n    mode = drive;\n    runtime = js;\n    entry = \"forma/occurrences/conformance/drive.mjs\";\n    strategy = coverage;\n    seeds = 12;\n    steps = 16;\n    coverage = strict;\n}\n"
           },
           {
             "id": "provider",
@@ -1461,6 +2411,9 @@
             "meaning": "A provider remembers an accepted key. The app can stop after acceptance and try again.",
             "imports": [
               "promise"
+            ],
+            "assumes": [
+              "one-commit"
             ],
             "about": [
               "receipt",
@@ -1484,7 +2437,7 @@
             "path": "forma/occurrences/specifications/promise.spock",
             "theory": "forma/occurrences",
             "represents": "proposal",
-            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\n"
+            "source": "// The visible contract. Finishing an occurrence requires an accepted alert.\nstruct Visible { occurrence: Nat, accepted: Nat, complete: Bool, }\n\nimpl Visible {\n    action start() -> Visible {\n        Visible { occurrence: 1, accepted: 0, complete: false }\n    }\n    action accept(self) -> Visible {\n        require self.accepted < self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action finish(self) -> Visible {\n        require !self.complete && self.accepted == self.occurrence;\n        Self { ..self, complete: true }\n    }\n    action snooze(self) -> Visible {\n        require self.complete && self.occurrence == 1;\n        Self { ..self, occurrence: 2, complete: false }\n    }\n    action next(self) -> Visible {\n        any { self.accept(), self.finish(), self.snooze() }\n    }\n    // A provider that forgets to compare the count with the occurrence.\n    action accept_again(self) -> Visible {\n        require self.accepted <= self.occurrence;\n        Self { ..self, accepted: self.accepted + 1 }\n    }\n    action next_unguarded(self) -> Visible {\n        any { self.next(), self.accept_again() }\n    }\n    fn accounting(self) -> Bool {\n        self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)\n    }\n}\n\nspec delivery {\n    init = Visible::start;\n    next = Visible::next;\n}\nmodel intention {\n    init = Visible::start;\n    next = Visible::next;\n    invariants = [Visible::accounting];\n    deadlock = false;\n}\nmodel unguarded {\n    ..intention;\n    next = Visible::next_unguarded;\n}\n"
           }
         ],
         "structure": [
@@ -1518,18 +2471,94 @@
             "within": "prototype"
           }
         ],
-        "subjects": [
+        "account": [
           {
-            "id": "premise:receipt",
-            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
-            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
-            "theory": "forma/occurrences",
-            "bindings": []
+            "kind": "assumption",
+            "ref": "prototype/one-worker",
+            "role": "assumes",
+            "title": "One worker at a time",
+            "statement": "A single worker submits and marks one occurrence before it starts the next.",
+            "failsWhen": "Two workers can submit at once, or a delayed attempt arrives after a snooze.",
+            "participants": [
+              "worker"
+            ]
           },
           {
-            "id": "premise:sequential",
+            "kind": "assumption",
+            "ref": "prototype/receipt-kept",
+            "role": "assumes",
+            "title": "A receipt outlives every retry",
+            "statement": "The provider keeps its receipt for as long as a retry of that occurrence can still arrive.",
+            "failsWhen": "A retry can outlive the receipt, or reach a provider region that never saw it.",
+            "participants": [
+              "provider"
+            ]
+          },
+          {
+            "kind": "assumption",
+            "ref": "prototype/whole-writes",
+            "role": "assumes",
+            "title": "Each store write completes",
+            "statement": "A restart can interrupt the worker between calls. It never interrupts a write.",
+            "failsWhen": "A stop can leave half of a write, or a write can be reported before it lands."
+          },
+          {
+            "kind": "behaviour",
+            "ref": "prototype/resubmission",
+            "title": "A second submission after a lost reply",
+            "description": "The worker retries with the same key after a restart. The provider looks up the receipt for that key. A snooze advances the key.",
+            "interactions": [
+              "submit",
+              "receipt"
+            ]
+          },
+          {
+            "kind": "property",
+            "ref": "prototype/one-acceptance",
+            "role": "examines",
+            "title": "One acceptance per occurrence",
+            "statement": "The provider records at most one acceptance for a scheduled occurrence, even when the worker submits its key again.",
+            "behaviours": [
+              "resubmission"
+            ],
+            "assumes": [
+              "one-worker",
+              "receipt-kept",
+              "whole-writes"
+            ],
+            "origin": "constraint",
+            "rationale": "The provider can recognise a repeated submission even when the worker lost the reply. This counts provider acceptances. Delivery to a phone is outside the prototype."
+          }
+        ],
+        "subjects": [
+          {
+            "id": "assumption:receipt",
+            "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
+            "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+            "refersTo": "prototype/receipt-kept",
+            "bindings": [
+              {
+                "file": "implementations/worker.spock",
+                "term": "const KEEP_RECEIPT = true;",
+                "lines": [
+                  1
+                ]
+              }
+            ],
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:sequential",
             "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
             "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
+            "bindings": [],
+            "refersTo": "prototype/one-worker",
+            "theory": "forma/occurrences"
+          },
+          {
+            "id": "assumption:one-commit",
+            "meaning": "The provider records an acceptance and its receipt in one commit.",
+            "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
             "bindings": [],
             "theory": "forma/occurrences"
           }
@@ -1557,7 +2586,7 @@
       "config": {
         "spec": "worker.spock",
         "name": "store",
-        "line": 69,
+        "line": 73,
         "model": "worker",
         "runtime": "js",
         "entry": "forma/occurrences/conformance/drive.mjs",
@@ -4613,8 +5642,8 @@
         "actual": "ok",
         "seeds_run": 12,
         "failed_seed": null,
-        "seconds": 0.231145625,
-        "seeds_per_sec": 51.91532394350964,
+        "seconds": 0.227422833,
+        "seeds_per_sec": 52.76515045435214,
         "actions_covered": 5,
         "actions_total": 5,
         "fields_covered": 6,
@@ -4630,8 +5659,8 @@
     }
   ],
   "after": [
-    "52e8bd088f19217d2993ab802a57035c100128fd9f39d3981c9d2996ac6e70ac",
-    "55570a98b1a52657ed3f0086fda94d9f071e0f85baf37abcc91180b24d969596"
+    "a0bbc3f4310bcee964b9263d360827e36502c9b50e519823a1d1854acd2ca18d",
+    "cabc6b2a65bf7ee837e6b8bafc1587c273d3241ccdf8c274a962b7f8209dc61d"
   ],
-  "digest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8"
+  "digest": "81115ad0445587e297b0f7c076f9b2ac804f542503d050233a6b606e0d905c02"
 }

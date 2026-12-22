@@ -22,22 +22,23 @@ function count(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
-// JSONL has one report per selected model. Parsing the whole stream refuses a suite or a partial answer.
-export function readReport(output) {
-  let report;
+// Keep the digits of a large integer without rounding. Counts still require
+// safe numbers. The caller says whose text could not be read.
+export function exactly(source, malformed, inexact) {
   try {
-    report = uniqueJSON(output, (value, digits) => {
+    return uniqueJSON(source, (value, digits) => {
       if (plainNumber(value)) return value;
-      // Keep the token's digits without rounding. Counts still require safe numbers.
       if (nonzeroInteger.test(digits)) return { '#bigint': digits };
-      throw new Error('Spock reported a number Forma cannot keep exactly.');
+      throw new Error(inexact);
     });
   } catch (error) {
-    if (error instanceof SyntaxError) throw new Error('Spock did not return one JSON report.');
-    throw error;
+    throw error instanceof SyntaxError ? new Error(malformed) : error;
   }
-  return report;
 }
+
+// JSONL has one report per selected model. Parsing the whole stream refuses a suite or a partial answer.
+export const readReport = (output) =>
+  exactly(output, 'Spock did not return one JSON report.', 'Spock reported a number Forma cannot keep exactly.');
 
 export function readSpock({ file, target, operation }, report) {
   requireReport(object(report) && report.version === 1 && report.spec === file && report.model === target, 'model report');
@@ -95,9 +96,11 @@ export function spockPaths(report) {
   return paths;
 }
 
-// A check can demonstrate a violation even when Spock leaves other requirements unchecked.
-export function spockRunViolation({ outcome, trace, trace_kind }) {
-  if (trace_kind !== undefined || !Array.isArray(trace) || !trace.length) return;
+// What a search found false. The other requirements can stay unchecked
+// beside it. A property about all that can follow a state is false without
+// one run to blame, and the report then marks its trace.
+export function violated({ outcome, trace }) {
+  if (!Array.isArray(trace) || !trace.length) return;
   const { kind, name } = outcome;
   if (kind === 'deadlock') return kind;
   if (kind === 'step_property' && trace.length > 1) return `step property ${name}`;
@@ -112,10 +115,11 @@ function search(report) {
     (['ok', 'deadlock'].includes(kind) ? name === undefined : text(name)) &&
     Object.keys(report.outcome).length === (name === undefined ? 1 : 2), 'check outcome');
   const states = distinct === 1 ? '1 distinct state' : `${distinct} distinct states`;
-  const violation = spockRunViolation(report);
-  let detail = `Spock check returned ${kind}${name ? ' ' + name : ''} for ${model}.`;
+  const violation = violated(report);
+  let detail = `Spock check returned ${kind}${name ? ' ' + name : ''} for model ${model}.`;
   if (violation === 'deadlock') detail = `Spock check found a deadlock in model ${model}.`;
-  else if (violation) detail = `Spock check found a run in model ${model} that violates ${violation}.`;
+  else if (violation && !trace_kind) detail = `Spock check found a run in model ${model} that violates ${violation}.`;
+  else if (violation) detail = `Spock check found ${violation} false in model ${model}.`;
   detail += ` ${states}, ${generated} generated, depth ${depth}.`;
   let steps = [];
   let outcome = 'inconclusive';
@@ -131,7 +135,7 @@ function search(report) {
   }
   if (trace_kind !== undefined) {
     requireReport(kind === 'property' && ['branching_prefix', 'probability_initial'].includes(trace_kind), 'trace kind');
-    detail += ` The ${trace_kind} alone cannot show a violating run.`;
+    detail += ' The search was complete. This property is about everything that can follow the last state shown, so no single run breaks it.';
   }
   if (back_to !== undefined || back_step !== undefined) {
     requireReport(kind === 'property' && !trace_kind && count(back_to) && back_to < steps.length, 'loop');
@@ -155,7 +159,8 @@ function search(report) {
     }
   }
   if (unchecked.length) {
-    outcome = 'inconclusive';
+    // One false property is news, whatever else is left to check.
+    if (!violation) outcome = 'inconclusive';
     detail += ` Unchecked requirements include ${unchecked.join(', ')}.`;
   }
   return { outcome, detail, steps };
@@ -187,7 +192,7 @@ function proof(report) {
   requireReport([obligations, proved, failed, unknown].every(count) && obligations === proved + failed + unknown, 'proof report');
   requireReport(Object.keys(report.outcome).length === 1 && kind === (failed ? 'failed' : unknown ? 'unknown' : 'proved') &&
     Array.isArray(failures) && failures.length === failed && Array.isArray(unknowns) && unknowns.length === unknown, 'proof outcome');
-  let detail = `Spock prove checked ${model}. ${proved} of ${obligations} obligations proved, ${failed} failed, ${unknown} unknown.`;
+  let detail = `Spock prove checked model ${model}. ${proved} of ${obligations} obligations proved, ${failed} failed, ${unknown} unknown.`;
   for (const failure of failures) {
     checkFailure(failure);
     detail += ` Failed ${failure.kind} obligation “${failure.label}”.`;

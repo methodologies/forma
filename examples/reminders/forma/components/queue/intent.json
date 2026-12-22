@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "component": "queue",
+  "references": [
+    {
+      "owner": "property/saved-entries-survive",
+      "root": ".",
+      "record": "assurance:no-reminder-shown-set-ever-lost",
+      "check": "kept-through-crash",
+      "relationship": "formalises",
+      "words": {
+        "path": "intent/assurance/no-reminder-shown-set-ever-lost.md",
+        "title": "No reminder shown as set is ever lost",
+        "summary": "Once the app has shown a reminder as set, that reminder fires, however the app stops, restarts or updates in between.",
+        "claim": "A reminder the app has shown as set fires after the app is killed in the instant after showing it.",
+        "holdsWhen": "A fresh process, opened on the same store and started after the reminder's time, sends one notification for it. The reminder is expected because the first process was told that it was set.",
+        "failsWhen": "The reminder is gone after the kill, because it was shown as set before it reached the store. Or it is in the store and never fires, because nothing looks for it at the next start.",
+        "limits": "Says nothing about a full disk, an update of the app or a restart of the phone.",
+        "hash": "fa9ae8297f7a7c6a",
+        "meaning": "22886c42f99a4373",
+        "local": "7aff10c26d9172c9445294c53e876484df9e4babf27d7790dec6dd013844f13d"
+      }
+    }
+  ],
+  "digest": "3874abea8e888209bdb40bd44ae07891488493c38f572f483e566ab1849fdfeb"
+}

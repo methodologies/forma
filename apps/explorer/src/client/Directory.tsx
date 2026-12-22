@@ -149,8 +149,9 @@ export function pageRange(total: number, route: Route) {
   return { start, page, last, total };
 }
 
-export function slicePage(groups: readonly Group[], route: Route) {
-  const total = groups.reduce((n, g) => n + g.items.length, 0);
+// A page can show `more` entries of another kind once its groups end.
+export function slicePage(groups: readonly Group[], route: Route, more = 0) {
+  const total = groups.reduce((n, g) => n + g.items.length, more);
   const { start, page, last } = pageRange(total, route);
   let n = 0;
   const part = groups.flatMap((g) => {

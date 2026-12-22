@@ -27,7 +27,6 @@
 .answer .stateWord { color: var(--sheet-ink); font-weight: 600; }
 .answer p { margin-top: .46rem; }
 .answer p:not(.caption) { font-size: .99rem; }
-dl { margin-block: 1.12rem; }
 dl:empty { display: none; }
 .labelled {
   display: grid;
@@ -40,11 +39,17 @@ dl:empty { display: none; }
 }
 .labelled dt { padding-top: .1rem; color: var(--sheet-structure); font: .765rem/1.55 var(--sheet-mono); }
 .labelled dd p + p, .labelled dd a + p { margin-top: .48rem; }
-.sectionProse { white-space: pre-line; }
+.whole { white-space: nowrap; }
 .labelled code { font-size: .81rem; }
-.premise { padding-block: 1rem; border-top: var(--fine); font-size: .96rem; }
-.premise h4 { text-transform: none; font-size: .82rem; letter-spacing: 0; }
-.premise a { display: inline-block; margin-top: .55rem; font: .75rem/1.4 var(--sheet-mono); }
+.quoted, .experiment .exact { padding-block: 1rem; border-top: var(--fine); font-size: .96rem; }
+.quoted h4 { text-transform: none; font-size: .82rem; letter-spacing: 0; }
+.quoted a { display: inline-block; margin-top: .55rem; font: .75rem/1.4 var(--sheet-mono); }
+.exact .eyeline { text-transform: none; letter-spacing: 0; }
+.exact .source + .caption { margin-top: .5rem; }
+.exact + .asideText { margin-top: .4rem; }
+.condition + .condition { margin-top: .9rem; }
+.condition p + p { margin-top: .2rem; }
+.control + .control { margin-top: .7rem; }
 .firstChange { margin-block: 1.18rem; }
 .firstChange > p { margin-top: .38rem; font: .8rem/1.55 var(--sheet-mono); }
 .firstChange dl { margin-block: .74rem; }
@@ -58,17 +63,17 @@ dl:empty { display: none; }
 }
 .notice.boundary { color: var(--sheet-annotation); border-color: var(--sheet-line); }
 main > .notice { margin-inline: var(--gutter); }
-.notice p + p { margin-top: .35rem; }
+.notice p + p, .notice div + div { margin-top: .35rem; }
+.notice dl { margin: .35rem 0 .55rem .82rem; color: var(--sheet-ink); }
 .transitions, .fileSource { padding: 1rem var(--gutter) 1.6rem; }
 .fileSource { padding-top: 0; }
-.fileSource p { margin-block: .8rem; }
+.fileSource > p, .fileSource > dl { margin-block: .8rem; }
 .fold { padding-block: .28rem; }
 .fold > .turn { font: .815rem/1.6 var(--sheet-mono); align-items: baseline; min-height: 1.75rem; padding-block: .28rem; }
 .foldBody { padding: .8rem 1rem; margin: .45rem 0; background: var(--sheet-wash); border-left: var(--rule); }
 .fold:not([data-expanded]) > .foldBody { display: none; }
 .fold pre.source { background: var(--sheet-paper); }
 .fold h4 { margin: .72rem 0; text-transform: none; letter-spacing: 0; }
-.draftTools { margin-top: .85rem; }
 .source {
   padding: .8rem;
   max-width: 100%;
@@ -102,6 +107,7 @@ main > .notice { margin-inline: var(--gutter); }
 .thumb[data-dragging], .thumb[data-hovered] { background: var(--sheet-structure); }
 .timeline { display: grid; grid-template-columns: minmax(10rem, 35%) minmax(0, 1fr); gap: 1.6rem; }
 .rail { position: relative; max-height: 19rem; overflow: auto; padding: .2rem; }
+.rail .caption { padding: .36rem .5rem; }
 .event { display: grid; grid-template-columns: 2rem 1fr; align-content: center; width: 100%; min-height: var(--tap); font: .79rem/1.48 var(--sheet-mono); color: var(--sheet-annotation); border-left: 1px solid var(--sheet-hairline); padding: .36rem .5rem; }
 .event > :first-child { color: var(--sheet-structure); }
 .event[aria-current] { color: var(--sheet-ink); background: var(--sheet-selection); border-color: var(--sheet-structure); box-shadow: inset 1px 0 var(--sheet-structure); }
@@ -116,6 +122,7 @@ main > .notice { margin-inline: var(--gutter); }
 .values .changed td { background: var(--sheet-pencil-wash); }
 .delta { color: var(--sheet-pencil); }
 .values + .caption { margin-top: .42rem; font-size: .735rem; }
+.failedStep .asideText { margin: .42rem 0 .9rem; }
 .inferred { margin-top: .96rem; border-top: var(--rule); padding-top: .62rem; }
 .inferred p { font-size: .9rem; color: var(--sheet-annotation); }
 .history > .asideText { margin-top: 1rem; }

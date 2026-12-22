@@ -1,35 +1,38 @@
-# Choose the work that will settle a decision
+# Choose one bounded task
 
-Start with a decision someone is about to make. A developer wants
-to discard repeated notification requests. A retry and a snooze can
-look alike. The first useful step is to compare what the notifier
-receives. A proof about a different delivery protocol can wait.
+A flow is one piece of work with a clear end. Each says what to read, what
+may be written with permission and where to stop. Begin with the decision
+somebody is about to make, and pick the flow whose result would change it.
 
-Open one task with `forma guide flows NAME`. Each stands on its own.
+**First, leave if you can.** One input and one expected value need a test.
+A pure function over many inputs needs generated tests. A doubt about speed
+needs a measurement. Come here when the answer depends on an order of
+events, a stop between two steps, what somebody can tell apart or a
+condition another team controls.
 
-| Name | Reason to use it | Return |
+| Print with `forma guide flows NAME` | Choose it when | You return |
 | --- | --- | --- |
-| [discovery](flows/discovery.md) | Two explanations fit the software | A distinguishing history or an unresolved choice for the owner |
-| [formalisation](flows/formalisation.md) | A commitment needs a precise interpretation | The event, observer and property, with any part left open |
-| [analysis](flows/analysis.md) | A claim depends on a model | A witness, counterexample, bounded result or proof and its assumptions |
-| [refinement](flows/refinement.md) | A design introduces more steps | The visible behaviour it preserves or the step that breaks the mapping |
-| [conformance](flows/conformance.md) | The decision depends on a program | The observations that match or contradict the model |
-| [change](flows/change.md) | An edit could overturn an earlier conclusion | The evidence to refresh and the decisions to revisit |
+| [discovery](flows/discovery.md) | Two explanations fit what the software does | A history that separates them, or a choice for the owner |
+| [formalisation](flows/formalisation.md) | A commitment has to become exact | A property, what it covers and what it leaves open |
+| [analysis](flows/analysis.md) | A design has to keep a property | A history that breaks it, or a search with its bounds and the fault that could have broken it |
+| [refinement](flows/refinement.md) | A design has more steps than its specification | The visible effect that is kept, or the step that breaks it |
+| [conformance](flows/conformance.md) | The decision is about a running program | What was observed, and where it agrees |
+| [change](flows/change.md) | An edit could overturn a conclusion | What has to be repeated, and what to reconsider |
 
-**Start where the evidence is missing.** A model can expose a product
-choice. An implementation mismatch can expose a bad model. A change to
-the wording of a Check can leave the native result intact. Resolve
-that discrepancy before opening another investigation.
+**Start where evidence is missing.** A model can expose a choice nobody
+made. A program that disagrees can expose a bad model. Settle that before
+you open another investigation.
 
-The examples follow one reminder from the scheduler to a proposed
-receipt protocol. Run the short command blocks from `examples/reminders`
-in the Forma source. They read saved evidence and need neither Spock
-nor permission to run the example. Set `FORMA_INDEX=off` to avoid even
-an index refresh. In another project use `forma areas`, `forma system`
-and `forma impact FILE` to find the corresponding names.
+**Keep the return small and complete.** Give the decision, the decisive
+step, the property as it was checked, what was assumed and what would
+change the answer. Keep what the program reported apart from what the model
+supplied. [Working as an agent](agent.md) has the full list and the limits
+of your authority.
 
-**Keep the handoff small.** Give the decision, the decisive event and
-the limit that could change the answer. Cite the component and claim
-when present, then the finding, experiment and named run. Separate
-what the program reported from what the model supplied. Follow
-[the agent guide](agent.md) for authority to edit or execute code.
+## Example project
+
+Each flow ends with commands to run in `examples/reminders` of the [Forma
+source](https://github.com/methodologies/forma). They read saved evidence
+and need no other tool and no permission. Set `FORMA_INDEX=off` to avoid
+even a refresh of the local index. In your own project, `forma system`,
+`forma areas` and `forma impact FILE` lead to the matching names.

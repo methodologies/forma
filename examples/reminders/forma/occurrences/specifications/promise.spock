@@ -20,6 +20,14 @@ impl Visible {
     action next(self) -> Visible {
         any { self.accept(), self.finish(), self.snooze() }
     }
+    // A provider that forgets to compare the count with the occurrence.
+    action accept_again(self) -> Visible {
+        require self.accepted <= self.occurrence;
+        Self { ..self, accepted: self.accepted + 1 }
+    }
+    action next_unguarded(self) -> Visible {
+        any { self.next(), self.accept_again() }
+    }
     fn accounting(self) -> Bool {
         self.accepted <= self.occurrence && (self.complete ==> self.accepted == self.occurrence)
     }
@@ -34,4 +42,8 @@ model intention {
     next = Visible::next;
     invariants = [Visible::accounting];
     deadlock = false;
+}
+model unguarded {
+    ..intention;
+    next = Visible::next_unguarded;
 }

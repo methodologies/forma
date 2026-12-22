@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
 import { Button, Checkbox } from 'react-aria-components';
 import { equal, pairedPaths, requestComparison } from '@forma/library/requests';
-import { asRun, representation } from '../domain/system.ts';
+import { asked, candidates, contrary, cuts, fair, prediction, restriction } from '../../../../library/src/wording.mjs';
+import { insteadOf, outcomeOf, sameInputs, taken, unnamed } from '../domain/argument.ts';
+import { asRun, representation, type System } from '../domain/system.ts';
 import { different, firstDifference, histories, type History } from '../domain/histories.ts';
 import { directory } from './Directory.tsx';
 import { Filters, theoryLabel, visible } from './Filters.tsx';
 import type { Answer, Sheet, Theory } from '../domain/reading.ts';
+import { Assumptions } from './components/Assumptions.tsx';
 import { Action, PathSelect, Steps, useAddress } from './History.tsx';
 import { Empty, Fold, Missing, Pick, RunSelect, State, To, format, optionsFor, selection } from './primitives.tsx';
 import { position, experimentAt, type Go, type Route } from './route.ts';
@@ -62,13 +65,8 @@ function Requests({ a, b, left, right }: { a: Answer; b: Answer; left: number; r
     requestComparison(a.episodes, left, b.episodes, right), [a, b, left, right]);
   if (!pair) return null;
   const { shared, leftPaths, rightPaths } = pair;
-  if (shared === pair.left && shared === pair.right) return <p className="asideText">
-    Both histories have the same requests, including reset.</p>;
-  if (shared === Math.min(pair.left, pair.right)) return <p className="asideText">
-    Both histories start with the same {shared === 1 ? 'request' : shared + ' requests'}.
-    Only the {shared === pair.left ? 'right' : 'left'} history continued.</p>;
-  return <p className="notice">
-    The driver requests differ at step {shared + 1}. Check the inputs before comparing replies.
+  if (shared === Math.min(pair.left, pair.right)) return <p className="asideText">{asked(pair)}</p>;
+  return <p className="notice">{asked(pair)}
     {leftPaths?.length === 1 && <> Left history {leftPaths[0]} starts with every request on the right.</>}
     {rightPaths?.length === 1 && <> Right history {rightPaths[0]} starts with every request on the left.</>}
   </p>;
@@ -126,11 +124,11 @@ function available(t: Theory, id: string) {
   return answer && histories(answer).length > 0;
 }
 
-function Choice({ t, value, side, onSelect, route }: {
-  t: Theory; value: ReturnType<typeof selection>; side: 'Left' | 'Right'; onSelect: (q: string, run?: string) => void; route: Route;
+function Choice({ t, value, side, onSelect, route, system }: {
+  t: Theory; value: ReturnType<typeof selection>; side: 'Left' | 'Right'; onSelect: (q: string, run?: string) => void; route: Route; system: System;
 }) {
-  const { q, id, runs, run, answer: a } = value;
-  const role = a && asRun(a).represents;
+  const { q, id, runs, run, answer: a, status } = value;
+  const role = a && asRun(a).represents, assumptions = a ? taken(a) : [];
   const path = side === 'Left' ? route.path : route.rightPath;
   const step = side === 'Left' ? route.step : route.rightStep;
   // At a linked position past the last event, open the history at its end.
@@ -142,20 +140,27 @@ function Choice({ t, value, side, onSelect, route }: {
     </div>
     {value.ambiguous ? <p className="notice">Parallel runs answer this experiment. Choose the {side.toLowerCase()} run by name.</p>
       : a && run && id ? <div className="compareAnswer">
-      <div className="eyeline">{role && representation[role] + ' · '}Model {a.input.experiment.model} · target {a.input.experiment.target}</div>
+      <div className="eyeline">{prediction(a.input.experiment)} · {role && representation[role] + ' · '}Model{' '}
+        <span className="exactPath">{a.input.experiment.model}</span> · target{' '}
+        <span className="exactPath">{a.input.experiment.target}</span></div>
       <h3><To to={{ ...experimentAt(t.key, id, run.id), path, step: count && Number(step) > count ? String(count) : step }}>
         {a.input.experiment.statement}</To></h3>
-      <div className="caption"><State state={a.outcome} />
-        {a.asExpected ? ' as expected' : ' · expected ' + a.expected} · {run.id === q?.run ? q.state : 'historical'}</div>
-      {q?.run && q.run !== run.id &&
+      <div className="caption"><State state={a.outcome}>{outcomeOf(a)}</State>
+        {a.asExpected ? ' as expected' : ' · ' + insteadOf(a)} · {status === 'selected' ? q?.state : status}</div>
+      {q?.run && status === 'historical' && !sameInputs(q, run) &&
         <p className="asideText">Run {q.run} matches the current execution inputs.</p>}
+      {q?.disagreements?.filter((v) => v.run === run.id).map((v) => <p className="asideText" key={v.run}>{contrary(v)}</p>)}
       <p>{a.detail}</p>
-      {a.input.trace && a.native.most !== undefined && <p>Peak candidate states at a step · {a.native.most}</p>}
+      {a.rules?.problem && <p className="notice">{a.rules.problem}</p>}
+      {cuts(a.restrictions).map((r) => <p key={r.kind + r.name}>{restriction(r)}</p>)}
+      {a.input.trace && a.native.most !== undefined && <p>{candidates(a.native.most)}</p>}
       <Fold title="Scope and limits" id={side + '-limits'}>
         <p>{a.input.experiment.scope}</p>
-        {a.input.experiment.assumptions?.map((v, i) => <p key={i}>{v}</p>)}
+        {a.fairness?.map((f, i) => <p key={i}>{fair(f)}</p>)}
+        <h4>Assumes</h4>
+        {assumptions.length ? <Assumptions items={assumptions} theory={t.key} system={system} /> : <p>{unnamed(a)}</p>}
+        <h4>Left open</h4>
         {a.input.experiment.limits.map((v, i) => <p key={i}>{v}</p>)}
-        {a.fairness?.map((f, i) => <p key={i}>{f.kind} fairness · {f.action}</p>)}
       </Fold>
     </div> : <p className="notice">The selected experiment or run is unavailable. Choose a recorded answer.</p>}
   </>;
@@ -209,7 +214,7 @@ export function Compare({ t, sheet, route, go, other }: Locator & {
     </div>}
   </>;
   if (!eligible.length) return <>{filters}<Empty title="No recorded answers">Record a run to compare histories in this theory.</Empty></>;
-  if (!sheet.theories.some((item) => item.key === key)) return <>{filters}<Missing item="Theory" to={{ theory: t.key, view: 'compare' }}>Choose a new pair</Missing></>;
+  if (!sheet.theories.some((item) => item.key === key)) return <>{filters}<Missing item="Theory" sheet={sheet} to={{ theory: t.key, view: 'compare' }}>Choose a new pair</Missing></>;
   const same = t === u && left.run && left.run.id === right?.run?.id;
   return <>
     {filters}
@@ -217,12 +222,12 @@ export function Compare({ t, sheet, route, go, other }: Locator & {
       <section aria-labelledby="left-answer"><h2 className="eyeline" id="left-answer">Left</h2>
         <Pick label="Left theory" choices={all} value={t.key}
           select={(theory) => go({ ...base, theory, experiment: undefined, run: undefined })} />
-        <Choice t={t} side="Left" value={left} route={route} onSelect={(experiment, run) => go({ ...base, experiment, run })} />
+        <Choice t={t} side="Left" value={left} route={route} system={sheet.system} onSelect={(experiment, run) => go({ ...base, experiment, run })} />
       </section>
       <section aria-labelledby="right-answer"><h2 className="eyeline" id="right-answer">Right</h2>
         <Pick label="Right theory" choices={all} value={key}
           select={(other) => go({ ...base, other, right: undefined, rightRun: undefined })} />
-        {u && right ? <Choice t={u} side="Right" value={right} route={route} onSelect={(right, rightRun) => go({ ...base, right, rightRun })} />
+        {u && right ? <Choice t={u} side="Right" value={right} route={route} system={sheet.system} onSelect={(right, rightRun) => go({ ...base, right, rightRun })} />
           : <p>{other.error ?? 'Reading…'}</p>}
       </section>
     </div>

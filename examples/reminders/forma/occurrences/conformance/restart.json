@@ -3,6 +3,18 @@
   "operation": "trace",
   "model": "worker",
   "target": "worker",
+  "examines": [
+    "prototype/one-acceptance"
+  ],
+  "assumes": [
+    "receipt"
+  ],
+  "program": "prototype",
+  "trace": "conformance/restart.ndjson",
+  "recorder": {
+    "runtime": "node",
+    "entry": "forma/occurrences/conformance/record.mjs"
+  },
   "observes": [
     "number",
     "finished",
@@ -11,26 +23,14 @@
     "last",
     "count"
   ],
-  "uses": [
-    "premise:receipt"
-  ],
+  "scope": "One recording. After reopening, the worker repeats the first submission, saves its reply and submits a second occurrence.",
   "limits": [
     "The observer measures only the worker and provider in the two-store prototype. It cannot establish which protocol the app uses.",
     "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
   ],
-  "trace": "conformance/restart.ndjson",
-  "scope": "One recording. After reopening, the worker repeats the first submission, saves its reply and submits a second occurrence.",
   "watch": [
     "prototype/delivery.mjs",
     "src/store/store.js",
     "forma/occurrences/conformance/observe.mjs"
-  ],
-  "recorder": {
-    "runtime": "node",
-    "entry": "forma/occurrences/conformance/record.mjs"
-  },
-  "program": "prototype",
-  "claims": [
-    "prototype/one-acceptance"
   ]
 }

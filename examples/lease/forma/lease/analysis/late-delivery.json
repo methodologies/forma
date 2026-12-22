@@ -1,20 +1,16 @@
 {
   "statement": "The store can publish B’s index and then process A’s earlier request.",
   "operation": "check",
-  "target": "delayed",
-  "scope": "Seek one path where B’s request has been applied and A’s delivery is the most recent one under B’s lease.",
-  "assumptions": [
-    "The store grants B the lease and advances the fence from 1 to 2 in one transaction.",
-    "The store may receive the two requests in either order."
-  ],
-  "limits": [
-    "The target permits either outcome for A. Compare the last two values of live and A’s final status.",
-    "One possible order gives no guarantee of eventual delivery."
-  ],
   "model": "design",
+  "target": "delayed",
   "control": {
     "for": "stale-write",
     "kind": "witness",
     "name": "State::b_then_a"
-  }
+  },
+  "scope": "Seek one path where B’s request has been applied and A’s delivery is the most recent one under B’s lease. The two requests can arrive in either order.",
+  "limits": [
+    "The target permits either outcome for A. Compare the last two values of live and A’s final status.",
+    "One possible order gives no guarantee of eventual delivery."
+  ]
 }

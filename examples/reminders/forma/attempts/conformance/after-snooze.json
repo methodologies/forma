@@ -1,17 +1,31 @@
 {
   "statement": "The notifier model admits the two requests recorded after a snooze.",
+  "operation": "trace",
   "model": "requests",
   "target": "requests",
-  "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
-  "limits": [
-    "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze."
+  "examines": [
+    "scheduler/snooze"
   ],
-  "operation": "trace",
+  "program": "notifier",
+  "trace": "conformance/snooze.ndjson",
+  "recorder": {
+    "runtime": "node",
+    "entry": "forma/attempts/conformance/record.mjs",
+    "args": [
+      "snooze",
+      "--observe"
+    ]
+  },
   "observes": [
     "id",
     "minute",
     "late",
     "calls"
+  ],
+  "scope": "Two requests for reminder 7. The observed fields are reminder ID, minute, late flag and call count.",
+  "limits": [
+    "The model can infer an occurrence number. Only the app fixture knows whether the second request followed a crash or a snooze.",
+    "A reminder can also be completed and set again for the same time. The script reschedule.mjs in this folder produces that history, and no experiment here covers it."
   ],
   "watch": [
     "src/scheduler/scheduler.js",
@@ -23,18 +37,5 @@
     "src/reminders/snooze-times.js",
     "tests/support.js",
     "forma/attempts/conformance/session.mjs"
-  ],
-  "trace": "conformance/snooze.ndjson",
-  "recorder": {
-    "runtime": "node",
-    "entry": "forma/attempts/conformance/record.mjs",
-    "args": [
-      "snooze",
-      "--observe"
-    ]
-  },
-  "program": "notifier",
-  "behaviours": [
-    "scheduler/snooze"
   ]
 }

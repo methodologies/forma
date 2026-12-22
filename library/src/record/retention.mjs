@@ -27,6 +27,10 @@ export function retention(theory, reviews, release) {
   const { experiments, findings, runs } = theory;
   const reasons = new Map(runs.map((r) => [r.id, new Set()]));
   const keep = (id, why) => reasons.get(id)?.add(why);
+  // These stay only for what they show, so their author can let them go. The
+  // preview has to say what goes with them.
+  const released = new Map();
+  const show = (id, why) => id === release ? released.set(id, [...released.get(id) ?? [], why]) : keep(id, why);
   const byDigest = new Map(runs.map((r) => [r.digest, r]));
   const result = (pin) => {
     const run = byDigest.get(pin?.digest);
@@ -38,6 +42,9 @@ export function retention(theory, reviews, release) {
     if (q.previous) keep(q.previous, 'Previous result for ' + q.id);
     if (q.observationSince) keep(q.observationSince, 'Observed fields changed for ' + q.id);
     for (const id of q.parallel ?? []) keep(id, 'Parallel result for ' + q.id);
+    for (const { run } of q.expectedBefore ?? []) show(run, 'Unexpected before the expectation of ' + q.id + ' changed');
+    for (const { run } of q.disagreements ?? []) show(run, 'Another outcome for the inputs of ' + q.id);
+    if (q.moved) show(q.moved.run, 'Another failure of ' + q.id);
     if (q.state === 'blocked') {
       for (const r of runs) if (r.answers.some((a) => a.id === q.id)) keep(r.id, 'Blocked experiment ' + q.id);
     }
@@ -92,10 +99,10 @@ export function retention(theory, reviews, release) {
       }
     }
   }
-  return { reasons, unmatched };
+  return { reasons, unmatched, released };
 }
 
-export function inventory(runs, reasons, contrasts, reviews, experiments) {
+export function inventory(runs, { reasons, released }, contrasts, reviews, experiments) {
   const declared = new Map(experiments.map((q) => [q.id, q.statement]));
   const notes = Map.groupBy(reviews.values(), (v) => v.run);
   const retained = [], removable = [];
@@ -111,8 +118,8 @@ export function inventory(runs, reasons, contrasts, reviews, experiments) {
     (why.length ? retained : removable).push({
       id: r.id, digest: r.digest, at: r.at, ...(contrast && { keep: contrast.because }),
       ...(contrast?.noteDigest && { noteDigest: contrast.noteDigest }),
-      ...(retired && { reviews: retired }),
-      results: r.answers.map(({ id, outcome }) => ({ id, outcome })), reasons: why,
+      ...(retired && { reviews: retired }), ...(released.has(r.id) && { released: released.get(r.id) }),
+      results: r.answers.map(({ id, outcome, restrictions }) => ({ id, outcome, ...(restrictions?.length && { restrictions }) })), reasons: why,
     });
   }
   return { retained, removable };

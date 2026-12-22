@@ -22,6 +22,14 @@ function capture(root, owner, env, config) {
   });
 }
 
+// Read the file before a recorder can touch it. A damaged one is no reason
+// to withhold the fresh observations.
+function stored(theory, path) {
+  if (!existsSync(inside(theory.folder, path))) return { saved: false };
+  try { return { saved: true, steps: observations(read(theory.folder, path, 8 * 1024 * 1024)) }; }
+  catch (error) { return { saved: true, problem: error.message }; }
+}
+
 export async function observe(project, theory, names, { allowExec, ndjson, json }) {
   check(allowExec, permission);
   check(!ndjson || (names.length === 1 && !json), 'Use --ndjson for a single recording without --json.');
@@ -30,22 +38,19 @@ export async function observe(project, theory, names, { allowExec, ndjson, json 
   // Resolve both entries before running either one.
   const selected = names.map((id) => {
     const q = experiments.get(id);
-    check(q?.operation === 'trace' && q.recorder, `Declare a recorder on the trace experiment ${id}.`);
+    check(q, `${theory.key} has no experiment “${id}”.`);
+    check(q.operation === 'trace' && q.recorder, `${id} has no recorder. Declare one on a trace experiment.`);
     bytes(project.root, applicationPath(theory.area, q.recorder.entry));
-    const saved = existsSync(inside(theory.folder, q.trace)) ? read(theory.folder, q.trace, 8 * 1024 * 1024) : null;
-    return { q, saved };
+    return { q, ...stored(theory, q.trace) };
   });
   const recordings = [], histories = [];
-  for (const { q, saved } of selected) {
+  for (const { q, saved, steps, problem } of selected) {
     const output = await temporary(project.root, (_, env) => capture(project.root, theory.owner, env, q.recorder));
     const source = new TextDecoder('utf8', { fatal: true }).decode(output);
     const fresh = observations(source);
     histories.push(fresh);
-    let difference, problem;
-    try { if (saved !== null) difference = firstDifference(observations(saved), fresh); }
-    catch (error) { problem = error.message; }
     recordings.push({ id: q.id, recorder: q.recorder, path: theory.key + '/' + q.trace, steps: fresh.length,
-      missing: omissions(q.observes, fresh.map((s) => s.values)), saved: saved !== null, difference, problem, ndjson: source });
+      missing: omissions(q.observes, fresh.map((s) => s.values)), saved, ...(steps && { difference: firstDifference(steps, fresh) }), problem, ndjson: source });
   }
   return { theory: theory.key, recordings, ...(ndjson && { ndjson: recordings[0].ndjson }),
     ...(histories.length === 2 && { firstDifference: firstDifference(...histories) }) };

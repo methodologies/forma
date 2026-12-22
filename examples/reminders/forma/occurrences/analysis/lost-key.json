@@ -1,0 +1,18 @@
+{
+  "statement": "The worker preserves the visible delivery contract even if a restart erases the last receipt.",
+  "operation": "check",
+  "model": "worker",
+  "target": "volatile_delivery",
+  "control": {
+    "for": "end-to-end",
+    "kind": "fault",
+    "name": "refines promise::delivery via Worker::visible"
+  },
+  "examines": [
+    "prototype/one-acceptance"
+  ],
+  "scope": "Compare the worker with the promise directly. Change only what survives a restart.",
+  "limits": [
+    "The history belongs to a worker that forgets. The prototype keeps its receipts in a file."
+  ]
+}

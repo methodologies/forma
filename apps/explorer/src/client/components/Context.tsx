@@ -1,4 +1,5 @@
-import type { Account, Behaviour, Claim, Reference } from '../../domain/accounts.ts';
+import { accountChanged } from '../../../../../library/src/wording.mjs';
+import { termsOf, type Account, type Assumption, type Behaviour, type Entry, type Reference } from '../../domain/accounts.ts';
 import type { Sheet } from '../../domain/reading.ts';
 import { partName } from '../../domain/system.ts';
 import { Fold, To } from '../primitives.tsx';
@@ -36,7 +37,7 @@ export function IntentContext({ sheet, items }: { sheet: Sheet; items: readonly 
           {status[item.state] && <> · <span className="attention">{status[item.state]}</span></>}</p>
         <p><code>{item.root === '.' ? '' : item.root + ' / '}{item.record}{item.check && ':' + item.check}</code></p>
         {item.error && <p className="attention">{item.error}</p>}
-        {item.current && item.saved && item.current.local !== item.saved.local && <p>The local account changed.</p>}
+        {item.current && item.saved && item.current.local !== item.saved.local && <p>{accountChanged}</p>}
         {item.saved && item.state !== 'current' && <Words sheet={sheet} title="Last reviewed" words={item.saved} />}
         {item.current && <Words sheet={sheet} title="Current wording" words={item.current} />}
         {check && words && <p><To to={{ view: 'checks', link: check.id }}>Evidence linked to this Check</To></p>}
@@ -45,40 +46,34 @@ export function IntentContext({ sheet, items }: { sheet: Sheet; items: readonly 
   </Fold>;
 }
 
-function Terms({ entry, account }: { entry: Behaviour | Claim; account: Account }) {
-  const ids = new Set(entry.uses);
-  if ('description' in entry) for (const t of entry.transitions ?? []) {
-    ids.add(t.from); ids.add(t.action); ids.add(t.to);
-  }
-  if (!ids.size) return null;
-  const terms = new Map(account.subjects.map((v) => [v.id, v]));
-  for (const id of ids) for (const parent of terms.get(id)?.dependsOn ?? []) ids.add(parent);
-  return <Fold title="Vocabulary">
-    {Array.from(ids, (id) => {
-      const term = terms.get(id);
-      return term && <div key={id} className="accountWords">
-        <p><strong>{term.title ?? id}</strong></p><p>{term.meaning}</p>
-        {term.failsWhen && <p><strong>Fails when</strong> {term.failsWhen}</p>}
-      </div>;
-    })}
+function Terms({ entry, account }: { entry: Entry; account: Account }) {
+  const terms = termsOf(entry, account);
+  return !!terms.length && <Fold title="Vocabulary">
+    {terms.map(({ id, title, meaning }) => <div key={id} className="accountWords">
+      <p><strong>{title ?? id}</strong></p><p>{meaning}</p>
+    </div>)}
   </Fold>;
 }
 
-function Participants({ entry, sheet }: { entry: Behaviour; sheet: Sheet }) {
+export function Participants({ entry, owner, sheet }: { entry: Behaviour | Assumption; owner: string; sheet: Sheet }) {
   const system = sheet.system;
   const edges = system.interactions.filter((i) => entry.interactions?.includes(i.id));
   const ids = new Set([...(entry.participants ?? []), ...edges.flatMap((i) => [i.from, i.to])]);
+  // A component takes for granted only what it cannot bring about itself.
+  if ('failsWhen' in entry) ids.delete(owner);
   if (!ids.size) return null;
-  return <Fold title="Participants">
+  const list = <>
     {Array.from(ids, (id) => <p key={id}><To to={systemAt(id)}>{partName(system, id)}</To></p>)}
     {edges.length > 0 && <><p className="eyeline">Interactions</p>{edges.map((edge) =>
       <p key={edge.id}><To to={systemAt(edge.id)}>{edge.title}</To></p>)}</>}
-  </Fold>;
+  </>;
+  // Someone has to keep an assumption true. Name them without a click.
+  return 'failsWhen' in entry ? <><h2 className="eyeline">Kept by</h2>{list}</> : <Fold title="Participants">{list}</Fold>;
 }
 
-export function Context({ sheet, account, entry }: { sheet: Sheet; account: Account; entry: Behaviour | Claim }) {
+export function Context({ sheet, account, entry }: { sheet: Sheet; account: Account; entry: Entry }) {
   return <div className="accountContext">
-    {'description' in entry && <Participants entry={entry} sheet={sheet} />}
+    {'description' in entry && <Participants entry={entry} owner={account.component} sheet={sheet} />}
     <Terms account={account} entry={entry} />
     <IntentContext sheet={sheet} items={entry.intent} />
     <Fold title="Sources">

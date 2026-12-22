@@ -1,6 +1,7 @@
 .DS_Store
 .local/
 .scratch/
+.claude/
 .atlas-candidate/
 /.evals-notes/
 node_modules/

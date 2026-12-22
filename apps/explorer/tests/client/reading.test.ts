@@ -99,10 +99,10 @@ test('a mounted detail is shared only within one launch and generation and is ca
   const first = make('first');
   const next = make('next');
   try {
-    registry.mount(first.details('a')('retry'));
-    registry.mount(first.details('a')('retry'));
-    registry.mount(first.details('b')('retry'));
-    registry.mount(next.details('a')('retry'));
+    registry.mount(first.details('a', 'retry'));
+    registry.mount(first.details('a', 'retry'));
+    registry.mount(first.details('b', 'retry'));
+    registry.mount(next.details('a', 'retry'));
     assert.deepEqual(started, ['first/a/retry', 'first/b/retry', 'next/a/retry']);
   } finally {
     registry.dispose();

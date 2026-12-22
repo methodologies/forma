@@ -1,0 +1,8 @@
+{
+  "title": "The receipt outlives every report",
+  "statement": "Dispatch keeps the receipt for as long as anyone can still report that shipment.",
+  "failsWhen": "A clean-up or an archive removes the receipt while a report is still outstanding.",
+  "participants": [
+    "warehouse"
+  ]
+}

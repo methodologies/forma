@@ -1,18 +1,20 @@
 // Component references describe why a commitment matters. Only an
 // explicit save updates the words a reader can recover without Intent.
-import { lstatSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { keys, list, prose } from '../definition.mjs';
 import { accountContext, isCheck } from '../intent.mjs';
-import { inside, locked, read, requireThat as check, safeName } from '../project.mjs';
+import { commandAt, inside, locked, read, requireThat as check, safeName, stat } from '../project.mjs';
 import { fingerprint, jsonText, sealed, unseal } from '../record/json.mjs';
+import { accountChanged } from '../wording.mjs';
+import { folders } from './meaning.mjs';
 
 const address = ({ owner, root, record, check, relationship }) =>
   JSON.stringify([owner, root, record, check, relationship]);
 const limit = 4 * 1024 * 1024;
-const stat = (file) => lstatSync(file, { throwIfNoEntry: false });
 const choices = {
-  component: ['described-by'], behaviour: ['described-by', 'realises'], claim: ['described-by', 'formalises'],
+  component: ['described-by'], behaviour: ['described-by', 'realises'], property: ['described-by', 'formalises'],
+  assumption: ['described-by'],
 };
 
 function reference(input, kind) {
@@ -20,7 +22,7 @@ function reference(input, kind) {
   const { root = '.', record, check: name, relationship } = input;
   if (root !== '.') safeName(root);
   prose(record, 'intent.record');
-  check(choices[kind].includes(relationship), 'Use ' + choices[kind].join(' or ') + ' for a ' + kind + '.');
+  check(choices[kind].includes(relationship), 'Use ' + choices[kind].join(' or ') + (kind === 'assumption' ? ' for an ' : ' for a ') + kind + '.');
   if (name !== undefined) {
     check(typeof name === 'string' && !name.includes(':') && isCheck(record + ':' + name),
       'Give the local Check ID within ' + record + '.');
@@ -32,12 +34,21 @@ function reference(input, kind) {
 export function intentReferences(project, account, problem) {
   const source = account.folder + '/intent.json';
   const path = inside(project.root, source);
+  const compare = (project.invocation ?? commandAt()) + ' context ' + account.component;
   const previous = new Map();
+  // The entries still say what they refer to when the saved words are lost.
+  let damaged = false;
   if (stat(path)) {
-    const snapshot = unseal(read(project.root, source, limit), source);
-    check(snapshot.format === 1 && snapshot.component === account.component, 'Wrong Intent context at ' + source + '.');
     account.context = source;
-    for (const entry of snapshot.references) previous.set(address(entry), entry.words);
+    try {
+      const snapshot = unseal(read(project.root, source, limit), source);
+      check(snapshot.format === 1 && snapshot.component === account.component, 'Wrong Intent context at ' + source + '.');
+      for (const entry of snapshot.references) previous.set(address(entry), entry.words);
+    } catch (error) {
+      damaged = true;
+      problem(source, account.component, error.message,
+        'Restore the file from Git. Or delete it, compare the words with ' + compare + ' and save them again with --save.');
+    }
   }
   return function resolve(record, kind, item, warn) {
     const owner = kind === 'component' ? kind : kind + '/' + item.id;
@@ -56,12 +67,12 @@ export function intentReferences(project, account, problem) {
       const state = error ? 'unavailable' : !saved ? 'unsaved' :
         fingerprint(saved) === fingerprint(current) ? 'current' : 'changed';
       if (error) warn(error);
-      else if (state !== 'current') {
+      else if (state !== 'current' && !damaged) {
         const label = ref.record + (ref.check ? ':' + ref.check : '');
-        const change = saved && saved.local !== local ? 'The local account changed. Review ' + label + '.' :
+        const change = saved && saved.local !== local ? accountChanged + ' Review ' + label + '.' :
           label + (saved ? ' changed.' : ' has no saved context.');
         problem(item.source, owner, change,
-          'Review the words with forma context ' + account.component + '. Save with --save after checking the relationship.', 'review');
+          'Review the words with ' + compare + '. Save with --save after checking the relationship.', 'review');
       }
       references.push({ ...ref, state, ...(current && { current }), ...(saved && { saved }), ...(error && { error }) });
     }
@@ -75,8 +86,7 @@ export function accountReferences(account) {
     for (const ref of item.intent) result.push({ owner, ...ref });
   }
   include('component', account);
-  for (const b of account.behaviours) include('behaviour/' + b.id, b);
-  for (const p of account.claims) include('claim/' + p.id, p);
+  for (const [kind, list] of Object.entries(folders)) for (const item of account[list]) include(kind + '/' + item.id, item);
   return result;
 }
 
@@ -112,7 +122,7 @@ export function accountChecks(accounts, root, area) {
   const checks = new Map();
   for (const account of accounts.values()) {
     if (area && !account.folder.startsWith(area + '/components/')) continue;
-    for (const kind of ['behaviour', 'claim']) for (const entry of account[kind + 's']) {
+    for (const [kind, list] of Object.entries(folders)) for (const entry of account[list]) {
       for (const ref of entry.intent) {
         if (!ref.check || ref.root !== root) continue;
         const key = ref.record + ':' + ref.check;

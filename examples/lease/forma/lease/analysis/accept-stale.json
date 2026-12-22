@@ -1,0 +1,18 @@
+{
+  "statement": "After B takes over, A’s delayed request cannot change the live index even if the store skips the comparison.",
+  "operation": "check",
+  "model": "design",
+  "target": "unfenced",
+  "control": {
+    "for": "stale-write",
+    "kind": "fault",
+    "name": "State::reject_stale"
+  },
+  "examines": [
+    "reject-stale"
+  ],
+  "scope": "Change only the comparison at delivery. Keep the same handover from A to B and at most one request per worker.",
+  "limits": [
+    "This describes a store without a fence. It says nothing about whether a deployed store compares the token."
+  ]
+}

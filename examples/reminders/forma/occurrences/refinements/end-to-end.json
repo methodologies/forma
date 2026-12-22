@@ -3,12 +3,11 @@
   "operation": "refine",
   "model": "worker",
   "target": "delivery",
-  "scope": "One sequential worker, one reminder and at most one snooze. The worker can restart between steps.",
-  "limits": [
-    "This checks the worker model. It leaves progress, time, device display and failures within a store write open."
+  "examines": [
+    "prototype/one-acceptance"
   ],
-  "uses": [
-    "premise:receipt"
+  "assumes": [
+    "receipt"
   ],
   "refinement": {
     "against": "promise",
@@ -17,7 +16,8 @@
     "preserves": "The occurrence, total acceptances and completion flag directly from worker state.",
     "hides": "Local preparation, the receipt key and the reply between submission and the queue mark."
   },
-  "claims": [
-    "prototype/one-acceptance"
+  "scope": "One sequential worker, one reminder and at most one snooze. The worker can restart between steps.",
+  "limits": [
+    "This checks the worker model. It leaves progress, time, device display and failures within a store write open."
   ]
 }

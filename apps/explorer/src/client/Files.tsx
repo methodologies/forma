@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { theoryOf } from '../../../../library/src/browse.mjs';
+import { prediction } from '../../../../library/src/wording.mjs';
 import type { Group, Sheet } from '../domain/reading.ts';
 import { Empty, Fold, Missing, Passage, Rule, State, To } from './primitives.tsx';
 import { GroupTitle, type Page, theoryLabel } from './Filters.tsx';
@@ -119,7 +120,7 @@ function Consequences({ file, sheet, scope, under }: { file: FileEntry; sheet: S
         </>}>
           <div className="eyeline">{theoryLabel(theory)} · {id} · <State state={q.state} /></div>
           <h3><To to={experimentAt(theory, id, q.run)}>{q.statement}</To></h3>
-          <p className="caption">{roles.join(', ')} · {q.operation} · {q.target}</p>
+          <p className="caption">{prediction(q)} · {roles.join(', ')} · {q.operation} · {q.target}</p>
           {q.observation && <p>Required fields · <code>{q.observation.fields.join(', ')}</code></p>}
         </Passage>;
       })}

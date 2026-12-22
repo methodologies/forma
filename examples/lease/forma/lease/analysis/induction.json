@@ -1,16 +1,14 @@
 {
   "statement": "Under B’s lease, the store rejects A’s delayed request and preserves the live index.",
   "operation": "prove",
+  "model": "design",
   "target": "safety",
-  "scope": "Prove the step property reject_stale with grant_numbers as an inductive invariant. The only grants are 1 for A and 2 for B.",
-  "assumptions": [
-    "The store grants B the lease and advances the fence from 1 to 2 in one transaction.",
-    "Each request keeps the token its sender held at submission.",
-    "The store handles each delivery atomically with respect to grants and other deliveries."
+  "examines": [
+    "reject-stale"
   ],
+  "scope": "Prove the step property reject_stale with grant_numbers as an inductive invariant. The only grants are 1 for A and 2 for B.",
   "limits": [
     "A failed obligation alone cannot establish a reachable execution.",
     "Induction covers one handover. Progress and the application’s transaction boundaries require separate evidence."
-  ],
-  "model": "design"
+  ]
 }

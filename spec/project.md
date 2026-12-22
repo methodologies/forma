@@ -1,322 +1,328 @@
 # Projects and commands
 
-[Forma](SPEC.md) stores its maintained knowledge with the software.
-The [theory contract](checks.md) owns editable fields and references.
-The [evidence contract](evidence.md) owns results, review and history.
+A project keeps its [theories](SPEC.md#a-theory) next to the code whose
+changes should make someone look at them again. This page decides where
+the files live, which ones belong together and what each command may
+touch.
+
+[Tree](#tree) · [Boundary](#boundary) · [New theories](#new-theories) ·
+[Commands](#commands) · [Changed files](#changed-files) ·
+[Writing](#writing) · [Index](#navigation-index) · [Explorer](#explore)
 
 ## Tree
 
 ```text
 project/
   forma/
-    view.json
-    system.json
-    .index/forma.sqlite     (derived, ignored by Git)
-    delivery/
+    view.json                     the boundary, and the ways through the project
+    system.json                   participants and interactions
+    components/scheduler/         what the scheduler does, owes and assumes
+    delivery/                     a theory
       theory.json
       vocabulary.json
-      specifications/promise.spock
-      designs/receipt.spock
-      implementations/worker.spock
-      analysis/progress.json
-      refinements/retention.json
-      conformance/restart.json
-      conformance/restart.ndjson
-      findings/after-restart.json
-      links/…
-      reviews/progress.json
-      runs/lost-reply.json
-      contrasts/lost-reply.json
+      specifications/  designs/  implementations/
+      analysis/        refinements/  conformance/
+      runs/  findings/  links/  reviews/  contrasts/     written by Forma
+    .index/forma.sqlite           derived, ignored by Git
   editor/
     forma/
-      delivery/
-        theory.json
-        designs/editor.spock
+      theories/delivery/          a theory of the editor
 ```
 
-An **area** is a visible folder named `forma`. Its parent owns the
-area. A theory has its own folder containing `theory.json`. An area
-can keep theories directly under `forma/` or together under
-`forma/theories/`. Each name must be unique across both locations
-in that area. Its project-relative path is its full ID.
-For example, `editor/forma/delivery` and `forma/delivery` are different
-theories. A short name must be unambiguous in the selection.
-The CLI also accepts `editor/delivery`, `./editor/delivery` and
-`./delivery` as selectors. The initial `./` addresses a label from
-the project root even when a folder name begins with a dash.
-Use the full IDs in model imports and saved finding citations.
-The [`--from` option](evidence.md#citing-another-finding) accepts a
-selector and resolves it across the project before storing the ID.
+An **area** is a visible folder named `forma`. The folder around it owns
+the area, and local application paths start there.
 
-The project owns `forma/view.json`. A component with an ordinary
-`forma/` folder shares the project. A component with its own
-`forma/view.json` starts an independent project. Discovery in the
-parent stops at that directory, even if the inner view is unreadable.
-Each project has its own theory addresses, vocabulary, Intent links,
-file index and review. Use a local premise to describe a service that
-another project supplies. A project boundary is an organisational
-limit. A program you authorise can still access files on the machine.
+A theory is a folder with a `theory.json`, directly under `forma/` or
+under `forma/theories/`. Its name is unique across both places in one area.
+Its **address** is its full path from the project root, so
+`editor/forma/theories/delivery` and `forma/delivery` are two theories.
 
-An explicit `--project DIR` sets the boundary. Otherwise, use the
-nearest directory with `forma/view.json` or a Git worktree marker,
-including its sibling areas. Stop the upward
-search at an excluded directory. Never climb out of an ignored working
-area such as `.local-copy/` to select unrelated work. Without a visible
-worktree use the nearest owner, including the starting directory.
-An owner has a regular `theory.json` in either visible theory location,
-a regular `forma/system.json` or a regular `intent/intent.json`. Look for the marker even if its
-contents are damaged. Ignore links and nested repositories. If there
-is no owner, use the starting directory.
+`forma/components/` and `forma/theories/` are reserved. A `theory.json`
+placed directly in either is an error.
 
-Use `forma root [TITLE]` to create a view in the current directory,
-including in a nested project. With `--project DIR` it creates the view
-there. It refuses to replace a view. The first `init` creates
-the default view at the resolved boundary if it is missing. From the
-parent, `forma --area editor/forma init delivery` creates a shared area.
-Use `forma --project editor init delivery` for an independent editor.
-When splitting an existing area, recheck project-relative imports,
-watches, findings and Intent roots. Keep earlier records intact.
+**Selectors.** Commands accept a shorter form when it means one theory.
 
-The working directory determines where `init` creates a theory. Use
-the enclosing area when inside one, or a `forma/` directory here.
-An explicit `--project DIR` selects the project root instead.
-`--area editor/forma` always selects that area relative to the boundary.
+| Written | Selects |
+| --- | --- |
+| `delivery` | The only theory with that name in the selection |
+| `editor/delivery` | The one in `editor/forma`, wherever it sits there |
+| `./delivery` | The one at the project root. The prefix also helps when a folder name begins with a dash. |
 
-Within the selected area, `init` creates `forma/NAME` by default. If any
-area has a `components/` or `theories/` directory, `init` puts new theories
-under `forma/theories/NAME` throughout the project. Both directory names
-are reserved directly under `forma/`. A `theory.json` in either is an error.
+Imports and saved citations use the full address. `--from` on a finding
+accepts a selector and [saves the full
+form](evidence.md#citing-another-finding).
 
-Both locations use the same short labels. For example, the selector
-`editor/delivery` can address `editor/forma/theories/delivery`. Files
-beside the area still resolve from `editor/`. Adding a component leaves
-theories, citations and driver paths at their existing addresses.
+**What discovery reads.** It goes by folder entries and stops at an area.
+Hidden folders, symbolic links, dependency and build folders, nested Forma
+projects and nested Git worktrees are left out. Only a folder with the
+marker belongs to Forma. A managed path stays inside the project, and a
+link anywhere along it is refused. A stored path is never absolute and
+never steps to a parent. A project cannot supply its own tool executable.
 
-The destination must be visible in discovery. Report the created path
-and the resolved `root`. Give the `sharedArea` for an
-area below the root and list any other theories with the `sameName`.
-A short name that was unique may now need qualification.
-`areas` identifies the resolved root and the selected
-areas. An area selection limits operations. Imports can still use
-other areas within the boundary.
+**A folder that cannot be opened** is passed over, although it could hold
+an area. Every reading of the whole project names it in `closed`, so that
+nothing missing there passes for an absence. Where the folder certainly
+holds records, it is open work in the review as well. That is an area, or
+its `components/` or `theories/`. A single theory or component that cannot
+be opened has a name already. The review and `issues` give it with the
+reason. All other records stay readable.
 
-Discover by directory entries. Leave hidden directories, links,
-dependency and build directories, nested projects and nested Git worktrees out. Stop
-at an area. Only a folder containing the marker belongs to Forma.
-A managed path must stay inside the project. Reject links at each
-managed component. Stored paths cannot be absolute or traverse a parent. A project
-cannot supply its own tool executable.
+## Boundary
+
+`forma/view.json` makes a folder the root of a project. Every area below it
+belongs to that project until another folder has a `forma/view.json` of its
+own. Discovery stops there, even when that file is damaged.
+
+Each project has its own addresses, terms, Intent links, index and review.
+Describe a service that another project supplies as an
+[assumption](accounts.md#assumptions). The boundary organises work. It does
+not contain a program you authorise to run.
+
+`--project DIR` names the root. Without it, Forma looks upwards from the
+working directory.
+
+1. It stops at the nearest folder with `forma/view.json` or a Git worktree
+   marker, however damaged its contents are.
+2. With neither, it takes the nearest owner of a theory in either place,
+   of `forma/system.json` or of `intent/intent.json`.
+3. With no owner, it takes the working directory.
+
+The search never climbs out of a folder that discovery would skip, so an
+ignored working copy never selects the project around it.
+
+`forma root [TITLE]` creates the view in the current directory or in
+`--project DIR`, inside another project as well. It refuses to replace one.
+When you split an area off, check the imports, watches, findings and Intent
+roots that crossed the new boundary. Leave earlier records as they are.
+
+## New theories
+
+`forma init NAME` creates a theory in the area of the working directory, or
+in the enclosing area when you are inside one. An explicit `--project DIR`
+means the root of that project, and `--area PATH` always names an area
+from the boundary. A missing view is created on the way.
+
+The theory goes to `forma/NAME`. Once any area of the project has a
+`components/` or `theories/` folder, new theories go to
+`forma/theories/NAME` instead. One that cannot be opened counts too, because
+a theory in it may already have the name. Short labels stay the same, and
+files beside the area still start from its owner. Existing theories,
+citations and driver paths keep their addresses.
+
+The destination has to be visible to discovery. The output gives the path,
+the resolved `root`, the project's `view` file when this command created it,
+the `sharedArea` when the area is below the root and the other theories with
+the `sameName`, whose short names may now need more.
+
+`--example` copies the starter. `--topic TEXT` sets the topic, and
+`--about ID[,ID]` names participants or interactions that are already
+declared.
 
 ## Commands
 
-The CLI accepts `--project DIR`, `--area PATH` and `--json`. Run
-`forma help` for command forms. A structured refusal exits with 1.
-A completed operation can report an unexpected outcome. Use
-`forma review --strict` to fail on pending work or an empty selection.
+Every command accepts `--project DIR`, `--area PATH` and `--json`, except
+that `root` and `index` concern the whole project and refuse `--area`.
+`forma help COMMAND` gives its form. A refusal exits with 1. An operation
+that completed exits with 0, whatever it found, unless `--strict` says
+otherwise. `forma intent` returns the status of the Intent command.
 
-Keep a review item's explanation in `action`. Where the next step
-has a complete invocation, give it separately in `command`. Use the
-full theory address and an explicit project path. CLI suggestions
-start in the directory of the invocation. Explorer commands start at
-the project root, including in a portable reading. A suggestion to
-run project code still requires an explicit decision by the reader.
+A suggested command is complete where it was printed, or at the project root
+in the Explorer. It names a theory by the shortest name that is unambiguous
+today, and the project whenever it is not the current folder. Give the full
+address in a script that has to last. A suggestion to run project code
+still leaves the decision to the reader.
 
-- `init` creates an editable theory.
-- `component ID` gives the component's responsibility and behaviours.
-  `behaviours ID` and `claims ID` list its entries. Use
-  `behaviour COMPONENT/ID` for the response, related findings and
-  claims. `claim COMPONENT/ID` gives the assertion, its origin and the
-  findings that support or challenge it. Add `--details` to either for
-  experiments, bindings and limits. A behaviour's details also show
-  its participants and transitions. JSON includes the full reading with
-  or without this option. `context ID` compares current and saved
-  Intent references. Only `context ID --save` changes the
-  [saved context](accounts.md#intent-context).
-- [`system`](system.md) follows participants and interactions. Select an
-  ID to see its relationships, sources of context and paths into the
-  relevant theories. An observed component can have both recorded and
-  driven experiments. `init --about ID[,ID]` names existing participants
-  or interactions in the new theory.
-- [`view`](map.md#the-project-view), `areas`, `read`, `subject`, `impact`, `review`, `checks`, `handoff`,
-  `gaps` and [`map`](map.md) inspect the project without changing its
-  records. Follow [one model, result or argument](map.md#a-focused-reading)
-  with `read THEORY --model ID`, `read THEORY EXPERIMENT` or
-  `read THEORY --finding ID`.
-  Navigation can update the [local index](#navigation-index).
-  A Check handoff and `checks` read one Intent collection with
-  indexing disabled. In text `checks` summarises the collection by layer.
-  Count Checks with a link in the selection once each. `--linked`
-  lists the connected Checks and `--all` lists every Check. A layer
-  with a trailing colon selects that layer. A Check ID, ID fragment
-  or claim text selects matching entries. JSON includes the complete
-  selection. See [collection selection](checks.md#intent).
-- `guide` prints [operating instructions](OPERATING.md).
-  `guide using` covers [a change](USING.md). `guide base` opens
-  the [Base](../base/README.md). `guide observe` explains how to
-  [compare fresh observations](../base/observe.md).
-  `guide checks` gives the file fields
-  and `guide evidence` gives the rules for interpreting results.
-  `help guide` and `guide --json` list the installed topics.
-  [`guide flows`](../base/flows.md) lists tasks. Only `flows` accepts
-  a second name, as in `guide flows conformance`. Its JSON lists
-  `flows` and gives the selected `flow` when supplied.
-- [`gaps`](map.md#gaps-in-the-argument) shows unexamined relationships
-  separately from the work that `review` identifies.
-- `trial` runs a temporary variation. `run --name NAME` records one
-  experiment or a batch. `runs` explains the [selection](evidence.md#retention).
-  `keep` records why a particular run should remain available.
-  `prune` previews eligible files and gives a plan. `prune --apply PLAN`
-  removes only the same selection after rechecking it.
-  `compare` reads two recorded answers. `generate` produces
-  a possible input history. `observe` compares fresh observations.
-  `replay` uses recorded driver requests.
-- [`confirm`](evidence.md#confirmation) records a person's review
-  of an experiment, finding or connection without executing software.
-  For [one shared change](evidence.md#one-change-to-several-experiments)
-  a reviewer can name each experiment their reasoning covers.
-- `find` records or replaces a finding. `propose` prepares an Intent
-  handoff. `checks`, `link` and `unlink` inspect or maintain connections.
-  `intent` passes the remaining arguments to the bundled Intent CLI.
-  That CLI can write to the project, including its own ignored index.
-- `explore --json` reads the project for presentation. It executes
-  neither the models nor an adapter.
+**Find the way.** None of these changes a record. Some refresh the
+[index](#navigation-index).
 
-Give `impact` one or more paths. Resolve relative names from the current
-directory, or from the explicit `--project DIR`. Absolute paths and
-parent components in these lookup arguments must resolve inside the
-project. Deduplicate paths and report project-relative names in `files`.
-Keep `path` for one explicit argument. For explicit paths include
-`missing`, the paths with no regular file at the time of the lookup.
-A missing path can have a declaration. An existing path can be
-`unused`. Preserve both facts.
+| Command | It shows |
+| --- | --- |
+| `areas` | The root, the areas and their theories |
+| `system [ID]` | [Participants and interactions](system.md) |
+| `component`, `behaviours`, `properties`, `assumptions` and their singular forms | [What components do, owe and assume](accounts.md#following-evidence) |
+| `view [PAGE]` | [Ways through the project](map.md#the-project-view) |
+| `map [THEORY]` | [The declared connections](map.md) |
+| `subject TYPE:ID` | One term in every theory that uses it |
+| `index [--rebuild]` | The state of the index |
 
-With no paths, compare the working tree with HEAD or the commit specified
-by `--base REV`. Include tracked changes and non-ignored untracked
-files within the project. Omit files in separate Forma roots. Count both sides of a move. Before the first
-commit, include indexed files. Leave submodules out. Record the requested
-revision and its commit in `change`. A project that Git ignores, an
-unavailable comparison or an unknown base needs explicit attention.
-Use only the names reported by Git for this comparison. Omit
-`missing` unless the caller supplied paths. Offer path lookup without Git.
-Disable configured filters, external
-diffs, text conversion and file system monitors during the comparison.
-Filtered paths can therefore appear changed.
+**Read the argument.**
 
-Make an empty answer explicit about the declared scope. Resolve the declared sources,
-observations, driver, watched files and local or imported definitions
-even when the named file is missing. Distinguish a likely rerun
-from a review of meaning. List Check owners, relied-on records and tied
-tests separately, using saved and live links. Report any theories or
-imports that prevent a complete reading. These are possible effects of
-an edit. Use `review` for the changes that the current reading detects.
+| Command | It shows |
+| --- | --- |
+| `read THEORY` with `EXPERIMENT`, `--model ID`, `--finding ID` or `--run NAME` | [One result, model, conclusion or record](map.md#a-focused-reading) |
+| `compare` | Two saved answers side by side |
+| `review [THEORY] [--strict]` | [Outstanding work](evidence.md#review). `--strict` exits with 1 when there is some or when nothing was selected. |
+| `gaps [THEORY]` | [What the argument leaves open](map.md#gaps-in-the-argument) |
+| `impact [FILE…]` | [What an edit could affect](#changed-files) |
+| `handoff THEORY`, `handoff CHECK` | The argument prepared for someone else |
+| `checks [FILTER]` | One Intent collection. Without a filter, text counts Checks by layer. `--linked` lists the connected ones and `--all` lists every one. A layer with a colon, a Check ID, part of an ID or words of a claim select. Every word has to match, in any order. JSON always holds the full selection. |
 
-A writer must not overwrite a different theory. Run files are immutable.
-Prepare a complete result before installing it. A failed batch leaves
-no partial run. Coordinate writes to the same theory and refuse a
-changed input during execution. The digest on a saved record can detect
-accidental edits. A writer able to replace the whole record can replace
-its digest too.
+**Try and keep evidence.**
+
+| Command | It does |
+| --- | --- |
+| `trial`, `run` | [Runs experiments](evidence.md#runs), without and with a record |
+| `runs`, `keep`, `prune` | [Explains and curates](evidence.md#retention) saved runs |
+| `observe`, `replay` | [Runs a recorder or a driver](evidence.md#implementation) and saves nothing |
+| `generate` | Prints a possible history from a model |
+
+**Record a judgement.**
+
+| Command | It does |
+| --- | --- |
+| `find` | [Saves or replaces a finding](evidence.md#findings) |
+| `confirm` | [Records that a judgement still holds](evidence.md#confirmation) |
+| `context ID [--save]` | [Compares Intent wording](accounts.md#intent-context) and, with `--save`, keeps it |
+| `link`, `unlink` | [Connects experiments to a Check](checks.md#intent), or removes the link |
+| `propose` | Drafts a change for an Intent owner |
+
+**Guides and tools.** `guide` lists the installed guides with a line about
+each. `guide TOPIC` prints one, and `guide flows NAME` one task for an
+agent. Only `flows` takes a second name. A printed page names the command
+that leads to the next. `explore --json` gives the reading the Explorer
+shows. `intent …` passes everything after it to the bundled Intent CLI,
+which can write to the project. `version` prints the version and the source
+digest.
+
+A review item gives its explanation in `action` and, where the next step is
+one complete invocation, that step in `command`.
+
+## Changed files
+
+`impact` takes one or more paths. They start from the working directory, or
+from DIR with `--project DIR`. Absolute paths, steps to a parent and links
+above the project are accepted while they arrive inside it. The output gives
+each path once from the project root in `files`, and in `path` when there was
+one. Where the disk finds one file under several spellings, the declarations
+under each of them count. When only the spelling of a name changes, Git lists
+the old name and the new one, and each answers for itself.
+
+`missing` lists named paths with no regular file, and `unused` lists paths
+that no declaration names. A missing path can still have dependants, and an
+existing one can have none. Both facts stay.
+
+**Without a path**, `impact` compares the working tree with HEAD, or with
+`--base REV`. It includes tracked changes, files that are neither tracked
+nor ignored and both ends of a move. Before the first commit it uses the
+indexed files. Submodules, separate Forma roots and everything outside the
+project are left out. `change`
+records the revision and its commit. Configured filters, external diffs,
+text conversion and file system monitors are off, so a filtered path can
+appear changed. A file with a new date and the same bytes does not.
+`missing` is omitted, because Git supplied the names. A project that Git
+ignores, an unknown revision and a comparison that cannot be made are
+reported, and naming paths still works without Git.
+
+The result covers declared connections even when a file is gone. It keeps a
+likely rerun apart from a review of meaning, and Checks reached through an
+experiment apart from those reached through a record or a test. Theories
+and imports that prevented a complete reading are listed. An empty answer
+says how far it looked. Use `review` for what has already changed.
+
+## Writing
+
+A write prepares a complete file and installs it in one step.
+
+- A command never overwrites a different theory or an existing run.
+- One writer at a time holds the lock of a theory. A second one is refused.
+- Inputs that change while a tool runs stop the run, and nothing is saved.
+- A batch is saved whole or not at all.
+
+The digest on a record shows an accidental edit. Someone who can replace
+the whole record can replace its digest too.
 
 ## Navigation index
 
-The versioned [view](map.md#the-project-view) gives each project its own
-grouping rules. Build one disposable SQLite index in
-`forma/.index/forma.sqlite` for each project with a view file. A local
-`.gitignore` inside `.index/` excludes the contents, including SQLite
-journals. A component area shares the enclosing index. An independent
-project never shares it. A selection by area uses memory and leaves
-the whole-project index alone. Projects without a view and
-readers with `FORMA_INDEX=off` also work in memory. This setting
-applies to `index` (including `--rebuild`) and to both Explorer
-commands, `serve` and `export`. Read the current files without
-creating or updating the on-disk index. An export still writes
-its requested page outside the project.
+Lookups across a project use one disposable SQLite file at
+`forma/.index/forma.sqlite`. It holds addresses and connections. Evidence
+is always read from the project files.
 
-The Library supplies this index to `system`, `component`, `behaviours`,
-`behaviour`, `claims`, `claim`, `view`, `subject`, `impact`, the
-whole project map, `explore --json` and both Explorer commands.
-`index` covers the whole project and rejects `--area`.
-`read` takes its summary and its
-individual answers directly from the files. Like `map THEORY`,
-`areas`, `review`, `gaps`, `checks` and `handoff`, it leaves both
-the Forma and Intent indexes untouched. Invoking the separate
-Intent command through `forma intent` can update Intent's index.
+**Where it applies.** A project with a view file has one index for all of
+its areas. An independent project has its own. A `.gitignore` inside the
+folder excludes everything in it. A project without a view, a selection by
+`--area` and any reader with `FORMA_INDEX=off` work in memory and leave the
+disk alone. That setting covers `index --rebuild` and both Explorer
+commands. An export still writes its page.
 
-The tables connect theories, models,
-imports, experiments, refinements, subjects and their uses, findings,
-citations and Check links. They identify each file's roles, the
-experiments, findings and links it affects, and the declarations that
-name it. Store labels, search text, page groups and the
-[paths through the views](map.md#the-project-view). The `branches`
-table names each path and its parent. `branch_members` joins it to
-theories. `members` joins each theory to its page items. A shared
-item keeps a single row in `items` even when several paths reach it.
-In index format 7, `participants` and `interactions` describe containment
-and the two endpoints of each exchange. `context_files` and
-`context_records` locate code and Intent records. `about` carries
-the effective scope of theories, models and observed programs.
-`system_members` adds the connections through endpoints and parent
-components. `predictions` separates the model's interpretation from
-the program observed. `transitions` records the declared state changes.
-The `experiments` table gives the current outcome label and run name
-where available. These help a reader locate a disagreement even after
-an expected divergence has cleared review.
+| Reads through the index | Reads the files directly |
+| --- | --- |
+| `system`, `component`, `behaviours`, `properties`, `assumptions` and their singular forms, `view`, `subject`, `impact`, the full `map`, `index`, `explore --json`, both Explorer commands | `read`, `map THEORY`, `areas`, `review`, `gaps`, `checks`, `handoff`, `runs`, `prune`, `context` |
 
-`accounts` locates a component's folder. `behaviours` and `claims`
-give the entries their addresses and titles. `claim_behaviours`,
-`behaviour_parts`, `behaviour_steps` and `account_terms` join them to
-each other and to the software. `account_files` and `account_records`
-supply the routes through code and Intent. `treatments` locates the
-investigations and their selected experiments. `judgements` records
-the directions explicitly given by findings. Read the actual statements
-and saved Intent wording from the validated [account](accounts.md).
+The commands on the right leave both the Forma and the Intent index
+untouched. `forma intent` can refresh Intent's own index.
 
-The index keeps each model's meaning beside its ID, path and role.
-A search can distinguish two models declared in one file. Keep source
-code, driver exchanges, recordings and run histories in their original
-files. Read evidence and decide reviews from those files.
+**Freshness.** Before a lookup, Forma discovers the project and compares
+the build, the boundary, the view, the definitions, the member files, the
+contents of declared inputs and records, the linked Intent context and the
+titles and paths of referenced records. A file whose size and time are
+unchanged is read as well. The stored rows are checked before they are
+used. Any difference replaces all of them in one transaction. An incomplete
+scan is never reused, and a damaged input still shows its problem. An index
+of an older format is built again. One that is unavailable, unknown or
+newer is left alone, and the lookup works in memory.
 
-Before a lookup, discover the project from disk. Compare the build,
-boundary, grouping rules, assembled definitions, file membership,
-contents of declared inputs and saved records, current linked Intent
-context, system declarations, available context files and the titles
-and paths of referenced Intent records. Inspect file contents even when size and time match.
-Check the stored rows before reusing them. After a change, replace
-the whole set of relationships in one transaction. A damaged input
-must still surface its diagnostics. Never reuse an incomplete scan.
-Rebuild an obsolete Forma index from the project files. If the database
-is unavailable, unrecognised or has a newer schema, leave it untouched
-and use memory.
+`forma index` gives the location, the format, counts, problems and whether
+this call refreshed the index, reused it or used memory. It covers the
+whole project and refuses `--area`. `--rebuild` skips reuse. Deleting the
+file costs one rebuild. Never edit or distribute it, because it holds
+project and Check text.
 
-`forma index` gives the location, schema version, counts, diagnostics
-and whether this call refreshed or reused the index or used memory.
-Use `forma index --rebuild` to skip reuse. Deleting the index costs
-a rebuild. Do not edit or distribute it. Anyone with the database
-can read project and Check text.
+**Tables.** The format is 8. Three groups of tables hold the project.
+
+- **The system.** `participants` and `interactions` hold containment and
+  the two ends of each exchange. `context_files` and `context_records`
+  locate code and Intent records. `about` holds the scope of theories,
+  models and observed programs, and `system_members` the connections
+  through ends and enclosing components. `predictions` keeps what a model
+  stands for apart from the program observed. `transitions` holds declared
+  steps.
+- **The accounts.** `accounts`, `behaviours`, `properties` and
+  `assumptions` hold the entries. `property_behaviours`,
+  `property_assumes` and `assumption_support` join them. `entry_parts`,
+  `behaviour_steps` and `account_terms` join them to the system and to
+  words, and `account_files` and `account_records` to code and Intent.
+  `treatments` holds each theory and experiment that uses an entry with the
+  `role` it has there. `judgements` holds the positions that findings take.
+- **The theories.** `theories`, `models`, `model_imports`, `experiments`,
+  `refinements`, `findings`, `citations`, `check_links`, `evidence`,
+  `meanings`, `subject_uses`, `files`, `experiment_files`,
+  `finding_files`, `check_files` and `declarations` hold the arguments and
+  what each file affects. `branches`, `branch_members`, `items` and
+  `members` hold the ways through them. `problems` holds diagnostics.
+
+The outcome and the run in `experiments` help a reader find a disagreement
+after its review is done. Source text, exchanges, recordings and run
+histories stay in their own files.
 
 ## Explore
 
-`forma-explorer serve [--project DIR] [--port N]` serves one reading at
-a time on loopback. Use a fresh token carried in the URL fragment and
-supplied to the API as a bearer token. Require the serving host and
-origin when present, GET and a same-origin request. Keep project data
-out of built assets. A detail request must name its generation. If the
-generation is gone, return 409 and let the reader decide when to refresh.
+The Explorer reads a project in a browser. `serve` gives a live reading on
+this machine, and `export` writes one page that works without a server.
+What a reader sees is defined in [the Explorer contract](reader.md).
 
-Keep a complete reading while refreshing or recovering from a failure.
-A live worker can reuse verified run data when all the bytes still
-match. Check ownership and the file name on each read. Keep live
-definitions, models, observations, findings and Intent context fresh.
-A changed file with the same size and timestamp still needs inspection.
-Keep the two latest complete generations in server memory. Include the
-current interpretation, the saved runs and the review reasons in the
-reading. A detail and its summary must name the same theory.
+```text
+forma-explorer serve [--project DIR] [--port N]
+forma-explorer export [--project DIR] OUT
+```
 
-`forma-explorer export [--project DIR] OUT` reads the current project
-files independently of any open tab. Write a self-contained
-`index.html` to a new or empty folder outside the project. Inline the
-built script and styles, data as escaped JSON and a content policy
-that allows the built script and no network requests. Refuse to
-overwrite an existing export. Refuse a page containing the absolute path
-of the project, including its resolved path. Review models, histories,
-linked text and observations for sensitive material before sharing.
+**Serve.** It listens on loopback only. The printed address carries a fresh
+token in its fragment, and the API takes it as a bearer token. A request
+has to be a `GET` from the same origin with the serving host. Project data
+never enters the built assets. A detail names its generation. When that
+generation is gone, the reply is 409 and the reader decides when to
+refresh.
+
+A complete reading stays available while the next one is prepared and after
+a failure. The two latest are kept in memory, each with its
+interpretation, runs and review reasons. A detail and its summary name the
+same theory. Verified run data can be reused while every byte still
+matches. Definitions, models, observations, findings and Intent context are
+read fresh, including a changed file with the same size and time.
+
+**Export.** It reads the files itself and ignores any open tab. It writes
+one `index.html` to a new or empty folder outside the project, with the
+script, the styles and the data inside it and a content policy that allows
+that script and no network request. It refuses to overwrite an export, and
+it refuses a page that would contain the absolute path of the project.
+Read the models, histories, linked text and observations for anything
+sensitive before sharing the page.

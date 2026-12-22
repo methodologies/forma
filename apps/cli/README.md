@@ -1,43 +1,61 @@
-# Forma CLI
+# The Forma command
 
-A client retries a request after losing the reply. The
-[starter](../../docs/how-to/start-a-project.md) varies whether the
-server recorded the request key. Start in an empty project directory
-with [Forma and Spock configured](../../docs/how-to/set-up.md).
+`forma` reads, tests and records the theories of a project. It is a thin
+layer. It interprets the arguments, asks the [Library](../../library/README.md)
+and prints the answer for a person or, with `--json`, for a program.
 
-```sh
-forma init delivery --example
-forma run delivery --name lost-reply
-forma compare delivery retry delivery forget
-```
+[Use it](#use-it-from-this-checkout) · [Find the code](#find-the-code) ·
+[Change a command](#change-a-command) · [Test it](#test-it)
 
-At step 2 both servers have applied the change once. Only `retry`
-recorded the key. Follow the effect to step 4.
+## Use it from this checkout
 
 ```sh
-forma read delivery retry --run lost-reply --step 4
-forma read delivery forget --run lost-reply --step 4
+node apps/cli/src/cli.mjs --project examples/reminders system
 ```
 
-`changes` stays at 1 in `retry` and reaches 2 in `forget`. To try
-a variation without saving a run, use `forma trial delivery once --target forget`.
-This challenges the ordinary claim with the faulty model.
+`pnpm forma` does the same from the root. Set `FORMA_SPOCK`, and `FORMA_Z3`
+for a proof, to executables outside the project.
+[Set up Forma](../../docs/how-to/set-up.md) says where to get them. Reading
+needs neither.
 
-For a project with evidence, use `forma guide using` before an edit
-and `forma guide observe` to compare fresh observations. The
-[working method](../../spec/OPERATING.md) covers authorship and the
-[command reference](../../docs/reference/commands.md) lists operations
-and their effects.
+A first theory is worked through in [the tutorial](../../docs/tutorials/first-theory.md).
+[Commands](../../docs/reference/commands.md) lists every option, and
+[Structured output](../../docs/reference/output.md) every field of `--json`.
 
-From this checkout use `node apps/cli/src/cli.mjs --project DIR …`.
-Set `FORMA_SPOCK` and, for proofs, `FORMA_Z3` to trusted executables
-outside that project. `forma-toolchain` fetches and verifies Spock on
-supported platforms. Reads work offline without a toolchain.
+## Find the code
 
-[commands.mjs](src/commands.mjs) interprets arguments.
-The [Library](../../library/README.md) owns the project reading.
-[definition.mjs](../../library/src/definition.mjs) and [inputs.mjs](../../library/src/inputs.mjs)
-resolve the editable theory. [work.mjs](../../library/src/work.mjs) records runs,
-findings and links. [reading.mjs](../../library/src/reading.mjs) compares their
-bases to the present theory and [graph.mjs](../../library/src/explore/graph.mjs)
-exposes this reading to the Explorer.
+| Question | File |
+| --- | --- |
+| Which commands and options exist, and what each does | [commands.mjs](src/commands.mjs) |
+| How a result reads in the terminal | [print.mjs](src/print.mjs) |
+| What `forma help COMMAND` says | [hints.mjs](src/hints.mjs) |
+| How a definition is read and refused | [definition.mjs](../../library/src/definition.mjs) |
+| How an experiment gets its models, assumptions and files | [inputs.mjs](../../library/src/inputs.mjs) |
+| How a run, a finding or a link is saved | [work.mjs](../../library/src/work.mjs) |
+| How a saved answer is compared with today's files | [reading.mjs](../../library/src/reading.mjs) |
+| How Spock is started and its answer understood | [spock.mjs](../../library/src/checks/spock.mjs) |
+| How `forma-toolchain` installs Spock | [setup-toolchain.mjs](src/setup-toolchain.mjs) |
+
+## Change a command
+
+A command has one reading and two forms. Compute it in the Library, so the
+Explorer can show the same. Print it here.
+
+1. Change the table of commands and the hints.
+2. Change the [command reference](../../docs/reference/commands.md). A test
+   compares its options with the code.
+3. State the exact rule in the [specification](../../spec/SPEC.md).
+
+A refusal says what is wrong, where, and what to do next. It leaves every
+file as it was.
+
+## Test it
+
+```sh
+pnpm --filter @forma/cli test
+```
+
+The tests work in temporary projects. A test that needs Spock or Z3 is
+skipped when its variable is unset, so set both before you trust a full
+pass. [The tutorial test](tests/tutorial.test.mjs) runs the published page
+as it is printed.

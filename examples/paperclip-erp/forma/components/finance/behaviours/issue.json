@@ -1,0 +1,7 @@
+{
+  "title": "An invoice closes pending work",
+  "description": "Finance replaces an open obligation with an invoice and removes it from pending work.",
+  "interactions": [
+    "issue"
+  ]
+}

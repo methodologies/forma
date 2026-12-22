@@ -1,13 +1,12 @@
 // The editable surface. See spec/checks.md. Refuse unknown keys so an
-// accidental misspelling cannot silently switch off a premise or observation.
-import { heading } from './view-rules.mjs';
-import { experimentFile, inDefinition, roles } from './layout.mjs';
-import { applicationFile, id, requireThat as check, safeName } from './project.mjs';
+// accidental misspelling cannot silently switch off an assumption or observation.
+import { hasText, heading } from './view-rules.mjs';
+import { experimentFile, FORMAT, inDefinition, roles } from './layout.mjs';
+import { applicationFile, entryID, id, requireThat as check, safeName } from './project.mjs';
 
 export const object = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 export function prose(value, where) {
-  check(typeof value === 'string' && value.isWellFormed() && !!value.trim() && !value.includes('\0'),
-    `${where} needs text.`);
+  check(hasText(value) && !value.includes('\0'), `${where} needs text.`);
   return value;
 }
 
@@ -31,30 +30,29 @@ function references(values, allowed, where, required = false) {
   for (const key of terms(values, where, required)) check(allowed.has(key), `Unknown ${where} “${key}”.`);
 }
 
-export function indexed(items, where, typed = false) {
+const typed = /^(entity|state|action|model|assumption|property):[a-z][a-z0-9-]{0,63}$/;
+export function indexed(items, where, example) {
   const map = new Map();
   for (const item of list(items, where)) {
-    const name = item?.id;
-    if (typed) {
-      check(typeof name === 'string' && /^(entity|state|action|model|premise|claim|property):[a-z][a-z0-9-]{0,63}$/.test(name),
-        `Invalid subject ID “${name}”. Use a typed name such as premise:retention.`);
-    } else id(name, where + ' ID');
+    const name = entryID(item, where);
+    if (example) check(typeof name === 'string' && typed.test(name), `Invalid subject ID “${name}”. Use a typed name such as ${example}.`);
+    else id(name, where + ' ID');
     check(!map.has(name), `Duplicate ID “${name}” in ${where}.`);
     map.set(name, item);
   }
   return map;
 }
 
-function filename(name, suffix) {
+function filename(name, suffix, where) {
   const folders = suffix === '.spock' ? Object.keys(roles) : ['conformance'];
-  const [folder, base, ...extra] = safeName(name).split('/');
+  const [folder, base, ...extra] = safeName(prose(name, where)).split('/');
   check(folders.includes(folder) && base && !extra.length && /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(base) && base.endsWith(suffix),
     `Use a ${suffix} file in ${folders.join(' or ')}. Found “${name}”.`);
 }
 
 function symbol(value, where, qualified = false) {
   const pattern = qualified ? /^[a-zA-Z_]\w*(?:::[a-zA-Z_]\w*)*$/ : /^[a-zA-Z_]\w*$/;
-  check(typeof value === 'string' && pattern.test(value), `Invalid Spock name “${value}” in ${where}.`);
+  check(pattern.test(prose(value, where)), `Invalid Spock name “${value}” in ${where}.`);
 }
 
 function paths(item, required = false) {
@@ -62,22 +60,26 @@ function paths(item, required = false) {
 }
 
 export const defaults = { check: 'no-counterexample', prove: 'proved', refine: 'no-counterexample', trace: 'matches', test: 'matches' };
+const common = ['id', 'statement', 'operation', 'model', 'target', 'scope', 'limits', 'examines', 'assumes', 'uses', 'watch', 'expect'];
 const specific = {
   check: ['control'], prove: [], refine: ['refinement'], trace: ['trace', 'observes', 'recorder', 'program'], test: ['test', 'driver', 'observes', 'program'],
 };
 
+/** Whether a saved answer was declared in today's form. An earlier release
+ * could take something for granted in a field or a term that has gone. */
+export const inForm = ({ experiment: q, subjects = [] }) =>
+  Object.keys(q).every((key) => common.includes(key) || specific[q.operation].includes(key)) && subjects.every((s) => typed.test(s.id));
+
 function experiment(q, experiments, models, subjects) {
   const { id: name, operation, control, refinement } = q;
-  check(Object.hasOwn(defaults, operation) && typeof operation === 'string', `Choose check, prove, refine, trace or test for ${name}.`);
-  keys(q, ['id', 'statement', 'operation', 'model', 'target', 'scope', 'limits', 'assumptions', 'uses', 'watch', 'expect', 'behaviours', 'claims',
-    ...specific[operation]], name);
-  accountScope(q, name);
+  keys(q, [...common, ...specific[operation]], name);
+  named(q, 'examines', 'property', subjects, name);
+  named(q, 'assumes', 'assumption', subjects, name);
   for (const key of ['statement', 'scope']) prose(q[key], name + '.' + key);
-  check(models.has(q.model), `Unknown model “${q.model}” for ${name}.`);
-  symbol(q.target, name);
+  check(models.has(prose(q.model, name + '.model')), `Unknown model “${q.model}” for ${name}.`);
+  symbol(q.target, name + '.target');
   terms(q.limits, name + '.limits', true);
-  if ('assumptions' in q) terms(q.assumptions, name + '.assumptions');
-  if ('uses' in q) references(q.uses, subjects, name + ' subject');
+  used(q, subjects, name);
   paths(q, operation === 'test');
   if ('expect' in q) {
     const allowed = { check: ['no-counterexample', 'witness', 'counterexample'], prove: ['proved'],
@@ -102,22 +104,24 @@ function experiment(q, experiments, models, subjects) {
     if ('program' in q) id(q.program, name + '.program');
     terms(q.observes, name + '.observes', true).forEach((s) => symbol(s, name + '.observes'));
     if (operation === 'trace') {
-      filename(q.trace, '.ndjson');
+      filename(q.trace, '.ndjson', name + '.trace');
       if ('recorder' in q) {
         keys(q.recorder, ['runtime', 'entry', 'args'], name + '.recorder');
         const { runtime, entry, args = [] } = q.recorder;
         check(['node', 'exec'].includes(runtime), 'Use node or exec for the recorder.');
-        applicationFile(entry);
-        list(args, name + '.recorder.args').forEach((arg) => prose(arg, name + '.recorder.args'));
+        applicationFile(prose(entry, name + '.recorder.entry'));
+        // Passed on exactly as written, so an empty argument is one too.
+        list(args, name + '.recorder.args').forEach((arg) => check(typeof arg === 'string' && arg.isWellFormed() && !arg.includes('\0'),
+          name + '.recorder.args needs a list of strings.'));
       }
     } else {
       symbol(q.test, name + '.test');
-      applicationFile(q.driver);
+      applicationFile(prose(q.driver, name + '.driver'));
     }
   }
 }
 
-export function closure(subjects, roots) {
+export function closure(subjects, roots, follow = () => true) {
   const ordered = new Map();
   const busy = new Set();
   function visit(key) {
@@ -125,7 +129,7 @@ export function closure(subjects, roots) {
     check(!busy.has(key), `Subject dependency cycle through ${key}.`);
     busy.add(key);
     const item = subjects.get(key);
-    for (const other of item.dependsOn ?? []) visit(other);
+    for (const other of item.dependsOn ?? []) if (follow(key, other)) visit(other);
     busy.delete(key);
     ordered.set(key, item);
   }
@@ -133,15 +137,36 @@ export function closure(subjects, roots) {
   return [...ordered.values()];
 }
 
-function accountScope(item, name) {
-  for (const field of ['behaviours', 'claims']) {
-    if (!(field in item)) continue;
-    for (const ref of terms(item[field], name + '.' + field, true)) {
-      const [component, entry, extra] = ref.split('/');
-      check(extra === undefined && entry, 'Use component/name in ' + name + '.' + field + '.');
-      id(component, 'component');
-      id(entry, field);
-    }
+export function componentEntry(ref, where) {
+  const [component, entry, extra] = prose(ref, where).split('/');
+  check(entry && extra === undefined, 'Use COMPONENT/ID in ' + where + '.');
+  id(component, 'component');
+  id(entry, 'component entry');
+}
+
+// A bare name is this theory's own. COMPONENT/ID names an entry of a
+// component. The list gives its part in the experiment, never its folder.
+function named(item, field, type, subjects, name) {
+  if (!(field in item)) return;
+  const where = name + '.' + field;
+  for (const ref of terms(item[field], where, true)) {
+    if (ref.includes('/')) { componentEntry(ref, where); continue; }
+    const [kind, bare] = ref.split(':');
+    check(bare === undefined, `Unknown name “${ref}” in ${where}. ` + (kind === type ? `Write ${bare}, without the type.` : `Use the bare name of a local ${type}, or COMPONENT/ID.`));
+    check(subjects.has(type + ':' + ref),
+      `Unknown name “${ref}” in ${where}. Declare ${type}:${ref} in vocabulary.json or use COMPONENT/ID.`);
+  }
+}
+
+// The two lists above give properties and assumptions a part to play.
+// A second route through uses would leave that part unstated.
+function used(item, subjects, name) {
+  if (!('uses' in item)) return;
+  references(item.uses, subjects, name + ' subject');
+  for (const ref of item.uses) {
+    const [type, term] = ref.split(':');
+    check(type !== 'assumption', `Name “${term}” in ${name}.assumes.`);
+    check(type !== 'property', `Name “${term}” in the examines list of an experiment.`);
   }
 }
 
@@ -154,20 +179,20 @@ function represents(value, name) {
     name + ' must be existing, proposal, prototype, alternative or fault.');
 }
 
-export function definition(doc) {
-  keys(doc, ['format', 'title', 'context', 'topic', 'about', 'behaviours', 'claims', 'models', 'subjects', 'transitions', 'experiments'], 'theory');
-  check(doc.format === 3, 'Use format 3 in theory.json.');
+export function definition(doc, own) {
+  keys(doc, ['format', 'title', 'context', 'topic', 'about', 'examines', 'models', 'subjects', 'transitions', 'experiments'], 'theory');
+  check(doc.format === FORMAT, `Use format ${FORMAT} in theory.json.`);
   if ('context' in doc) prose(doc.context, 'context');
-  prose(doc.title, 'title');
+  heading(doc.title, 'title');
   scope(doc, 'theory');
-  accountScope(doc, 'theory');
+  if ('examines' in doc) for (const ref of terms(doc.examines, 'theory.examines', true)) componentEntry(ref, 'theory.examines');
   if ('topic' in doc) heading(doc.topic, 'topic');
   const data = { models: [], subjects: [], transitions: [], experiments: [], ...doc };
   const models = indexed(data.models, 'models');
   const experiments = indexed(data.experiments, 'experiments');
   const subjects = inDefinition('vocabulary.json', () => vocabulary(data, experiments));
   for (const m of models.values()) {
-    keys(m, ['id', 'file', 'meaning', 'imports', 'uses', 'about', 'represents', 'variants'], m.id);
+    keys(m, ['id', 'file', 'meaning', 'imports', 'assumes', 'uses', 'about', 'represents', 'variants'], m.id);
     scope(m, m.id);
     if ('represents' in m) represents(m.represents, m.id + '.represents');
     if ('variants' in m) {
@@ -177,9 +202,10 @@ export function definition(doc) {
         represents(value, m.id + '.variants.' + target);
       }
     }
-    filename(m.file, '.spock');
+    filename(m.file, '.spock', m.id + '.file');
     prose(m.meaning, m.id + '.meaning');
-    if ('uses' in m) references(m.uses, subjects, m.id + ' subject');
+    named(m, 'assumes', 'assumption', subjects, m.id);
+    used(m, subjects, m.id);
     if ('imports' in m) {
       for (const ref of terms(m.imports, m.id + '.imports')) {
         if (!ref.includes('#')) check(models.has(ref), `Unknown model “${ref}” imported by ${m.id}.`);
@@ -187,6 +213,8 @@ export function definition(doc) {
           const [key, model, extra] = ref.split('#');
           check(extra === undefined && /(^|\/)forma\/(theories\/)?[^/]+$/.test(safeName(key)), `Use a full theory path in “${ref}”.`);
           id(model, 'imported model ID');
+          // One model under two names would count as two imports.
+          check(key !== own, `Write ${model} in ${m.id}.imports for a model of this theory.`);
         }
       }
     }
@@ -198,18 +226,18 @@ export function definition(doc) {
 }
 
 function vocabulary(data, experiments) {
-  const subjects = indexed(data.subjects, 'subjects', true);
+  const subjects = indexed(data.subjects, 'subjects', 'assumption:retention');
   for (const s of subjects.values()) {
     check(!Object.hasOwn(s, 'title'), `Remove ${s.id}.title and keep its meaning. Only a component term can have a title.`);
     keys(s, ['id', 'meaning', 'failsWhen', 'dependsOn', 'bindings', 'watch', 'refersTo'], s.id);
     if ('refersTo' in s) {
-      const [part, ref, extra] = prose(s.refersTo, s.id + '.refersTo').split('/');
-      id(part, 'component');
-      check(ref && extra === undefined, 'Use component/name in ' + s.id + '.refersTo.');
       const kind = s.id.split(':')[0];
-      if (['claim', 'property'].includes(kind)) id(ref, 'claim');
+      if (['property', 'assumption'].includes(kind)) componentEntry(s.refersTo, s.id + '.refersTo');
       else {
-        check(['state', 'action', 'entity', 'premise'].includes(kind) && ref.startsWith(kind + ':'),
+        const [part, ref, extra] = prose(s.refersTo, s.id + '.refersTo').split('/');
+        id(part, 'component');
+        check(ref && extra === undefined, 'Use COMPONENT/TYPE:ID in ' + s.id + '.refersTo.');
+        check(['state', 'action', 'entity'].includes(kind) && ref.startsWith(kind + ':'),
           s.id + ' must refer to a component term of the same kind.');
         id(ref.slice(kind.length + 1), 'component term');
       }
@@ -220,7 +248,7 @@ function vocabulary(data, experiments) {
     if ('bindings' in s) {
       for (const b of list(s.bindings, s.id + '.bindings')) {
         keys(b, ['file', 'term', 'experiments'], s.id + ' binding');
-        filename(b.file, '.spock');
+        filename(b.file, '.spock', s.id + ' binding file');
         check(!/[\r\n]/.test(prose(b.term, s.id + ' term')), `${s.id} needs a single-line binding term.`);
         references(b.experiments, experiments, s.id + ' binding experiment', true);
       }

@@ -1,52 +1,114 @@
-# Eventual delivery can miss a deadline
+# Separate a deadline from progress
 
-A team promises to send a reminder ten minutes after a snooze. The
-Check allows up to five seconds of delay. A worker polls periodically,
-then takes one second to send to the notifier.
+*It will arrive* and *it will arrive in time* are two promises. A design can
+keep the first and break the second, and a model that counts attempts
+instead of seconds cannot tell you which.
 
-With five seconds between polls, the longest wait in whole seconds
-is four. The worker can finish at second 605. Add one second between
-polls. A request can still arrive eventually, yet miss the window.
-The deadline and progress need separate experiments.
+Progress is about whether something ever happens. A deadline is about a
+moment. Once that moment has passed without it, the promise is broken, and
+no later success repairs it. The two need separate experiments, and a
+result about one is no evidence for the other.
 
-## Set the boundary
+## Put time in the state
 
-Start the clock one second before the reminder is due. At second
-600, choose how many seconds remain until the next poll. Zero means
-the poll catches the reminder immediately. A poll starts one second
-of work. The request reaches the notifier at the end of that second.
-Stop measuring at the first send.
+1. **Choose the unit.** It has to be fine enough to show the difference
+   that matters. A model in minutes cannot see five seconds.
+2. **Choose where the clock starts and where you stop measuring.** Name the
+   event at each end. A request that leaves on time can still arrive late.
+3. **Say which steps take time.** All others happen in the same moment.
+4. **Look at the edges.** *At* the deadline and *after* it are different
+   conditions, and so are *due* and *overdue*. Most defects of this kind
+   live on one of these lines.
+5. **Let the clock move by itself, and say so.** If nothing makes the clock
+   advance, no deadline ever arrives and the promise holds for the worst
+   reason. For a promise that something happens, the moving clock is an
+   assumption. For a promise that something never happens you need none,
+   since a clock that stands still breaks nothing. The assumption gives
+   nobody extra time.
 
-The equality at second 600 matters. A queue that accepts work only
-*after* the due time can skip a poll exactly at 600. Even with
-five-second polls, the next poll then starts at 605 and the request
-arrives at 606. Check the queue's comparison before relying on the
-bound.
+## Find the boundary, then cross it
 
-We assume the app stays open, one worker is available and the
-scheduler polls exactly on time. A second is one `tick`. Other steps
-leave the model unchanged and consume no time. A real queue can delay
-a job, so the team needs separate evidence for this clock and the cost
-of a send. Early sends, later duplicates and the trip from notifier to
-phone are outside this model.
+A deadline that holds is worth little until you know how close it came.
 
-## Make the clock visible
+- Ask for a witness that finishes exactly at the last permitted moment.
+  Without one, your design has slack you have not explained, or your model
+  never comes near the edge.
+- Change one number until the property breaks. The value just before it is
+  the real limit of the design.
 
-Run `forma init window` in an empty directory. Under `forma/window/`,
-replace the header and add the following files. Use Spock 0.18.0.
+Then check progress on both sides of that limit. A design that is too slow
+usually still finishes. Seeing both results together is what keeps the next
+person from accepting one for the other.
+
+## Example of a reminder within five seconds
+
+A team promises a reminder ten minutes after a snooze, with at most five
+seconds of delay. A worker looks for due reminders every few seconds and
+then takes one second to send.
+
+Count the seconds from the snooze, so the reminder is due at second 600.
+With five seconds between looks, the longest wait is four, and the send ends
+at second 605. One more second between looks, and it can end at 606. It still
+arrives.
+
+Two things are taken for granted. The worker looks exactly on time and
+sends in one second. And the clock never stops for good. Early sends, later
+duplicates, a closed app and the way from the notifier to the phone are
+left out.
+
+Run `forma init window` in an empty directory. Replace `theory.json` in
+`forma/window/` and add the other files beside it. You need Spock 0.18.0.
 
 `theory.json`
 
 ```json
 {
-  "format": 3,
+  "format": 4,
   "title": "Snooze delivery within five seconds of the due time",
   "context": "The app is open. A poll starts one second of work before sending to the notifier.",
   "models": [
     {
       "id": "timer",
       "file": "designs/timer.spock",
-      "meaning": "One due reminder and every whole-second offset to the next poll."
+      "represents": "proposal",
+      "meaning": "One due reminder and every whole-second offset to the next poll.",
+      "assumes": ["exact-polls"]
+    }
+  ]
+}
+```
+
+`vocabulary.json`
+
+```json
+{
+  "subjects": [
+    {
+      "id": "property:on-time",
+      "meaning": "The notifier receives the request by second 605.",
+      "bindings": [
+        { "file": "designs/timer.spock", "term": "fn by_deadline(self) -> Bool {", "experiments": ["deadline", "slower"] }
+      ]
+    },
+    {
+      "id": "property:sent-eventually",
+      "meaning": "The notifier receives the request sooner or later.",
+      "bindings": [
+        { "file": "designs/timer.spock", "term": "fn delivered() -> Temporal {", "experiments": ["progress", "stopped", "late-progress"] }
+      ]
+    },
+    {
+      "id": "assumption:exact-polls",
+      "meaning": "The worker polls exactly on time, and a send takes one second.",
+      "failsWhen": "Another job delays a poll, or a slow network makes a send take longer."
+    },
+    {
+      "id": "assumption:clock-advances",
+      "meaning": "The clock never stops for good.",
+      "failsWhen": "The device suspends the app and never resumes it.",
+      "bindings": [
+        { "file": "designs/timer.spock", "term": "fairness = [weakly_fair(Timer::tick)];", "experiments": ["progress", "late-progress"] }
+      ]
     }
   ]
 }
@@ -127,17 +189,27 @@ model late_progress {
 }
 ```
 
-The phase choices cover periods of five and six seconds. Extend
-the set before trying a longer period. Choosing the phase on the
-first tick gives the witness one starting state. With a separate
-initial state per phase, the same branching property would require
-a path to second 605 from each phase.
+The clock starts one second before the due time and chooses, at second 600,
+how long the worker still has to wait. Zero means that it looks at once.
+Extend the set of waits before you try a longer period.
 
-## Find the boundary and cross it
+Five things in this file may be new to you.
 
-`by_deadline` is an invariant. At second 605 an unsent request already
-refutes it. Check the boundary itself and change just the poll period
-to see whether this experiment can fail.
+- `one_of` takes one value from a set, and Spock tries every one.
+- `any { self.tick(), self }` offers two next states, and one of them is the
+  present one. The clock may stand still.
+- `weakly_fair(Timer::tick)` is **fairness**. An action that stays possible
+  has to happen in the end, so the clock cannot stand still for ever.
+- `possibly` asks for one history that gets there. `eventually` asks it of
+  every history.
+- `..timer` takes over all lines of another target. The lines below it
+  replace or add to them.
+
+The two assumptions stand in different places for a reason. Every experiment
+relies on exact polls, so the model itself assumes them in `theory.json`.
+Only two rely on the moving clock, and those two name it.
+
+### The deadline and its edge
 
 `analysis/deadline.json`
 
@@ -145,6 +217,7 @@ to see whether this experiment can fail.
 {
   "statement": "With five-second polls, the notifier receives the request by second 605.",
   "operation": "check", "model": "timer", "target": "deadline",
+  "examines": ["on-time"],
   "scope": "One reminder from second 600, polls every 5 seconds, one second of work.",
   "limits": ["No app closure, duplicate request or phone delivery."]
 }
@@ -168,18 +241,14 @@ to see whether this experiment can fail.
 {
   "statement": "Even with six-second polls, the notifier receives the request by second 605.",
   "operation": "check", "model": "timer", "target": "slower",
+  "examines": ["on-time"],
   "scope": "One reminder from second 600, polls every 6 seconds, one second of work.",
   "limits": ["No app closure, duplicate request or phone delivery."],
   "control": {"kind": "fault", "for": "deadline", "name": "Timer::by_deadline"}
 }
 ```
 
-## Establish progress separately
-
-If the clock can stay still forever, the deadline can remain ahead
-of us forever too. Weak fairness here means a continuously enabled
-tick must eventually occur. The assumption concerns the clock. It
-gives the worker no extra time.
+### Progress on both sides
 
 `analysis/progress.json`
 
@@ -187,8 +256,9 @@ gives the worker no extra time.
 {
   "statement": "With five-second polls and a clock that advances, the notifier eventually receives the request.",
   "operation": "check", "model": "timer", "target": "progress",
+  "examines": ["sent-eventually"],
+  "assumes": ["clock-advances"],
   "scope": "One reminder from second 600, polls every 5 seconds, one second of work.",
-  "assumptions": ["Weak fairness for the clock tick."],
   "limits": ["No app closure, duplicate request or phone delivery."]
 }
 ```
@@ -199,6 +269,7 @@ gives the worker no extra time.
 {
   "statement": "Even if time can stop, the notifier eventually receives the request.",
   "operation": "check", "model": "timer", "target": "stopped",
+  "examines": ["sent-eventually"],
   "scope": "One reminder from second 600, polls every 5 seconds, one second of work.",
   "limits": ["No app closure, duplicate request or phone delivery."],
   "control": {"kind": "fault", "for": "progress", "name": "Timer::delivered"}
@@ -211,13 +282,14 @@ gives the worker no extra time.
 {
   "statement": "With six-second polls and a clock that advances, the notifier eventually receives the request.",
   "operation": "check", "model": "timer", "target": "late_progress",
+  "examines": ["sent-eventually"],
+  "assumes": ["clock-advances"],
   "scope": "One reminder from second 600, polls every 6 seconds, one second of work.",
-  "assumptions": ["Weak fairness for the clock tick."],
   "limits": ["No app closure, duplicate request or phone delivery."]
 }
 ```
 
-## Read the decisive second
+### The decisive second
 
 ```sh
 forma trial window
@@ -225,24 +297,21 @@ forma run window --name polling-edge
 forma compare window edge window slower
 ```
 
-The paths first differ at second 600. The wait until the poll is
-four seconds in `edge` and five in `slower`. At 605 both counters
-read zero. In `edge` the request has arrived. In `slower` the worker has only
-just begun its second of work. The clock can keep advancing and
-the send can finish at 606. Even the fair clock permits this miss.
-In the Explorer, open **Compare**. Select those experiments, link
-the steps and move to the end. Compare the two `sent` values.
-
-| Experiment | Reading |
+| Experiment | What happens |
 | --- | --- |
-| `deadline` | No missed deadline in 21 distinct states. |
-| `edge` | A witness reaches second 605 with the request sent. |
-| `slower` | A counterexample reaches second 605 without a send. |
-| `progress` | The fair clock leads to a send with five-second polls. |
-| `stopped` | Time can stay at 599 forever without fairness. |
-| `late-progress` | Eventual delivery still holds with six-second polls. |
+| `deadline` | No missed deadline in 21 distinct states |
+| `edge` | A request arrives at second 605 exactly |
+| `slower` | Second 605 comes, and the request has not arrived |
+| `progress` | With five-second polls, the request arrives |
+| `stopped` | If time may stop, it can stay at 599 forever |
+| `late-progress` | With six-second polls, the request still arrives |
 
-Keep the distinction with the decision.
+The two histories in the comparison part at second 600. One worker has four
+seconds to wait and the other five. At 605 both counters read zero. One
+request has arrived, and the other worker has only just begun to send.
+
+`slower` and `late-progress` use the same period. One is refuted, and the
+other holds. That pair is the reason to keep them apart.
 
 ```sh
 forma find window poll-period --on deadline,edge,slower,progress,stopped,late-progress \
@@ -251,8 +320,12 @@ forma find window poll-period --on deadline,edge,slower,progress,stopped,late-pr
   --reopen "The clock resolution, poll schedule, work duration or meaning of delivery changes."
 ```
 
-If an [Intent Check](intent.md#from-a-check-to-evidence) gains a time
-limit, inspect its original wording and the clock at the observation
-point. Keep any existing progress evidence. Name the missing bound
-when renewing a narrower connection. An owner still has to decide
-whether a request at the notifier counts as delivery.
+## Test to apply elsewhere
+
+Ask what your model would say if the system were ten times slower. If
+nothing changes, it is a model of progress, and it has no opinion about the
+deadline.
+
+When a [Check in Intent](intent.md) gains a time limit, keep the evidence
+for progress and add the new bound beside it. Its owner decides whether a
+request at the notifier counts as delivery.

@@ -50,7 +50,7 @@ export function histories(a: Answer): History[] {
   return result;
 }
 
-export function different(a?: Frame, b?: Frame) {
+export function different(a?: Pick<Frame, 'values'>, b?: Pick<Frame, 'values'>) {
   const keys = new Set([...Object.keys(a?.values ?? {}), ...Object.keys(b?.values ?? {})]);
   return [...keys].filter((key) => !equal(a?.values[key], b?.values[key]));
 }

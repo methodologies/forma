@@ -1,0 +1,15 @@
+{
+  "statement": "Each occurrence has at most one acceptance even if the provider never compares its count.",
+  "operation": "check",
+  "model": "promise",
+  "target": "unguarded",
+  "control": {
+    "for": "accounting",
+    "kind": "fault",
+    "name": "Visible::accounting"
+  },
+  "scope": "Add one acceptance the contract forbids. Keep one reminder and at most one snooze.",
+  "limits": [
+    "The extra step belongs to this model. It describes no provider."
+  ]
+}

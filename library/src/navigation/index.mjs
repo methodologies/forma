@@ -1,9 +1,10 @@
 // Project navigation is disposable. Only the current files can supply
 // evidence, execute a test, confirm a finding or decide a strict review.
+import { join } from 'node:path';
 import { accountCommands, readAccount } from '../accounts/read.mjs';
 import { dependencies, consequences } from '../dependencies.mjs';
 import { projectMap, scopeOf } from '../map.mjs';
-import { boundary, discover, requireThat as check } from '../project.mjs';
+import { attempt, boundary, discover, requireThat as check, shellPath, stat } from '../project.mjs';
 import { allReadings } from '../reading.mjs';
 import { branchGroups, matches, selectGroups } from '../browse.mjs';
 import { pages } from '../view-rules.mjs';
@@ -108,26 +109,48 @@ function select(project, index, { page = 'theories', theory: key, group: name, f
     here = groups.flatMap((g) => g.items.filter((v) => !covered.has(v.id)).map((v) => v.id));
   }
   const { title, warnings } = project.view;
-  return { ...scopeOf(project), page, under: branch.path, branches: directory, ...(tree && { tree: true }), ...(here?.length && { here }), title,
+  return { ...scopeOf(project, undefined, 'view ' + page), page, under: branch.path, branches: directory, ...(tree && { tree: true }), ...(here?.length && { here }), title,
     groupBy: page === 'theories' ? branch.name : project.view.groupBy[page], groups, issues: index.issues,
     ...(warnings && { warnings }) };
+}
+
+// A disk can find one file under several spellings. Capital letters and the
+// two ways to write an accent are the usual ones. Answer for every spelling
+// that a declaration uses.
+function declaredNames(project, paths, q) {
+  const loose = (path) => path.normalize('NFC').toLowerCase();
+  const spellings = Map.groupBy(q.files().map((f) => f.path), loose), asked = new Set(paths);
+  const on = (path) => attempt([], () => stat(join(project.root, path)));
+  function names(path) {
+    const declared = spellings.get(loose(path)) ?? [];
+    // Git lists both names of a file whose spelling has changed. Each of
+    // them answers for itself, or the new one would look declared.
+    if (!declared.includes(path) && declared.some((name) => asked.has(name))) return [path];
+    const file = declared.length ? on(path) : undefined;
+    const same = declared.filter((name) => {
+      const other = name === path ? undefined : on(name);
+      return name === path || (file && other && file.ino === other.ino && file.dev === other.dev);
+    });
+    return same.length ? same : [path];
+  }
+  return [...new Set(paths.flatMap(names))];
 }
 
 // Return values only. A client cannot retain an open handle past a
 // filesystem change or use an index as the input to a project write.
 export function navigate(project, options) {
+  // A notice about the selection names the command that repeats this
+  // reading for the whole project. Whoever asked in another way says how.
+  const { kind, id, subject, paths = [], again = [kind, id ?? subject, shellPath(...paths)].filter(Boolean).join(' ') } = options;
+  const scope = scopeOf(project, undefined, again);
   return lookup(project, () => allReadings(project), (q, status) => {
     const { issues, unresolved } = q;
-    if (options.kind === 'index') return { ...status, counts: q.counts(), issues, unresolved,
+    if (kind === 'index') return { ...status, ...scope, counts: q.counts(), issues, unresolved,
       ...(project.view.warnings && { warnings: project.view.warnings }) };
-    if (accountCommands.includes(options.kind)) {
-      const result = readAccount(project, q.system(), options.kind, options.id);
-      return { ...scopeOf(project), ...result, issues };
-    }
-    if (options.kind === 'system') {
+    if (accountCommands.includes(kind)) return { ...scope, ...readAccount(project, q.system(), kind, id, q.subjects), issues };
+    if (kind === 'system') {
       const { participants, interactions, accounts = [] } = q.system();
-      const base = { ...scopeOf(project), title: project.view.title, issues };
-      const id = options.id;
+      const base = { ...scope, title: project.view.title, issues };
       if (!id) return { ...base, participants, interactions };
       const focus = [...participants, ...interactions].find((p) => p.id === id);
       check(focus, 'No participant or interaction “' + id + '” here. See forma system and forma review.');
@@ -135,16 +158,19 @@ export function navigate(project, options) {
       const nearby = new Set([id, focus.within, ...edges.flatMap((e) => [e.from, e.to])]);
       const account = accounts.find((a) => a.component === id);
       return { ...base, focus, ...(account && { account: { behaviours: account.behaviours.length,
-        claims: account.claims.length } }), theories: q.connections(id), interactions: edges,
+        properties: account.properties.length, assumptions: account.assumptions.length } }), theories: q.connections(id), interactions: edges,
         participants: participants.filter((p) => nearby.has(p.id) || p.within === id) };
     }
-    if (options.kind === 'subject') {
-      const subject = options.subject;
-      return { subject, issues, unresolved, meanings: q.subjects(subject)[0]?.meanings ?? [] };
+    if (kind === 'subject') {
+      // A component defines words too, and its reader needs the difference
+      // as much as somebody who compares two theories.
+      const components = (q.system().accounts ?? []).flatMap((a) =>
+        a.subjects.filter((s) => s.id === subject).map(({ title, meaning }) => ({ component: a.component, title, meaning })));
+      return { ...scope, subject, issues, unresolved, meanings: q.subjects(subject)[0]?.meanings ?? [], ...(components.length && { components }) };
     }
-    if (options.kind === 'impact') {
-      const files = q.files(options.paths);
-      return { issues, ...consequences(q.affected(files), options.paths, { files, unresolved }) };
+    if (kind === 'impact') {
+      const names = declaredNames(project, paths, q), files = q.files(names);
+      return { ...scope, issues, ...consequences(project, q.affected(files), names, { files, unresolved }) };
     }
     return select(project, q, options);
   }, options.rebuild);

@@ -108,6 +108,8 @@ test('only the selected meaning travels with an experiment and its finding', nat
   const doc = JSON.parse(read(file)), m = doc.models[0];
   const q = (await doIt('read', 'delivery')).experiments[0];
   m.represents = 'proposal';
+  const model = key + '/' + m.file;
+  write(model, read(model) + '\n// No experiment here uses this one.\nmodel unused {\n    ..delivery;\n}\n');
   m.variants = { [q.target]: 'alternative', unused: 'existing' };
   write(file, doc);
   const result = await doIt('run', '--name', 'alternative', 'delivery');
@@ -146,7 +148,7 @@ test('only the selected meaning travels with an experiment and its finding', nat
   assert((await doIt('handoff', 'delivery')).experiments[0].structure.some((s) => s.id === 'app'));
 });
 
-test('a locator leads to the owner without making its contents a premise', native, async (t) => {
+test('a locator leads to the owner without making its contents an assumption', native, async (t) => {
   const { doIt, root, write, read } = await project(t);
   for (const name of ['intent', 'src', 'tests']) cpSync(new URL('../../../examples/reminders/' + name, import.meta.url), join(root, name),
     { recursive: true, filter: (path) => !path.endsWith('/.index') });
@@ -157,6 +159,9 @@ test('a locator leads to the owner without making its contents a premise', nativ
   const p = (await doIt('system', 'app')).focus;
   assert.equal(p.files.length, 1);
   assert.equal(p.intent[0].title, 'Only the scheduler fires reminders');
+  // The collection at the project root needs no address, here as in an account.
+  write(source, entries([{ ...app, files: [path], intent: [{ record: reference.record }] }, provider]));
+  assert.deepEqual((await doIt('system', 'app')).focus.intent, p.intent);
   assert(!existsSync(join(root, 'intent/.index')));
   const change = await doIt('impact', path);
   assert.deepEqual(change.affected, []);
@@ -192,7 +197,7 @@ test('a prediction, a recording and the program under test have separate owners'
   doc.models[0].represents = 'alternative';
   write(file, doc);
   const q = { statement: 'The service acknowledges each request.', scope: 'One call.', model: 'service',
-    target: 'sample', program: 'client', limits: ['One client.'], observes: ['count'] };
+    target: 'delivery', program: 'client', limits: ['One client.'], observes: ['count'] };
   write(key + '/conformance/sample.json', { ...q, operation: 'trace', trace: 'conformance/call.ndjson' });
   write(key + '/conformance/call.ndjson', '{"state":{"count":0}}\n');
   write(key + '/conformance/test.json', { ...q, operation: 'test', test: 'deliver', driver: 'call.mjs', watch: ['app.js'] });

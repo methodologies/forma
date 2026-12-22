@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { cutBy, cuts, evidenceKinds, otherForm, prediction, readAt, restriction } from '../../../../library/src/wording.mjs';
 import { Button, TextArea, TextField } from 'react-aria-components';
+import { insteadOf, outcomeOf } from '../domain/argument.ts';
 import type { Theory } from '../domain/reading.ts';
-import { asRun, evidenceKind, representation } from '../domain/system.ts';
+import { asRun, representation } from '../domain/system.ts';
 import { Filters, ids, sections, theoryLabel, visible } from './Filters.tsx';
 import { Empty, Fold, Missing, Notices, Passage, Pick, Reopen, ReviewNote, Rule, State, To } from './primitives.tsx';
 import { Judgements } from './components/links.tsx';
@@ -45,6 +47,10 @@ function Cited({ t, route, go, f, sheet }: Reading & { f: Theory['findings'][num
     return () => window.removeEventListener('keydown', leave);
   });
   const valid = f.pins.some((p) => p.id === route.experiment && p.run === route.run && p.available);
+  // What nothing has tried to break belongs beside the conclusion that
+  // rests on it, as long as the cited answer is the one in use.
+  const unbroken = (p: { id: string; run: string }) => t.experiments.some((q) => q.id === p.id && q.run === p.run) ?
+    t.gaps.filter((g) => ['fault', 'control'].includes(g.kind) && g.id === p.id) : [];
   return <article className="finding">
     <Passage margin={<>
       <h3 className="eyeline">Evidence</h3>
@@ -61,14 +67,18 @@ function Cited({ t, route, go, f, sheet }: Reading & { f: Theory['findings'][num
               if (open) close();
               else go({ ...parent, view: 'findings', inset: f.id, experiment: p.id, run: p.run }, 'reveal');
             }}><span aria-hidden="true">{open ? '▾' : '▸'}</span>
-              <span><span className="pinRef">{evidenceKind(q.operation)}{saved?.name && ' · ' + saved.name}
+              <span><span className="pinRef">{evidenceKinds[q.operation]}{saved?.name && ' · ' + saved.name}
                 {saved?.represents && ' · ' + representation[saved.represents]}</span>
-                Under test · {q.statement}<span className="pinRef">{p.id} · run {p.run} · {p.outcome?.replaceAll('-', ' ')}
-                  {answer && (!answer.asExpected ? ' · expected ' + answer.expected :
-                    (p.outcome === 'diverges' || p.outcome === 'counterexample') && ' · as expected')}</span></span>
+                {prediction(q)} · {q.statement}<span className="pinRef">{p.id} · run {p.run} · {outcomeOf(answer)}
+                  {!answer.asExpected ? ' · ' + insteadOf(answer) :
+                    (p.outcome === 'diverges' || p.outcome === 'counterexample') && ' · as expected'}</span>
+                {cuts(answer?.restrictions).map((r) => <span className="pinRef" key={r.kind + r.name}>{restriction(r)}</span>)}
+                {unbroken(p).map((g) => <span className="pinRef" key={g.message}>{g.message}</span>)}</span>
             </Button> : <p>{p.id} · cited run {p.run} missing or changed</p>}
             {q && p.review && <Fold title="Reviewed interpretation" id={'review-' + f.id + '-' + p.id}>
               <p>{p.review.statement}</p><p>{p.review.scope}</p>
+              {p.review.assumptions?.map((v) => <p key={v.name}><strong>Assumes</strong> {v.statement}</p>)}
+              {p.review.assumptions?.length === 0 && <p>{otherForm}</p>}
               {p.review.limits.map((s) => <p key={s}>{s}</p>)}
               <ReviewNote item={{ confirmation: p.review }} />
             </Fold>}
@@ -81,13 +91,13 @@ function Cited({ t, route, go, f, sheet }: Reading & { f: Theory['findings'][num
       <h2>{f.conclusion}</h2>
       <p>{f.because}</p>
       <Judgements system={sheet.system} finding={f} />
-      {f.from?.map((v) => <section className="premise" key={v.theory + '#' + v.id}>
+      {f.from?.map((v) => <section className="quoted" key={v.theory + '#' + v.id}>
         <h3 className="eyeline">Cited finding · {v.visible ? <To to={{ theory: v.theory, view: 'findings', finding: v.id }}>
           {theoryLabel(v.theory)} · {v.id}</To> : <code>{v.theory}#{v.id}</code>} · <State state={v.state} /></h3>
         <p>{v.conclusion}</p>
         {v.currentConclusion && v.currentConclusion !== v.conclusion && <p><strong>Now</strong> {v.currentConclusion}</p>}
       </section>)}
-      <Notices reasons={f.reasons} />
+      <Notices {...f} then={readAt.finding} />
       <Reopen when={f.reopen} />
       <ReviewNote item={f} />
       <Proposal finding={f} />
@@ -124,7 +134,8 @@ export function Findings(props: Reading) {
       {!route.filter && !route.group && !route.finding && other.length > 0 && <>
         <Rule>Other experiments</Rule>
         {other.map((q) =>
-          <Passage key={q.id} margin={<div className="caption">{q.id} · {q.state}{q.outcome && ' · ' + q.outcome.replaceAll('-', ' ')}</div>}>
+          <Passage key={q.id} margin={<div className="caption">
+            {[prediction(q), q.id, q.state, q.outcome?.replaceAll('-', ' '), cutBy(q.restrictions)].filter(Boolean).join(' · ')}</div>}>
             <To to={experimentAt(t.key, q.id, q.run)}>{q.statement}</To></Passage>)}
       </>}
     </>}

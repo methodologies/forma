@@ -50,7 +50,7 @@ test('a reusable reading retains only immutable verified runs and rechecks the a
 });
 
 test('the Library and map follow explicit relationships, grouping Checks without merging meanings', async (t) => {
-  const { root, doIt } = fixture(t);
+  const { root, doIt, read, write } = fixture(t);
   cpSync(new URL('../../../examples/reminders/', import.meta.url), root, { recursive: true });
   const map = await doIt('map');
   const graph = readProject(root);
@@ -68,6 +68,10 @@ test('the Library and map follow explicit relationships, grouping Checks without
   assert.equal(stable.boundary, undefined);
   const pending = await doIt('gaps', 'occurrences');
   assert.equal(pending.gaps.find((g) => g.id === 'worker').message, edge.boundary.message);
+  assert.deepEqual((await doIt('read', 'occurrences', 'worker')).gaps.map((g) => [g.kind, g.id]), [['boundary', 'worker']]);
+  assert.deepEqual((await doIt('read', 'occurrences', '--model', 'worker')).gaps.map((g) => [g.kind, g.id]), [['boundary', 'volatile-key'], ['boundary', 'worker']]);
+  assert.deepEqual((await doIt('read', 'occurrences', '--model', 'provider')).gaps, []);
+  assert.deepEqual((await doIt('handoff', key)).links.map((l) => l.gaps.map((g) => [g.kind, g.id])), [[], [['boundary', 'worker']]]);
   assert.equal(edge.boundary.path, 'forma/occurrences/designs/receipt.spock');
   assert.ok(edge.boundary.next.some((entry) => entry.id === 'stable' && entry.target === 'conforms'));
   for (const cmd of ['read', 'map', 'handoff']) {
@@ -76,9 +80,12 @@ test('the Library and map follow explicit relationships, grouping Checks without
     assert.deepEqual(experiments.find((q) => q.id === 'worker').boundary, edge.boundary);
     assert.match(print(cmd, result), /other targets in the same file.*stable \(conforms\)/);
   }
-  const calls = map.theories[0].experiments.find((q) => q.id === 'one-call');
+  const attempt = (id) => map.theories[0].experiments.find((q) => q.id === id), calls = attempt('one-call');
   assert.match(calls.observation.path, /driver.mjs$/);
   assert.deepEqual(calls.observation.fields, ['due', 'fired', 'calls', 'late']);
+  assert.equal(attempt('after-stop').observation.recorder?.entry, 'forma/attempts/conformance/record.mjs');
+  assert.equal(attempt('duplicate').refutes, 'Queue::one_call_per_occurrence');
+  assert.deepEqual([attempt('snoozed').reaches, attempt('snoozed').steps], ['Queue::late_snooze', 4]);
   assert.match(print('map', map), /model provider · target conforms → promise · spec delivery via Service::visible/);
   assert.equal(JSON.stringify(map).includes('native":'), false);
   assert.deepEqual(map.unresolved, []);
@@ -94,6 +101,13 @@ test('the Library and map follow explicit relationships, grouping Checks without
       (c) => c.root === root && c.check === check).id })));
     assert.deepEqual(map.unresolved, unresolved);
   }
+  // Two entries can describe one file. The comparison ends there for both.
+  const path = 'forma/occurrences/theory.json', header = JSON.parse(read(path)), next = 'forma/occurrences/refinements/stable.json';
+  header.models.push({ ...header.models.find((m) => m.id === 'provider'), id: 'receipt' });
+  write(path, header);
+  write(next, { ...JSON.parse(read(next)), model: 'receipt' });
+  const { boundary } = (await doIt('read', 'occurrences')).experiments.find((q) => q.id === 'worker');
+  assert.deepEqual(boundary.next, edge.boundary.next);
 });
 
 test('a clean review points to gaps in the same selection without affecting strict mode', async (t) => {
@@ -104,9 +118,9 @@ test('a clean review points to gaps in the same selection without affecting stri
   assert.equal(scoped.exit, 0);
   assert.deepEqual(scoped.result, { theories: 1, work: [] });
   assert.match(print('review', scoped.result, scoped.selection),
-    /2 gaps in the argument · forma --project 'the app' --area=forma gaps occurrences/);
+    /Left open · 2 comparisons that end at another · forma --project 'the app' --area=forma gaps occurrences/);
   const single = await command([...args, 'attempts'], root);
-  assert.doesNotMatch(print('review', single.result, single.selection), /gaps/);
+  assert.doesNotMatch(print('review', single.result, single.selection), /Left open/);
 });
 
 test('a gap in one area keeps a repeated theory name qualified for the next command', native, async (t) => {
@@ -118,9 +132,34 @@ test('a gap in one area keeps a repeated theory name qualified for the next comm
   const { result, selection, exit } = await run([...area, 'review', 'delivery', '--strict']);
   assert.equal(exit, 0);
   assert.ok(print('review', result, selection).includes(
-    "1 gap in the argument · forma --project . --area='the app/forma' gaps 'the app/delivery'"));
+    "Left open · 1 model without a comparison · forma --project . --area='the app/forma' gaps 'the app/delivery'"));
   const { gaps } = await doIt('--area=the app/forma', 'gaps', 'the app/forma/delivery');
   assert.deepEqual(gaps.map((g) => g.theory), ['the app/forma/delivery']);
+});
+
+test('a property that a theory states and never examines is a gap of that theory, until an experiment names it or is bound to it', async (t) => {
+  const { doIt, read, write, run } = fixture(t);
+  await doIt('init', 'delivery', '--example');
+  const words = 'forma/delivery/vocabulary.json', vocabulary = JSON.parse(read(words)), once = 'forma/delivery/analysis/once.json', q = JSON.parse(read(once));
+  const state = (more) => write(words, { ...vocabulary, subjects: [...vocabulary.subjects, { id: 'property:reply', meaning: 'The shopper gets a reply in the end.', ...more }] });
+  const open = async () => (await doIt('gaps')).gaps.filter((g) => g.kind === 'property').map((g) => [g.theory, g.id, g.message]);
+  assert.deepEqual(await open(), []);
+  state();
+  const gap = ['forma/delivery', 'property:reply', 'This theory states the property, and no experiment here examines it.'];
+  assert.deepEqual(await open(), [gap]);
+  const { result, selection } = await run(['review']);
+  assert.match(print('review', result, selection), /Left open · 1 property nobody examined · /);
+  // One that another component could settle is still a sentence of this theory.
+  write(once, { ...q, examines: ['reply'] });
+  assert.deepEqual(await open(), []);
+  write(once, q);
+  state({ bindings: [{ file: 'designs/delivery.spock', term: 'fn at_most_once', experiments: ['once'] }] });
+  assert.deepEqual(await open(), []);
+  // Only a complete reading says what else it leaves out.
+  const show = async (...args) => { const r = await run(args); return print(r.cmd, r.result, r.selection); };
+  const note = /\nWhat a theory assumes for itself alone is not in the list, because nothing could examine it\. See forma --project \. assumptions\.\n$/;
+  assert.match(await show('gaps'), note);
+  assert.doesNotMatch(await show('gaps', 'delivery'), note);
 });
 
 test('intentional limits of a model appear as gaps without creating review work', async (t) => {
@@ -138,6 +177,8 @@ test('intentional limits of a model appear as gaps without creating review work'
   assert.deepEqual((await doIt('handoff', 'delivery')).gaps, open);
   assert.deepEqual((await doIt('map')).theories[0].gaps, open);
   assert.match(print('gaps', await doIt('gaps')), /A gap can be intentional/);
+  // The map says which experiment is there to fail.
+  assert.match(print('map', await doIt('map')), /\n  forget · [^\n]* · fault for once · Expected to fail · /);
 });
 
 test('a scoped map keeps external imports, alternative targets and unreadable work separate', async (t) => {
@@ -151,9 +192,10 @@ test('a scoped map keeps external imports, alternative targets and unreadable wo
   write('forma/bad/theory.json', '{');
   const full = await doIt('map');
   assert.equal(full.issues[0].theory, 'forma/bad');
-  assert.equal(full.subjects.find((s) => s.id === 'premise:retention').meanings.length, 2);
+  assert.equal(full.subjects.find((s) => s.id === 'assumption:retention').meanings.length, 2);
   assert.deepEqual(full.theories[0].models[0].imports, ['forma/main#service']);
   assert.equal(full.unresolved.length, 3);
+  assert.equal(print('map', full).match(/Incomplete · editor\/main · \w+ · /g).length, 3);
   assert.equal(full.files.find((f) => f.path === file).experiments.length, 3);
   assert.ok(full.theories[0].experiments.every((q) => q.state === 'blocked' && !q.refinement));
   await assert.rejects(doIt('map', 'main'), /Ambiguous/);

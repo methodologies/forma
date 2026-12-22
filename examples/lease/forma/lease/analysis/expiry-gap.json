@@ -1,19 +1,15 @@
 {
   "statement": "A’s queued request can publish an index after expiry while the lease is vacant.",
   "operation": "check",
-  "target": "gap",
-  "scope": "Seek a delivery that makes IndexA live between expiry and B’s grant. Expiry clears last_delivery, so an earlier publication cannot satisfy this test.",
-  "assumptions": [
-    "Expiry leaves the stored fence at 1 and any queued request intact.",
-    "B need not acquire the lease immediately."
-  ],
-  "limits": [
-    "The model orders events without assigning a duration to the gap. The target says nothing about a request that arrives after B takes over."
-  ],
   "model": "design",
+  "target": "gap",
   "control": {
     "for": "stale-write",
     "kind": "witness",
     "name": "State::between_leases"
-  }
+  },
+  "scope": "Seek a delivery that makes IndexA live between expiry and B’s grant. Expiry clears last_delivery, so an earlier publication cannot satisfy this test.",
+  "limits": [
+    "The model orders events without assigning a duration to the gap. The target says nothing about a request that arrives after B takes over."
+  ]
 }

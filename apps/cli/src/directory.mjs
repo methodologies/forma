@@ -2,10 +2,11 @@
 // requests the entries themselves. Both use the same indexed membership.
 import { theoryLabel } from '../../../library/src/browse.mjs';
 import { shellArgument } from '../../../library/src/project.mjs';
+import { indent } from './summary.mjs';
 
 const amount = (n) => n === 1 ? '1 theory' : n + ' theories';
 const flag = (path) => '--under' + (path.startsWith('-') ? '=' : ' ') + shellArgument(path);
-const label = (row) => '  ' + row.label + '  ' + row.detail;
+const label = (row) => '  ' + row.label + '  ' + indent(row.detail ?? '');
 const title = (r, text) => [r.title, text].filter(Boolean).join(' · ');
 
 export function directoryLines(r, invocation, browse, selector) {
@@ -41,7 +42,7 @@ export function directoryLines(r, invocation, browse, selector) {
   return [title(r, r.page[0].toUpperCase() + r.page.slice(1)), 'In ' + r.under,
     ...(next.length ? ['Branches · ' + view + ' ' + flag(r.under)] : []),
     ...r.groups.flatMap((g) => ['', g.name + ' · ' + g.items.length, ...g.items.flatMap((v) => [
-      label(v) + (['theories', 'review'].includes(r.page) ? '' : ' · ' + v.theories.map(theoryLabel).join(', ')),
+      label(v) + (['theories', 'review'].includes(r.page) || !v.theories.length ? '' : ' · ' + v.theories.map(theoryLabel).join(', ')),
       ...(v.matchedModels ?? []).map((m) => '    ' + m.role + ' · ' + m.id + ' · ' + m.path.slice(v.id.length + 1)),
     ])]),
     ...(!first ? ['No matching entries.'] : []),

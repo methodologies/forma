@@ -11,7 +11,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         },
         {
@@ -21,7 +22,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
@@ -37,13 +39,14 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
     },
     {
-      "id": "premise:grant-order",
+      "id": "assumption:grant-order",
       "meaning": "Each grant installs a strictly larger fence at the store in the same transaction. A grant number cannot be reused or rolled back.",
       "dependsOn": [
         "entity:index-lease",
@@ -57,7 +60,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         },
         {
@@ -67,10 +71,11 @@
             "induction"
           ]
         }
-      ]
+      ],
+      "failsWhen": "A restored store forgets the last grant number, or a grant becomes visible before its fence."
     },
     {
-      "id": "premise:atomic-publication",
+      "id": "assumption:atomic-publication",
       "meaning": "The store serialises each complete delivery with grants and other deliveries. No grant can intervene inside a delivery.",
       "dependsOn": [
         "entity:catalogue-entry"
@@ -83,7 +88,30 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
+          ]
+        }
+      ],
+      "failsWhen": "A delivery reads the fence, pauses and writes after another grant has committed."
+    },
+    {
+      "id": "assumption:token-kept",
+      "meaning": "A queued request keeps the token its sender held at submission.",
+      "failsWhen": "A client library or a proxy refreshes the token when it sends the request again.",
+      "dependsOn": [
+        "entity:index-lease"
+      ],
+      "bindings": [
+        {
+          "file": "designs/lease.spock",
+          "term": "request: self.request.update(w, Queued(self.fence)),",
+          "experiments": [
+            "stale-write",
+            "induction",
+            "late-delivery",
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
@@ -102,7 +130,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
@@ -122,7 +151,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
@@ -142,7 +172,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
@@ -219,7 +250,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         },
         {
@@ -229,7 +261,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
@@ -248,7 +281,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
@@ -257,7 +291,7 @@
       "id": "action:grant-b",
       "meaning": "When the lease is vacant, the store grants it to B and advances its fence.",
       "dependsOn": [
-        "premise:grant-order"
+        "assumption:grant-order"
       ],
       "bindings": [
         {
@@ -267,7 +301,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
@@ -277,7 +312,7 @@
       "meaning": "The store compares the request token with its fence. A match publishes the sender’s index. A mismatch marks the request Rejected and leaves the pointer unchanged.",
       "dependsOn": [
         "action:submit-index",
-        "premise:atomic-publication"
+        "assumption:atomic-publication"
       ],
       "bindings": [
         {
@@ -287,17 +322,19 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         },
         {
           "file": "designs/lease.spock",
-          "term": "if token == self.fence {",
+          "term": "if token == self.fence || !CHECK_TOKEN {",
           "experiments": [
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         },
         {
@@ -307,7 +344,8 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         },
         {
@@ -317,19 +355,21 @@
             "stale-write",
             "induction",
             "late-delivery",
-            "expiry-gap"
+            "expiry-gap",
+            "accept-stale"
           ]
         }
       ]
     },
     {
-      "id": "claim:reject-stale",
+      "id": "property:reject-stale",
       "meaning": "While B holds the lease, the store must reject any delivery from A and leave the live index unchanged.",
       "dependsOn": [
         "action:grant-b",
         "action:deliver-index",
-        "premise:grant-order",
-        "premise:atomic-publication"
+        "assumption:grant-order",
+        "assumption:atomic-publication",
+        "assumption:token-kept"
       ],
       "bindings": [
         {
@@ -337,7 +377,8 @@
           "term": "fn reject_stale(self, next: State) -> Bool",
           "experiments": [
             "stale-write",
-            "induction"
+            "induction",
+            "accept-stale"
           ]
         },
         {
@@ -345,7 +386,8 @@
           "term": "next.request[A] == Rejected && next.live == self.live",
           "experiments": [
             "stale-write",
-            "induction"
+            "induction",
+            "accept-stale"
           ]
         }
       ]

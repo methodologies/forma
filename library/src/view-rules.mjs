@@ -11,8 +11,11 @@ const choices = {
 
 export const pages = ['theories', ...Object.keys(choices)];
 
+// A character that no font draws is no text, although it has a length.
+export const hasText = (text) => typeof text === 'string' && text.isWellFormed() && /[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u.test(text);
+
 export function heading(text, field) {
-  if (typeof text !== 'string' || !text.isWellFormed() || !text.trim() || text !== text.trim() || /[\x00-\x1f]/.test(text))
+  if (!hasText(text) || text !== text.trim() || /[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text))
     throw new Error(field + ' needs a single line of text without surrounding spaces.');
   return text;
 }

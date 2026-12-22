@@ -1,18 +1,18 @@
 {
   "statement": "The filtered device can process a reply that predates the server’s deletion commit.",
   "operation": "check",
-  "target": "filtered_delivery",
-  "scope": "One reply containing the task reaches the device after commit.",
-  "assumptions": [
-    "The device retains and checks its deletion marker even after commit."
-  ],
-  "limits": [
-    "One witness says nothing about eventual delivery."
-  ],
   "model": "design",
+  "target": "filtered_delivery",
   "control": {
     "for": "filter-list",
     "kind": "witness",
     "name": "State::delivered_late"
-  }
+  },
+  "assumes": [
+    "marker-kept"
+  ],
+  "scope": "One reply containing the task reaches the device after commit.",
+  "limits": [
+    "One witness says nothing about eventual delivery."
+  ]
 }

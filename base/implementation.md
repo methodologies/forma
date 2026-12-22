@@ -1,39 +1,114 @@
-# Find the first real disagreement
+# Compare a model with the program
 
-A worker sent a message and stopped before recording the send.
-After a restart the worker tries again. The team expects the
-receiver to accept the message once. Counting the worker's two
-requests cannot settle that claim. Look for the receiver's record
-of acceptance.
+A model says what a design can do. Only the program can say what the
+program does. The two meet in an observation, and an observation can
+mislead in more ways than a search. The program may be wrong, the model may
+be wrong, or the thing that watches may be wrong.
 
-If an existing recording shows the interrupted send, start there.
-If you need to vary the moment of interruption, let Spock guide
-the worker through different sequences of calls.
+This page helps you choose an observation, trust it as far as it deserves
+and find the first real disagreement.
 
-## Choose the least intrusive observation
+## Choose the least you can do
 
-A `trace` experiment checks a saved recording against a model.
-Read an existing result with `forma read THEORY EXPERIMENT`.
-Look for **Recorded file**, the observations and **Unobserved model
-fields**. A path can fit even when the model supplies part of it.
-In `forma read THEORY EXPERIMENT --json` compare the recorded values
-in `result.path.steps` with the model path in
-`result.answer.native.behavior`.
+| You have or need | Use | What runs |
+| --- | --- | --- |
+| A record of the history that matters | A **trace**, checked against the model | Nothing |
+| A fresh record of the same case | A **recorder**, compared with the file | Your recorder |
+| Histories nobody would think of | A **drive test**, where the model chooses each call | Your driver |
 
-An observation file has one JSON object per line (NDJSON). Give
-each line a `state` object. In the experiment, list the fields the
-claim depends on in `observes`. The two lists below tell you how
-much you can conclude.
+A trace is enough when you know which history matters. A drive test earns
+its cost when the moment of an interruption or the order of calls is in
+doubt.
 
-| Field in `result.answer` | Meaning |
+## Observe the thing in dispute
+
+Decide what the property is about, and measure that. Counting requests says
+nothing about what a receiver accepted. Ask the receiver.
+
+**Let the program answer.** A driver or a recorder that computes the
+expected value will agree with everything. Every field it reports has to
+come from the software.
+
+**List what the decision needs.** `observes` names fields that every line
+must have. If one is missing anywhere, the answer is inconclusive, however
+well the rest fits.
+
+**Name what cannot be recorded.** Some steps of a program leave no trace. List
+their actions in `hidden` of the `model` block. Without that, a recording
+diverges where the software did nothing wrong. The model may supply every
+step on the list for itself, so keep the list short.
+
+**Read what was never seen.** The model fills in the fields the recording
+lacks. A match then means that the model *can* explain what you saw.
+Leave open whatever depends on such a field.
+
+| In the answer | It tells you |
 | --- | --- |
-| `missing` | A required field was absent from at least one line. Any entry makes the answer inconclusive. |
-| `native.coverage.missing_fields` | The recording never supplied these model fields. Even with a match, leave any distinction that depends on them open. |
+| `missing` | A required field was absent somewhere. Nothing follows. |
+| `native.coverage.missing_fields` | Fields that only the model knew. |
 
-A trace trial rechecks the file. In its JSON output, look under
-`answers[0]` for a single experiment. To collect new events the
-experiment can also name a recorder. Here `accepted` is the number
-of acceptances the receiver reports.
+## Vary the moment of failure
+
+A failure is rarely in an operation. It is between two of them. Let the
+driver interrupt the program there, open its data again and continue.
+
+- Prepare fresh data on every reset, and say what a reset throws away.
+- Map each action of the model to something the program really offers.
+- Report failures as they appear to the caller.
+
+Look at the coverage afterwards. An action that the sample never took has
+not been tested, and a green result says so only if you ask.
+
+## Read a disagreement in order
+
+1. Find the reset and the last step that agreed. Confirm the data, the
+   clock and the arguments.
+2. Compare the next request with the reply. Is the step one the design
+   should allow, and the model does not? Is a field missing that would
+   explain a refusal, or a step that nobody could record?
+3. Check the driver against something it does not touch, in the stored data
+   or a test of the application.
+4. Decide which of the three is wrong. Change that one, and only that one.
+
+**Two kinds of disagreement** look alike and mean different things. In a
+*divergence*, the model cannot take the step at all. In a *violation*, the
+model can take it, along a path that breaks one of its own properties. The
+first says that the program and the model describe different systems. The
+second says that this kind of system is one you had ruled out.
+
+A trace reports a violation as `counterexample`. A drive test reports it as
+`inconclusive`, because it cannot say which side is wrong.
+
+**Shorter is not older.** After a failure, Spock tries shorter histories.
+Some of them pass. Begin with the original.
+
+**Check the model by itself first.** If a property of the model fails on a
+path the program follows too, the test cannot say which of them is wrong.
+A search of the model can.
+
+## Keep the comparison honest
+
+- Watch the driver's helpers and the sources they exercise. A changed file
+  that nobody declared leaves old evidence looking current.
+- Build before you test. An old executable gives old replies to new
+  requests.
+- Name the program you observed. A prototype and the product can share a
+  model, and evidence about one is no evidence about the other.
+- A history generated by the model is evidence about the model. If you turn
+  one into a fixture, keep its origin.
+
+A finite number of matches is a finite number of matches. Say how many, of
+what, and which fields.
+
+## Example of a worker that stops after sending
+
+A worker sends a message and stops before it records the send. After a
+restart it sends again. The team expects the receiver to accept once.
+Counting two requests from the worker cannot settle that, because two
+requests and one acceptance fit together.
+
+A recording of that history is checked with a `trace`. The file name gives
+the experiment its ID. `accepted` is what the receiver reports.
 
 ```json
 {
@@ -50,34 +125,9 @@ of acceptances the receiver reports.
 }
 ```
 
-Inspect `test/record.mjs` and its effects before allowing execution.
-Use isolated test data. Only `forma observe THEORY EXPERIMENT --allow-exec`
-runs the recorder here. It receives the argument `retry` and writes
-NDJSON to standard output. Forma leaves the saved file and the review
-alone. Add a second trace experiment ID to compare fresh executions.
-Also inspect the complete requests. A recorder can discard a new field
-before Forma sees it. See `forma guide observe`.
-
-## Vary the interruption
-
-A model-based test gives the model two jobs. It helps choose a
-possible next action and predicts what the software can show
-afterwards. A **driver** adapts each action into a call to the
-program and reports the observation. It runs project code with your
-permissions. Inspect it before granting `--allow-exec`.
-
-Use `mode = drive` with `runtime = node` (also `js`) for a Node script
-or `runtime = exec` for an executable. The native entry must match
-`driver`, including an optional `project:` prefix.
-Choose a fresh, deterministic test environment. Reset it between episodes.
-Map each enabled action to an operation that the software really offers.
-Return fields from the software. A driver that counts calls and
-computes the acceptance count itself can hide a receiver error.
-
-In `conformance/send.json` the filename supplies the experiment ID
-`send`. Give the Spock test block the name `resets`. Set its `model`
-to `delivery` and its `entry` to `test/drive.mjs`. The theory gives the model
-containing that target the ID `worker`.
+To vary the moment of the stop, a `test` lets the model choose the calls.
+The test block in the source is named `resets`, uses `mode = drive` and
+names the same target and entry.
 
 ```json
 {
@@ -94,133 +144,19 @@ containing that target the ID `worker`.
 }
 ```
 
-Have the driver interrupt the worker after the send and before it
-marks the queue entry. Reopen the persisted store and retry. Check
-the receiver’s acceptance count. One acceptance can coexist with
-two requests. Whether anyone saw an alert remains open.
+If the count falls after a restart, the model has no step for it, and the
+two diverge. Look for a lost store, a wrong measurement or a failure the
+model forgot. If the model does have a step in which the receiver forgets a
+message, the count can rise to two along a path the model allows and its
+property forbids. The test then ends `inconclusive` and names the property.
+You have to ask what that property was meant to exclude.
 
-## Distinguish two kinds of failure
+One acceptance says nothing about whether anybody saw an alert.
 
-Keep the observations in `conformance/` beside the experiment, for
-example `conformance/restart.ndjson` and `conformance/restart.json`.
-A trace experiment can refer to a model in any of the three roles.
-Use the theory-relative name in `trace`. A `watch` path, a recorder
-entry or a driver starts at the parent of `forma/`. A device theory
-can watch `project:server/src/store.js` in a sibling component. Give
-a shared driver the name `project:tools/device.mjs` in both the
-experiment and the Spock test. A recorder or driver with this prefix
-runs from the project root. Local entries run from the area owner.
+## Test to apply elsewhere
 
-A worker stops and reopens a store. If the recorded count falls
-but the model allows no step that loses a receipt, the recording
-and the model diverge. Look for an omitted failure, a broken store
-or a bad measurement.
+Break the program on purpose and run the observation again. If it still
+agrees, find out who is supplying the answer.
 
-Now give the model an action that forgets the receipt, and a
-property forbidding a second acceptance. The same kind of recording
-may fit the available actions and violate that property. Inspect
-the reported name and line. The counterexample tells you what the
-property excludes. Deciding whether the behaviour is a defect still
-requires a view of the intended promise.
-
-## Try a different driver prediction
-
-Check the competing model's own properties before driving it.
-For example, a copied counter starts at zero and predicts an increment
-of three. It still carries the old invariant that the counter never
-exceeds two. A program that adds one disagrees immediately. A program
-that adds three exposes the broken invariant. The drive result in
-the second case is `inconclusive`. With the original inputs and an
-expectation of `diverges`, the experiment reads `unexpected`. A drive
-test can expect only `matches` or `diverges`.
-
-An inconclusive result can still have a failing seed. In
-`forma read THEORY EXPERIMENT --run NAME --json` look for
-`result.answer.failureEpisode`. Replaying that episode can show
-the same reply again. It cannot settle the property.
-
-Use an analysis experiment on that target to check the invariant.
-Keep the same requests when comparing the programs. Look for the
-first reply that separates the two predictions.
-
-A drive experiment selects a target. The Spock test block selects a
-model too. They must match before Forma launches a driver. To try a
-different prediction in a disposable Reminders project, copy
-`forma/attempts/implementations/queue.spock` to `variant.spock`
-at that project's root. In the copy, change `model = measured;`
-to `model = just_once;` in `test queue`. Keep the same entry and
-inspect the driver, its data and the copied program. From the root run
-
-```sh
-forma --project . trial attempts driver --source variant.spock --target just_once --allow-exec
-```
-
-This executes the driver without saving evidence. The model now
-predicts suppression. The scheduler sends twice. Changing
-the target alone leaves the test block pointing at the original model.
-Forma refuses that trial before running the driver.
-If the difference matters, give the competing prediction its own
-experiment and keep both answers.
-
-## Read a disagreement in order
-
-1. Find the reset and the last step that agreed. Confirm the initial data,
-   clock, identity and action arguments.
-2. Compare the next request with the driver's reply. A model can permit
-   a step the implementation refuses. A driver can omit the field that
-   explains a legitimate refusal.
-3. Check the adapter's view against an independent application test or
-   persisted value. Distinguish a wrong model, an observation error and
-   an implementation defect.
-4. Inspect the original failure before the smaller histories attempted
-   during shrinking. Spock can reduce eight actions to two. In that
-   case line three of its report follows a reset and two actions. The
-   original episode still has nine steps including reset. Two attempts
-   of the same length can give different replies.
-5. Note the run name before saving another. Inspect the saved inputs
-   and the current driver before allowing execution in an isolated
-   test environment. Use `--failure` for a recorded failing seed or
-   `--episode N` for a particular episode. Choose one.
-
-```sh
-forma replay THEORY EXPERIMENT --run NAME --failure --allow-exec
-forma replay THEORY EXPERIMENT --run NAME --episode 2 --allow-exec
-```
-
-`forma read THEORY --run NAME` shows the saved evidence.
-Replay sends the saved requests to the current driver with the recorded
-runtime and arguments. A new drive test uses the current Spock block.
-Omitting `--run` follows the matching result for this experiment or,
-if none matches, the previous result. A revert can restore an earlier
-match. A finding may cite a different name. When parallel answers
-remain, choose one by name. A changed driver path or test name
-prevents replay. Use an earlier checkout for the old path, or start
-a new comparison at the new one.
-
-Unchanged replies can reproduce a failure exactly. In Reminders,
-the `one-call` experiment predicts suppression. The driver can
-return the same three replies again, including the reply showing
-two calls. Check which fields the decision depends on. A reply with queue counts can stay
-identical while the request sent to a provider gains a new identifier.
-Check that request where the provider would see it.
-
-Run a new drive test to compare the current model and implementation
-across fresh sequences of calls.
-
-## Keep the observation honest
-
-Include the adapter's helpers and relevant implementation sources in
-`watch`. A change to a watched source can make a test stale while
-the old binary still answers every request. Rebuild compiled code
-before testing it. Compare **Driver SHA-256** in the replay with
-your build. If the driver loads another file, watch that output too.
-
-Name what the reset discards, which fields are invisible and
-which actions the sample missed. A generated history from `forma generate`
-comes from the model. Preserve its origin if you turn it into a fixture.
-
-Read the driver before allowing it to execute. Use isolated test data
-and a disposable store. A Forma trial leaves no saved run. The driver
-can still write files or call external systems. Read the
-[implementation contract](../spec/evidence.md#implementation) before
-relying on the result.
+`forma guide flows conformance` gives this work as a bounded task.
+`forma guide observe` judges a change in what a program sends.

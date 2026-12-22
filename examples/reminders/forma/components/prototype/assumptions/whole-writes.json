@@ -1,0 +1,5 @@
+{
+  "title": "Each store write completes",
+  "statement": "A restart can interrupt the worker between calls. It never interrupts a write.",
+  "failsWhen": "A stop can leave half of a write, or a write can be reported before it lands."
+}

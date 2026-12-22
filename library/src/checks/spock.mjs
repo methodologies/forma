@@ -4,7 +4,7 @@ import { access, constants, mkdir, mkdtemp, realpath, rm, stat, symlink, writeFi
 import { tmpdir } from 'node:os';
 import { basename, delimiter, isAbsolute, join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
-import { comparison, differences } from '../inputs.mjs';
+import { answered, comparison, differences, withFields } from '../inputs.mjs';
 import { applicationFile, relativeTo, requireThat as check } from '../project.mjs';
 import { bridge, replayEpisodes } from './driver.mjs';
 import { inspect } from './obligations.mjs';
@@ -21,7 +21,9 @@ const inside = (root, path) => {
 
 async function executable(name, root) {
   const path = process.env[name];
-  const help = `Set ${name} to the absolute path of a trusted executable outside the project.`;
+  const help = `Set ${name} to the absolute path of a trusted executable outside the project. ` +
+    (path ? `It holds “${path}”.` : (name === 'FORMA_SPOCK' ? 'Install the tool with forma-toolchain.' :
+      'Only a proof needs it, and forma-toolchain does not install it.') + ' See forma guide toolchain.');
   check(path && isAbsolute(path) && !inside(root, path), help);
   const resolved = await realpath(path).catch(() => null);
   check(resolved && !inside(root, resolved) && (await stat(resolved)).isFile(), help);
@@ -62,7 +64,7 @@ async function invoke(tool, args, cwd, env, exits = []) {
     const reason = failureReason(error);
     const hint = reason.includes('branching properties with state or step constraints') ?
       '. Use a finite model without search constraints and state its limits. See forma guide model.' : '';
-    throw new Error(`Spock could not finish ${args[0]}. ${reason}${hint}`);
+    throw new Error(`Spock could not ${args[0] === 'x' ? 'read this model' : 'finish ' + args[0]}. ${reason}${hint}`);
   });
   return new TextDecoder('utf-8', { fatal: true }).decode(stdout);
 }
@@ -83,7 +85,6 @@ async function withSpock(root, input, run) {
     }
     for (const { file: path, source } of input.models) {
       const file = basename(path);
-      check(/^[a-zA-Z0-9_][\w.-]*\.spock$/.test(file), 'Expected a native Spock basename.');
       await writeFile(join(work, file), source, { flag: 'wx' });
     }
     return run({ call, version, work, file: basename(input.models[0].file) });
@@ -99,7 +100,17 @@ async function search(input, { call, file }) {
   const obligations = inspect(ir, input);
   const flags = proof ? ['--solver', 'z3', '--timeout', '10'] : ['--no-config', '--exact', '--max-distinct', '1000000'];
   const native = readReport(await call([operation, '--local', '--json', '--ignore-expect', ...flags, ...selected], [10, 11, 12, 13, 15]));
-  return { native, ...obligations, ...interpret(input, native) };
+  return { native, ...obligations, restrictions: missed(obligations.restrictions, native), ...interpret(input, native) };
+}
+
+// Constants that miss an assumption end the work before it starts. A search
+// names the assumption. A proof says only that they do not fit all of its
+// assumptions together.
+function missed(restrictions, native) {
+  const { kind, name } = native?.outcome ?? {}, assumed = restrictions.filter((r) => r.kind === 'assumption');
+  const vacuous = native?.failures?.some((f) => f.kind === 'vacuity') && (assumed.length > 1 ? 'together' : true);
+  const unmet = (r) => assumed.includes(r) && (vacuous || (kind === r.kind && r.name === name));
+  return restrictions.map((r) => unmet(r) ? { ...r, unmet: vacuous || true } : r);
 }
 
 async function trace(input, { call, work, file }) {
@@ -118,12 +129,12 @@ async function drive(input, root, owner, { call, work, file }) {
   const config = selection(input, readReport(await call([...args, '--list', file])));
   const adapter = await bridge(work, root, owner, config);
   const list = readReport(await call([...args, '--entry-bin', config.entry + '=' + adapter.file, file], [1]));
-  check(Array.isArray(list) && list.length === 1 && list[0]?.actual !== 'error',
-    list?.[0]?.detail || 'Expected one test result. Check the driver entry and protocol.');
+  const failed = !Array.isArray(list) || list.length !== 1 || list[0]?.actual === 'error';
+  check(!failed, (list?.[0]?.detail || 'Expected one test result. Check the driver entry and protocol.') + (failed ? await adapter.words() : ''));
   const [native] = list;
   // A native replay command points to the now disposable proxy. Preserve
   // the command shape without publishing an unusable machine-specific path.
-  if (native.replay) native.replay = native.replay.replaceAll(adapter.file, '<adapter>');
+  for (const path of [adapter.file, adapter.file.replaceAll("'", "'\\''")]) native.replay &&= native.replay.replaceAll(path, '<adapter>');
   const episodes = await adapter.read();
   return { config, episodes, native, ...interpret(input, native, config, episodes) };
 }
@@ -163,7 +174,7 @@ export async function replay(root, owner, current, answer, allowExec, episode) {
     'Replay requires the same test name and driver path. Use the earlier checkout or record a new test. No driver ran.');
   check(!episode || answer.episodes[episode - 1], `No recorded episode ${episode} in this run.`);
   const episodes = episode ? [answer.episodes[episode - 1]] : answer.episodes;
-  const inputChanges = differences(answer.basis, comparison(current).at(answer.basis));
+  const inputChanges = differences(answered(answer), withFields(comparison(current).at(answer.basis), current.experiment));
   // Reproduce the recorded invocation even after the native model
   // changes. Replay never asks Spock for the current test block.
   const { runtime, entry, args } = answer.config;
@@ -172,5 +183,7 @@ export async function replay(root, owner, current, answer, allowExec, episode) {
   check(allowExec, permission + ' Saved driver settings at the current location · ' + JSON.stringify(launch));
   const replies = await temporary(root, (_, env) => replayEpisodes(root, owner, launch, episodes, env, episode ?? 1));
   const driver = { ...current.driver, recordedHash: answer.input.driver.hash };
-  return { recordedOutcome: answer.outcome, observes: saved.observes, launch, driver, inputChanges, ...replies };
+  // A shorter attempt can agree. Only the failing episode repeats the disagreement.
+  const disagreed = !!answer.failureEpisode && (!episode || episode === answer.failureEpisode);
+  return { recordedOutcome: answer.outcome, disagreed, observes: saved.observes, launch, driver, inputChanges, ...replies };
 }

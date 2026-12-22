@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "topic": "Current scheduler",
   "title": "Retries and snoozes at the notifier",
   "context": "The scheduler asks the notifier to send reminder 7 at 09:00. A stop before the queue records the send can lead to a retry at 09:13. A ten-minute snooze can also lead to a second request then. A filter has to keep the snooze.",
@@ -8,24 +8,24 @@
       "id": "queue",
       "file": "implementations/queue.spock",
       "meaning": "A reminder is due at 09:00. The app sends it and then marks a persistent queue entry as fired.",
-      "uses": [
-        "premise:after-send"
-      ],
       "represents": "existing",
       "variants": {
         "just_once": "alternative"
-      }
+      },
+      "assumes": [
+        "after-send"
+      ]
     },
     {
       "id": "requests",
       "file": "implementations/requests.spock",
       "meaning": "The notifier receives the reminder ID, the time of the attempt and a late flag. The model adds an occurrence number the notifier never receives.",
-      "uses": [
-        "premise:observer"
-      ],
       "represents": "existing",
       "about": [
         "send"
+      ],
+      "assumes": [
+        "observer"
       ]
     }
   ],

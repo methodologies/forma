@@ -1,6 +1,6 @@
 import { Button } from 'react-aria-components';
 import type { Group, Outline } from '../domain/reading.ts';
-import { Empty, Missing, Passage, State, To } from './primitives.tsx';
+import { Empty, Missing, Passage, State, To, Unread, Unsearched, plural } from './primitives.tsx';
 import { directory, slicePage, Pager, unavailableList } from './Directory.tsx';
 import { CheckTopics, SubjectLink } from './components/links.tsx';
 import { Files } from './Files.tsx';
@@ -8,7 +8,6 @@ import { modelAt, experimentAt, type Route } from './route.ts';
 import { Filters, type Page, GroupTitle, theoryLabel } from './Filters.tsx';
 import { Review, WorkList } from './Review.tsx';
 
-const plural = (n: number, unit: string) => n + ' ' + unit + (n === 1 ? '' : 's');
 function Jump({ theory, ids }: { theory: string; ids: readonly string[] }) {
   return <span className="jumps">{ids.map((id) => <To to={experimentAt(theory, id)} key={id}>{id}</To>)}</span>;
 }
@@ -79,11 +78,12 @@ function Summary({ t, route }: { t: Outline; route: Route }) {
 function Theories({ sheet, groups, route }: List) {
   const list = route.layout ? route.layout === 'list' : sheet.theories.length > 2;
   const theories = new Map(sheet.theories.map((t) => [t.key, t]));
-  if (!theories.size && !sheet.issues.length) return <Empty title="Start with an experiment">
+  if (!theories.size && !sheet.issues.length) return <><Unsearched sheet={sheet} /><Empty title="Start with an experiment">
     <p>No theories were found in this project. To try a small example from the project directory, run</p>
-    <pre className="source" tabIndex={0}>forma --project . init delivery --example</pre></Empty>;
+    <pre className="source" tabIndex={0}>forma --project . init delivery --example</pre></Empty></>;
   return <>
-    {sheet.issues.length > 0 && <WorkList work={sheet.issues} />}
+    {sheet.issues.length > 0 && <WorkList sheet={sheet} work={sheet.issues} />}
+    <Unsearched sheet={sheet} />
     {!groups.length && !!theories.size && <p className="empty">No matching theories.</p>}
     {groups.map((group) => <section key={group.name}>
       <GroupTitle group={group} />
@@ -108,7 +108,7 @@ function Theories({ sheet, groups, route }: List) {
 function Subjects({ sheet, groups, route }: List) {
   const subjects = new Map(sheet.subjects.map((s) => [s.id, s]));
   if (route.subject && !subjects.has(route.subject)) return <Missing item="Subject" to={{ view: 'subjects' }}>All subjects</Missing>;
-  if (!subjects.size) return <Empty title="No vocabulary declared">Give the premises a name in <code>vocabulary.json</code> to follow them across theories.</Empty>;
+  if (!subjects.size) return <Empty title="No vocabulary declared">Name a property or an assumption in <code>vocabulary.json</code> to follow it across theories.</Empty>;
   return <>
     {route.subject && <div className="preface"><p>A name can have a different meaning in each theory.</p>
       <To to={{ view: 'subjects', scope: route.scope, under: route.under }}>All subjects</To></div>}
@@ -129,6 +129,7 @@ function Subjects({ sheet, groups, route }: List) {
           </>}>
             <div className="caption"><To to={{ theory: m.theory, view: 'models', subject: id }}>{theoryLabel(m.theory)}</To></div>
             <p>{m.meaning}</p>
+            {m.failsWhen && <p><strong>Fails when</strong> {m.failsWhen}</p>}
             {route.subject && m.refersTo && <SubjectLink system={sheet.system} address={m.refersTo} />}
           </Passage>)}
         </section>;
@@ -200,8 +201,7 @@ export function Index(props: Page) {
       </details>}
     </aside>}
     {pager}
-    {content !== 'review' && content !== 'project' && !!sheet.issues.length &&
-      <p className="notice"><To to={{ view: 'review' }}>Some theories could not be read.</To> Their connections may be missing.</p>}
+    {content !== 'review' && content !== 'project' && <Unread sheet={sheet} />}
     {content === 'project' && <Theories {...props} groups={groups} />}
     {content === 'review' && <Review {...props} />}
     {content === 'checks' && <Checks {...props} groups={groups} />}

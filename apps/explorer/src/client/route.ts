@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
+import { lists, type Kind } from '../domain/accounts.ts';
 import { address, readAddress, type Route } from '../domain/address.ts';
 
 export { address, readAddress, type Route, type View } from '../domain/address.ts';
@@ -120,10 +121,9 @@ export function wasOpen(id: string) {
 export const experimentAt = (theory: string, experiment: string, run?: string): Route =>
   ({ theory, view: 'experiments', experiment, run });
 export const systemAt = (part?: string): Route => ({ view: 'system', part });
-export type Topic = 'behaviour' | 'claim';
-export function topicAt(kind: Topic, ref: string): Route {
+export function topicAt(kind: Kind, ref: string): Route {
   const [part, id] = ref.split('/');
-  return { ...systemAt(part), group: kind + 's', [kind]: id };
+  return { ...systemAt(part), group: lists[kind], [kind]: id };
 }
 export const modelAt = (ref: string): Route => {
   const index = ref.lastIndexOf('#');

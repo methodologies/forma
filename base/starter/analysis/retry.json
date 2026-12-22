@@ -3,6 +3,9 @@
   "operation": "check",
   "model": "service",
   "target": "retry",
+  "assumes": [
+    "retention"
+  ],
   "scope": "One request, one lost reply and at most two attempts.",
   "limits": [
     "No distinct client requests, timeouts or concurrent writers."

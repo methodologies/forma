@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "topic": "Receipt protocol",
   "title": "A durable receipt for each occurrence",
   "context": "In the proposed design a retry keeps the key for one scheduled occurrence. A snooze gets a new key. A separate prototype uses these keys to count provider acceptances. The app still sends its original requests.",
@@ -8,7 +8,10 @@
       "id": "promise",
       "file": "specifications/promise.spock",
       "meaning": "Each occurrence permits one acceptance. An occurrence can finish only after that acceptance.",
-      "represents": "proposal"
+      "represents": "proposal",
+      "variants": {
+        "unguarded": "fault"
+      }
     },
     {
       "id": "provider",
@@ -22,7 +25,10 @@
         "expires": "fault",
         "same_key": "fault",
         "can_starve": "alternative"
-      }
+      },
+      "assumes": [
+        "one-commit"
+      ]
     },
     {
       "id": "worker",
@@ -32,13 +38,15 @@
         "provider",
         "promise"
       ],
-      "uses": [
-        "premise:sequential"
-      ],
       "represents": "prototype",
       "variants": {
-        "volatile_key": "fault"
-      }
+        "volatile_key": "fault",
+        "volatile_delivery": "fault"
+      },
+      "assumes": [
+        "sequential",
+        "prototype/whole-writes"
+      ]
     }
   ],
   "about": [

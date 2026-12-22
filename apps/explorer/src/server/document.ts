@@ -16,7 +16,7 @@ const inlineScript = (code: string) =>
     .replaceAll('<!--', '<\\!--');
 const inlineStyle = (css: string) => css.replace(/<\/(style)/gi, '<\\/$1');
 /** JSON that HTML cannot end early and every JavaScript engine reads as written. */
-const inlineJson = (value: unknown) =>
+export const inlineJson = (value: unknown) =>
   JSON.stringify(value).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
 
 /** The export's own policy: no request, and no script but the page's own. */

@@ -1,7 +1,12 @@
 {
   "statement": "The visible delivery contract holds even if a snooze reuses the original key.",
-  "model": "provider",
   "operation": "refine",
+  "model": "provider",
+  "target": "same_key",
+  "expect": "counterexample",
+  "assumes": [
+    "receipt"
+  ],
   "refinement": {
     "against": "promise",
     "spec": "delivery",
@@ -9,13 +14,8 @@
     "preserves": "Occurrence number, cumulative acceptances and whether the queue considers the current occurrence complete.",
     "hides": "Repeated calls, missing replies, the internal receipt and the interval before the queue is marked."
   },
-  "scope": "One reminder, one snooze, repeated interruptions and sequential sends. Each provider acceptance and its receipt commit together.",
+  "scope": "One reminder, one snooze, repeated interruptions and sequential sends.",
   "limits": [
     "No overlapping attempts for earlier occurrences, phone display, time bounds or evidence that a particular provider offers this operation."
-  ],
-  "target": "same_key",
-  "expect": "counterexample",
-  "uses": [
-    "premise:receipt"
   ]
 }

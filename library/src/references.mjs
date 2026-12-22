@@ -42,8 +42,8 @@ export function references(project, load) {
           item.reasons.push(name + ' is unavailable — ' + error.message);
           return { ...ref, state: 'unavailable' };
         }
-        const changed = ref.digest !== value.digest || ref.conclusion !== value.conclusion;
-        if (changed) item.reasons.push('Cited finding ' + name + ' changed.');
+        const reworded = ref.conclusion !== value.conclusion, changed = reworded || ref.digest !== value.digest;
+        if (changed) item.reasons.push('Cited finding ' + name + (reworded ? ' changed.' : ' was judged again, with the same conclusion.'));
         if (value.state !== 'current') item.reasons.push('Cited finding ' + name + ' needs review.');
         const visible = !project.area || project.theories.get(ref.theory)?.area === project.area;
         return { ...ref, visible, state: changed ? 'changed' : value.state,
@@ -57,7 +57,7 @@ export function references(project, load) {
 }
 
 // A replacement keeps its dependencies unless the author names new ones
-// or explicitly clears them. A confirmation cannot silently change a claim.
+// or explicitly clears them. A confirmation cannot silently change a conclusion.
 export function pinSources(project, follow, self, previous, options = {}) {
   check(!(options.from && options.clearFrom), 'Choose --from or --clear-from.');
   const names = options.clearFrom ? [] : options.from ?? (previous?.from ?? []).map(address);

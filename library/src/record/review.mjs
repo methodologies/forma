@@ -22,8 +22,10 @@ export function reservedRunNames(findings, reviews) {
 }
 
 // Changes with the same printed reason can start from different versions
-// of a file. Compare both sides of each dependency, including absence.
-function changes(before, after) {
+// of a file. Compare both sides of each dependency, including absence. The
+// result names one edit, so that several experiments can share a judgement.
+export function sharedChange(before, after, reasons) {
+  if (before.experiment !== after.experiment) return;
   const edits = [];
   for (const key of ['models', 'subjects', 'structure', 'account', 'watched']) {
     const entries = (basis) => new Map((basis[key] ?? []).map((v) => [v.ref ?? v.path, v.hash]));
@@ -33,26 +35,19 @@ function changes(before, after) {
     // An order change among retained dependencies can carry meaning too.
     const left = [...a.keys()].filter((id) => b.has(id));
     const right = [...b.keys()].filter((id) => a.has(id));
-    if (left.some((id, i) => id !== right[i])) return [];
+    if (left.some((id, i) => id !== right[i])) return;
   }
-  return edits;
+  // A reason outside these lists belongs to one experiment alone.
+  return edits.length && edits.length === reasons.length ? fingerprint(edits).slice(0, 12) : undefined;
 }
 
 export function sharedReviews(theory) {
   const groups = new Map();
   const unmatched = new Set(theory.review.filter((r) => r.kind === 'review').map((r) => r.id));
-  const runs = new Map(theory.runs.map((r) => [r.id, r]));
   for (const q of theory.experiments) {
-    if (unmatched.has(q.id) || q.state !== 'review' || !q.asExpected || q.observationSince || q.recordedAt || q.parallel) continue;
-    const answer = runs.get(q.run)?.answers.find((a) => a.id === q.id);
-    if (!answer) continue;
-    const before = answer.basis.meaning, after = q.basis.meaning;
-    if (before.experiment !== after.experiment) continue;
-    const edits = changes(before, after);
-    if (!edits.length || edits.length !== q.reasons.length) continue;
-    const key = fingerprint(edits);
-    if (!groups.has(key)) groups.set(key, { theory: theory.key, experiments: [], reasons: q.reasons });
-    const group = groups.get(key);
+    if (unmatched.has(q.id) || q.state !== 'review' || !q.change || !q.asExpected || q.observationSince || q.recordedAt || q.parallel) continue;
+    if (!groups.has(q.change)) groups.set(q.change, { theory: theory.key, experiments: [], reasons: q.reasons });
+    const group = groups.get(q.change);
     group.experiments.push(q.id);
     if (q.recorder) (group.recorders ??= []).push(q.id);
   }

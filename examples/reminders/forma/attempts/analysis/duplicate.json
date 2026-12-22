@@ -2,10 +2,13 @@
   "statement": "The scheduler sends at most one request per occurrence.",
   "operation": "check",
   "model": "queue",
+  "target": "duplicate",
+  "expect": "counterexample",
+  "examines": [
+    "one-request"
+  ],
   "scope": "One reminder due at 09:00. The app either stops after sending or completes the first send. A snooze at 09:02 moves the next occurrence to 09:12. The app starts at 09:13.",
   "limits": [
     "A call is a request to the notifier. No operating system or person is observed."
-  ],
-  "target": "duplicate",
-  "expect": "counterexample"
+  ]
 }

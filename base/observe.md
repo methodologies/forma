@@ -1,63 +1,80 @@
-# Evidence after the sender changes
+# Judge a change in what a program sends
 
-A team ruled out a filter because a retry and a snooze sent the same
-two requests. The scheduler now sends another timestamp. The old
-recordings still match the model. To reconsider the filter, compare
-what the notifier receives **today** in the two cases.
+A conclusion can rest on what a message contained. When the message
+changes, the old recordings still match the model, and they are about a
+message nobody sends any more. The evidence is intact and beside the
+point.
 
-## The old result tells you where to look
+This page is about the comparison that decides whether the conclusion
+survives.
 
-In a project with a trace experiment, run `forma read THEORY EXPERIMENT`
-from the project root. Substitute a theory and experiment ID. This
-reads saved evidence. Look for **Recorded file** and **Declared recorder**.
-The recorder shown there belongs to the saved run. Inspect the current
-experiment and the program it names before executing it. A trace can
-have a file without a recorder.
+## Two comparisons with different answers
 
-The history shows what the recorder kept. A model may supply the missing
-parts of a possible history. To see the distinction, use
-`forma read THEORY EXPERIMENT --json` and compare `result.path.steps`
-with `result.answer.native.behavior`. A snooze can fit a model path that
-looks like a retry if the recording lacks the field that distinguishes them.
+| Compare | It tells you |
+| --- | --- |
+| A fresh recording with its file | Whether the message changed |
+| Two fresh recordings of two cases with each other | Whether the change tells the cases apart |
 
-## Two comparisons answer different claims
-
-Use a disposable copy with test data. Choose two different trace
-experiments in the same theory, each with a recorder. The command
-executes project code with your permissions.
+The first is easy to produce and usually beside the question. Any added
+field makes every file differ. The second is the one the decision needs.
 
 ```sh
 forma observe THEORY EXPERIMENT OTHER --allow-exec
 ```
 
-**Saved** and **Fresh** show the first difference between a file and
-today’s execution. An added field can change the first request on
-both paths. That tells you the recordings need attention.
+It prints both. **Saved** and **Fresh** show the first difference from each
+file. **Fresh recordings** compares the two new executions. The command
+runs your project's code, so read it first and use data you can lose. It
+saves nothing, and it exits with 0 whenever it could make the comparison.
 
-**Fresh recordings** compares the new executions with each other.
-The two experiment names identify the rows. An exit status of zero
-means Forma completed the comparison. Compare the requests that
-matter for the decision. If a required field is missing, or the recorder
-discards new fields, inspect the complete messages before drawing a
-conclusion. A first difference can also be an action, its arguments
-or the end of a history.
+## Reasons to distrust an agreement
 
-A timestamp that repeats the attempt time still reads 09:13 in both
-second requests. A due time reads 09:00 for the retry and 09:12 for
-the snooze. Now try scheduling a new reminder with the same ID and
-due time as a previous one. If the product permits that, suppressing
-the pair would lose a genuine reminder. Check the precision too.
-The due hour is 9 in both histories. A recorder that rounds down to
-the hour can hide a distinction that the complete request carries.
+- **The recorder dropped the difference.** Look at the message where the
+  recipient receives it.
+- **A value was rounded.** Two times in one hour look the same when only
+  the hour is kept.
+- **A required field is missing.** Then nothing was compared.
+- **The histories were not the ones you meant.** Check that both reached
+  the event in question.
 
-## A fresh observation leaves the decision open
+## Reasons to distrust a difference
 
-`observe` saves no run, changes no recording and checks no model.
-For one recording, `--ndjson` prints the fresh events. Redirect only
-to an unused path. Check what the new fields mean, which of them the
-experiment must require and whether the model can represent them.
-Review any finding that relied on the old fields.
+A difference in one pair is a difference in one pair. Ask what would have
+to happen for the two values to coincide, and whether the product permits
+it. If it does, the rule you were about to adopt works until that day.
 
-For the two histories, read `forma guide investigate`. To add a recorder
-or drive the software through other histories, use `forma guide implementation`.
-For a change to existing evidence, use `forma guide change`.
+## The model after the message
+
+A fresh observation leaves the model behind. If the message has a new field
+that matters, the model needs to know about it, the experiment needs to
+require it and the assumption about what the recipient sees needs new
+words. Until then, a match describes the old message.
+
+Review every finding that relied on the old fields. Some will survive, and
+their authors can say why. A confirmation with a reason is worth more than
+a repeat of the old recording.
+
+## Example of two time stamps
+
+A team ruled out a filter because a retry and a snooze produced the same
+two requests. The scheduler then gains a time stamp.
+
+If the stamp repeats the time of the attempt, both second requests say
+09:13. The files changed, and the finding stands. If it carries the time
+the reminder was due, one says 09:00 and the other 09:12. The finding has
+lost its ground.
+
+Now somebody completes the reminder and sets it again for 09:00. The new
+request is a legitimate one with the due time of the retry. And a recorder
+that keeps only the hour shows 9 in every case.
+
+## Test to apply elsewhere
+
+Before you compare anything, write down which answer would change the
+decision. If neither answer would, you are comparing the wrong pair.
+
+`forma guide investigate` builds such a pair from nothing.
+`forma guide implementation` covers recorders and drivers, and
+`forma guide change` decides what to do with the old evidence. The
+[contract](../spec/evidence.md#fresh-recordings) says exactly what is
+compared.

@@ -1,3 +1,4 @@
+import { candidates, cuts, prediction, restriction } from '../../../../library/src/wording.mjs';
 import type { Entry, Outline, Sheet } from '../domain/reading.ts';
 import { partName, representation } from '../domain/system.ts';
 import { Evidence, Outcome, Passage, Rule, State, To } from './primitives.tsx';
@@ -11,10 +12,17 @@ function Statement({ t, q }: { t: Outline; q: Entry }) {
   return <div className="statement">
     <To to={experimentAt(t.key, q.id, q.run)}>{q.statement}</To>
     <div className="caption">
-      {!q.refinement && <>{q.id}{q.id !== q.target && ' · target ' + q.target} · </>}
+      {prediction(q)} · {!q.refinement && <>{q.id}{q.id !== q.target && ' · target ' + q.target} · </>}
       <Outcome q={q} />
     </div>
+    {cuts(q.restrictions).map((r) => <div className="caption" key={r.kind + r.name}>{restriction(r)}</div>)}
+    {t.gaps.filter((g) => ['fault', 'control'].includes(g.kind) && g.id === q.id).map((g) => <div className="caption" key={g.message}>{g.message}</div>)}
   </div>;
+}
+
+// The theory and its experiments each name what they address.
+function named(t: Outline, role: 'examines' | 'assumes' | 'behaviours') {
+  return [...new Set([t, ...t.experiments].flatMap((item) => item.account?.[role] ?? []))];
 }
 
 function Refinement({ t, q }: { t: Outline; q: Entry }) {
@@ -29,7 +37,7 @@ function Refinement({ t, q }: { t: Outline; q: Entry }) {
       <To to={modelAt(ref.against)}>{localTarget?.file ?? q.boundary.path}</To>
     </>}
   </>}>
-    <div className="eyeline">Refinement · {q.id}</div>
+    <div className="eyeline">Refinement · <span className="exactPath">{q.id}</span></div>
     <div className="mappingPath">
       <To to={modelAt(ref.against)}>{local(t.key, ref.against)} · spec {ref.spec}</To>
       <span className="rise">↑ via {ref.via}</span>
@@ -78,10 +86,7 @@ export function TheoryMap({ t, sheet, route, go }: { t: Outline; sheet: Sheet; r
   return <>
     <Filters {...{ groups, route: { ...route, view: 'map' }, go }} label="map entries" />
     {all && t.context && <p className="context">{t.context}</p>}
-    {all && <Topics system={sheet.system} scope={{
-      behaviours: [...new Set([t, ...t.experiments].flatMap((item) => item.account?.behaviours ?? []))],
-      claims: [...new Set([t, ...t.experiments].flatMap((item) => item.account?.claims ?? []))],
-    }} id={t.key} />}
+    {all && <Topics system={sheet.system} scope={{ examines: named(t, 'examines'), assumes: named(t, 'assumes'), behaviours: named(t, 'behaviours') }} id={t.key} />}
     {!all && !found.size && <p className="empty">No matching entries.</p>}
     {all || (findings.length && links.length) ?
       <Passage className="bookends" margin={<><h3 className="eyeline">Intent Checks</h3>{claims}</>}>{conclusions}</Passage> :
@@ -103,7 +108,7 @@ export function TheoryMap({ t, sheet, route, go }: { t: Outline; sheet: Sheet; r
           <To key={q.id} to={experimentAt(t.key, q.id, q.run)}>{q.id}</To>)}</span></>}
         {!analysis.length && !comparisons.length && !tests.length && 'No direct experiment.'}
       </>}>
-        <div className="eyeline">{m.role} · {m.id}{m.represents && ' · ' + representation[m.represents]}</div>
+        <div className="eyeline">{m.role} · <span className="exactPath">{m.id}</span>{m.represents && ' · ' + representation[m.represents]}</div>
         <h3><To to={modelAt(m.ref)}>{m.file}</To></h3>
         <p>{m.meaning}</p>
         {t.gaps.filter((g) => (g.kind === 'refinement' || g.kind === 'conformance') && g.id === m.id)
@@ -122,17 +127,17 @@ export function TheoryMap({ t, sheet, route, go }: { t: Outline; sheet: Sheet; r
         <h4>Fields requested</h4><p><code>{q.observation!.fields.join(', ')}</code></p>
         <h4>Left open</h4>{q.limits.map((s, i) => <p key={i}>{s}</p>)}
         {same.length > 0 && <><h4>Same model and target</h4>
-          {same.map((v) => <Evidence key={v.id} theory={t.key} {...{ id: v.id, run: v.run, outcome: v.outcome }} />)}</>}
+          {same.map(({ id, run, outcome, restrictions }) => <Evidence key={id} theory={t.key} {...{ id, run, outcome, restrictions }} />)}</>}
       </>}>
-        <div className="eyeline">{q.operation === 'trace' ? 'Saved recording' : 'Drive test'} · {q.id}</div>
+        <div className="eyeline">{q.operation === 'trace' ? 'Saved recording' : 'Drive test'} · <span className="exactPath">{q.id}</span></div>
         <h3><To to={experimentAt(t.key, q.id, q.run)}>{q.statement}</To></h3>
         {q.observation?.program && <p className="asideText">Program · <To to={systemAt(q.observation.program)}>
           {partName(sheet.system, q.observation.program)}</To>{q.represents && ' · Prediction · ' + representation[q.represents]}</p>}
         <p>{q.scope}</p>
-        {q.observation?.peakCandidates !== undefined && <p className="caption">Peak candidate states at a step · {q.observation.peakCandidates}</p>}
+        {q.observation?.peakCandidates !== undefined && <p className="caption">{candidates(q.observation.peakCandidates)}</p>}
         {q.observation?.recorder && <p className="caption">Recorder · <code>{q.observation.recorder.entry}</code></p>}
         <p className="caption"><To to={modelAt(q.from)}>Model {q.model} · target {q.target}</To> ↔ <To to={{ view: 'files', file: q.observation!.path }}>{q.observation!.path}</To></p>
-        <p className="caption"><Outcome q={q} /></p>
+        <p className="caption">{prediction(q)} · <Outcome q={q} /></p>
       </Passage>;
     }) : all && <p className="empty">No software observation is attached to this theory.</p>}
   </>;

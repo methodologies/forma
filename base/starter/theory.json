@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "title": "Duplicate changes after a lost reply",
   "context": "A client retries a request after the server loses the reply. The team needs to decide how long the server must remember the request key.",
   "models": [

@@ -1,0 +1,8 @@
+{
+  "title": "Dispatch and Finance commit together",
+  "statement": "The stock movement, the receipt and the obligation become visible in one commit.",
+  "failsWhen": "Finance keeps its records in another store, or a reader can see one of the three before the others.",
+  "participants": [
+    "finance"
+  ]
+}

@@ -41,9 +41,9 @@ test('a focused answer compares model descriptions independently of executable s
   const { current, result } = await read('read', 'occurrences', 'worker', '--run', 'worker-restart');
   assert.equal(current.state, 'review');
   assert.deepEqual(result.sourceChanges, []);
-  assert.deepEqual(current.descriptionChanges, result.descriptionChanges);
-  assert.deepEqual(result.descriptionChanges, [{
-    ref: 'forma/occurrences#provider',
+  assert.deepEqual(current.wordChanges, result.wordChanges);
+  assert.deepEqual(result.wordChanges, [{
+    reason: 'model forma/occurrences#provider', field: 'meaning',
     before: result.answer.input.models.find((m) => m.id === 'provider').meaning,
     after: 'A receipt identifies a retry.',
   }]);
@@ -67,7 +67,7 @@ test('a focused answer compares imported sources and remains readable after losi
   assert.equal(blocked.current.state, 'blocked');
   assert.equal(blocked.result.digest, before.result.digest);
   assert.equal(blocked.result.sourceChanges, undefined);
-  assert.equal(blocked.result.descriptionChanges, undefined);
+  assert.equal(blocked.result.wordChanges, undefined);
   assert.equal(blocked.result.changes, undefined);
   assert.doesNotMatch(print('read', blocked), /First source change/);
 });
@@ -95,6 +95,10 @@ test('comparison pairs an original failure with a unique matching request histor
   assert.equal(multiple.left.path.index, 1);
   assert.deepEqual(multiple.requests.leftPaths, [2, episodes.length]);
   assert.equal(multiple.requests.aligned, undefined);
+  // Every history opens with a reset. That alone makes no two of them a pair.
+  episodes.pop();
+  failure.answer.episodes[0].splice(1);
+  assert.equal(comparePaths(success, failure).requests.aligned, undefined);
 });
 
 test('a maintainer can inspect an observation, its meaning and the loop in a progress failure', async (t) => {
@@ -110,7 +114,7 @@ test('a maintainer can inspect an observation, its meaning and the loop in a pro
   const first = await read('read', 'attempts', 'after-stop', '--step', '1');
   assert.equal(first.result.path.selectedStep, 1);
   assert(!('occurrence' in first.result.path.steps[0].values));
-  assert.match(print('read', first), /Meanings as run\n  entity:occurrence/);
+  assert.match(print('read', first), /\nMeanings\n  entity:occurrence · /);
   const loop = await read('read', 'occurrences', 'interrupted');
   assert.equal(loop.result.path.loop.to, 2);
   assert.match(print('read', loop), /Loop to step 2 via Service::send/);
@@ -136,15 +140,19 @@ test('a saved snooze identifies what the model supplied without putting it into 
   assert.deepEqual(path.steps[1].values, { id: 7, minute: 553, late: true, calls: 2 });
   assert.equal(answer.native.behavior[1].state.occurrence, 1);
   assert.deepEqual(selected.result.sourceChanges, []);
-  assert.deepEqual(selected.result.descriptionChanges, [{
-    ref: 'forma/attempts#requests',
+  assert.deepEqual(selected.result.wordChanges, [{
+    reason: 'model forma/attempts#requests', field: 'meaning',
     before: answer.input.models[0].meaning,
     after: 'The notifier receives the reminder ID, the time of the attempt and a late flag. The model adds an occurrence number the notifier never receives.',
+  }, {
+    reason: 'subject forma/attempts#assumption:observer', field: 'failsWhen',
+    before: 'The notifier receives a stable identity for each scheduled occurrence.',
+    after: 'A request adds, drops or changes a field, or the notifier can look up the scheduled occurrence elsewhere.',
   }]);
   assert.deepEqual(answer.missing, []);
   const text = print('read', selected);
   assert.match(text, /trace · model requests · target requests/);
-  assert.match(text, /Model description · forma\/attempts#requests\n  At the time of the run · .*\n  Today · .*the notifier never receives/);
+  assert.match(text, /model forma\/attempts#requests\n      Meaning as run · .*\n      Meaning now · .*the notifier never receives/);
   assert.match(text, /Unobserved model fields · occurrence\n.*result.answer.native.behavior/);
   assert.doesNotMatch(text, /Observation 2 .*occurrence|Missing required fields/);
 });
@@ -153,9 +161,9 @@ test('the original reading stays distinct from a clarified term and limit after 
   const read = reminders(t, ({ read, write }) => {
     const terms = 'forma/attempts/vocabulary.json';
     const v = JSON.parse(read(terms));
-    const premise = v.subjects.find((s) => s.id === 'premise:observer');
-    premise.meaning = 'The observer sees four fields, including a call count.';
-    premise.failsWhen = 'A reply includes the scheduled occurrence.';
+    const observer = v.subjects.find((s) => s.id === 'assumption:observer');
+    observer.meaning = 'The observer sees four fields, including a call count.';
+    observer.failsWhen = 'A reply includes the scheduled occurrence.';
     write(terms, v);
     const file = 'forma/attempts/conformance/after-stop.json';
     const q = JSON.parse(read(file));
@@ -172,7 +180,9 @@ test('the original reading stays distinct from a clarified term and limit after 
   const after = await inspect();
   assert.match(after, /after-stop \[current\]/);
   for (const screen of [before, after]) {
-    assert.match(screen, /Meanings as run.*the reminder ID.*Current interpretation.*Limits · The observer.*premise:observer · The observer sees four.*fails when · A reply/s);
+    assert.match(screen, /Changed since this run\n    experiment · limits\n      Limits as run · .*\n      Limits now · The observer has no clock.*Meaning now · The observer sees four.*Fails when now · A reply/s);
+    // Only the words that somebody has edited since are marked as older.
+    assert.match(screen, /\nScope · .*\nAssumes as run · observer · [^\n]*the reminder ID[^\n]*\n    Fails when · The notifier[^\n]*\nLimit as run · .*\nMeanings\n  entity:occurrence · /s);
     assert.equal(screen.match(/The observer sees four/g).length, 1);
   }
   assert.match(after, /Confirmed · The recorded minute/);
@@ -187,7 +197,7 @@ test('a citation shows the prediction and its recorded expectation even when the
   const cited = saved.evidence.find((p) => p.id === 'one-call');
   assert.equal(cited.expected, 'diverges');
   assert.equal(cited.asExpected, true);
-  assert.match(print('read', saved), /one-call @ retry-after-stop · diverges · as expected · test of scheduler\n    Under test/);
+  assert.match(print('read', saved), /one-call @ retry-after-stop · diverges · as expected · test of scheduler\n    Expected to fail/);
 });
 
 test('a finding can show a shared judgement once and keep separate attributions and comparisons', async (t) => {
@@ -199,8 +209,8 @@ test('a finding can show a shared judgement once and keep separate attributions 
   third.review = { ...note, by: 'Kim' };
   const text = print('read', result);
   assert.equal(text.match(/The scheduler still tries again/g).length, 2);
-  assert.match(text, /Same review note · duplicate, driver\n.*\n    Reviewed by Sam · 2026-08-12 · request/);
-  assert.match(text, /Reviewed by Kim · 2026-08-12 · request/);
+  assert.match(text, /Same review note · duplicate, driver\n.*\n    Reviewed by Sam · 2026-08-12 UTC · request/);
+  assert.match(text, /Reviewed by Kim · 2026-08-12 UTC · request/);
   assert.match(text, /Recorded comparison · duplicate @ old[^\n]*\n.*read .*duplicate --run retry-after-stop/);
 });
 
@@ -214,26 +224,26 @@ test('a disagreement shows the observed and predicted values, and keeps reductio
   const lines = print('read', first);
   assert.match(lines, /Path 1 of 3 .*original failure[\s\S]+reduction attempt/);
   assert.match(lines, /calls: the line says 2, the spec gives 1/);
-  assert.match(lines, /The evidence is current\. The experiment expected that disagreement\.[\s\S]*Under test/);
+  assert.match(lines, /The evidence is current\. The experiment expected a disagreement\. Ask whether this one still refutes the statement\.\nExpected to fail · After a stop/);
   const duplicate = print('read', await read('read', 'attempts', 'duplicate'));
-  assert.match(duplicate, /The evidence is current\. The experiment expected a counterexample\.[\s\S]*Under test/);
+  assert.match(duplicate, /The evidence is current\. The experiment expected a counterexample\.\nExpected to fail · The scheduler sends/);
   const attempt = await visit('--path', '2');
   assert.match(attempt.result.path.label, /reduction attempt/);
-  assert.match(print('read', attempt), /Spock report · seed 0 · model just_once\n  The original failure is in episode 1/);
+  assert.match(print('read', attempt), /Spock report · seed 0 · model just_once · a disagreement was expected\n  The original failure is in episode 1/);
   assert.doesNotMatch(lines, /reduced the failure/);
   const theory = print('read', await read('read', 'attempts'));
   assert.match(theory, /current · diverges · as expected · run retry-after-stop/);
   assert.match(theory, /current · counterexample · as expected/);
   const compare = (...options) => read('compare', 'attempts', 'driver', 'attempts', 'one-call', ...options);
   const same = await compare();
-  assert.deepEqual(same.requests, { shared: 3, left: 3, right: 3 });
+  assert.deepEqual(same.requests, { shared: 3, left: 3, right: 3, aligned: 'left' });
   assert.equal(same.firstDifference, null);
   assert.match(print('compare', same), /Both histories have the same requests, including reset/);
   assert.match(print('compare', same), /judge those replies differently/);
   const different = await compare('--left-path', '2');
   assert.equal(different.requests.shared, 0);
   assert.deepEqual(different.requests.leftPaths, [1]);
-  assert.match(print('compare', different), /Different driver requests at step 1.*\n  --left-path 1/);
+  assert.match(print('compare', different), /The driver requests differ at step 1\. .*\n  --left-path 1/);
   assert.equal(different.left.path.index, 2);
   assert.equal(different.firstDifference.step, 2);
 });
@@ -284,12 +294,11 @@ test('a focused citation takes the original scope and result even after edits an
   assert.deepEqual(earlier.result.answer, original);
   assert.equal(earlier.current.scope, q.scope);
   assert.deepEqual(earlier.result.sourceChanges, []);
-  assert.deepEqual(earlier.result.changes, ['experiment']);
-  assert.match(print('read', earlier), /Selected today · same-key.*Compared with today · experiment/s);
+  assert.deepEqual(earlier.result.changes, ['experiment · scope, statement']);
+  assert.match(print('read', earlier), /Selected today · same-key.*Changed since this run\n    experiment · scope, statement/s);
   assert.doesNotMatch(print('read', earlier), /First source change/);
   assert.equal(earlier.citations[0].id, 'deduplication');
-  assert.match(print('read', earlier), /Current interpretation.*Scope · Exactly one retry\./s);
-  assert.match(print('read', earlier), /historical · witness.*Scope as run.*Current statement.*Cited by/s);
+  assert.match(print('read', earlier), /historical · witness.*Statement now · A retry has the same key.*Scope now · Exactly one retry\..*Scope as run.*Cited by/s);
   await assert.rejects(doIt('read', 'delivery', 'forget', '--run', 'same-key'), /No answer/);
   unlinkSync(join(root, 'forma/delivery/runs/lost-reply.json'));
   const missing = await finding();
@@ -313,7 +322,7 @@ test('a focus on independent results offers names and a removed declaration keep
   assert.match(print('read', focus), /--run another.*--run lost-reply/s);
   assert.equal((await doIt('read', 'delivery', 'retry', '--run', 'another')).result.status, 'parallel');
   const vocabulary = JSON.parse(read('forma/delivery/vocabulary.json'));
-  vocabulary.subjects[0].bindings[0].experiments = ['once'];
+  vocabulary.subjects.find((s) => s.id === 'assumption:retention').bindings[0].experiments = ['once'];
   write('forma/delivery/vocabulary.json', vocabulary);
   unlinkSync(join(root, 'forma/delivery/analysis/retry.json'));
   const removed = await doIt('read', 'delivery', 'retry', '--run', 'lost-reply');
@@ -330,7 +339,7 @@ test('the reason for an Intent link covers the selected group, even on a single 
   const entry = await read('read', 'attempts', 'after-snooze');
   assert.deepEqual(entry.links[0].experiments, ['snoozed', 'after-snooze', 'driver']);
   const detail = print('read', entry);
-  assert.match(detail, /possible model states at any one step of the recording/);
+  assert.match(detail, /Up to 2 model states fit the same step/);
   assert.match(detail, /Linked experiments · snoozed, after-snooze, driver\n  Reason for the group/);
   const impact = await read('impact', 'src/scheduler/scheduler.js');
   assert.deepEqual(impact.links, []);

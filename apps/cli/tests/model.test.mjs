@@ -23,7 +23,7 @@ test('a reader follows an interaction to a model and a specific counterexample w
   assert.ok(provider.experiments.every((q) => !q.observation));
   assert.deepEqual(provider.findings.map((f) => f.id), ['key-lifetime', 'progress-needs-an-opening']);
   assert.equal(provider.links.length, 1);
-  assert.match(print('read', provider), /Compare initial states, actions and constants/);
+  assert.match(print('read', provider), /Nothing shows that they behave alike\. Compare their initial states, actions and constants/);
 
   const route = await doIt('system', 'send');
   const lines = print('system', route);
@@ -34,6 +34,8 @@ test('a reader follows an interaction to a model and a specific counterexample w
   assert.match(notifier, /after-stop → model requests · target requests/);
   assert.doesNotMatch(notifier, /requests\.requests/);
   assert.doesNotMatch(notifier.split('Related theories')[0], /--model/);
+  // A conclusion says which program its recordings came from.
+  assert.match(print('behaviour', await doIt('behaviour', 'scheduler/retry')), /Cites · Saved recording · Notifier, Model check\n/);
   const requests = await doIt('read', 'attempts', '--model', 'requests');
   assert.deepEqual(requests.interactions.map((v) => v.id), ['send']);
   assert.deepEqual(requests.experiments.map((q) => q.id), ['possibilities', 'after-snooze', 'after-stop']);
@@ -51,11 +53,11 @@ test('incoming refinements, direct importers and similar local names remain dist
   const { doIt, write, save } = fixture(t);
   const owner = 'server/forma/delivery';
   function model(key, imported) {
-    save(key, { format: 3, title: 'Delivery', models: [{
+    save(key, { format: 4, title: 'Delivery', models: [{
       id: 'service', file: 'designs/' + key.split('/')[0] + '.spock', meaning: 'One request.',
       ...(imported && { imports: [imported + '#service'] }),
     }] });
-    write(key + '/designs/' + key.split('/')[0] + '.spock', '// No engine needed to read declarations.');
+    write(key + '/designs/' + key.split('/')[0] + '.spock', 'model ' + key.split('/')[0] + ' {} // No engine needed to read declarations.');
   }
   model(owner);
   model('client/forma/delivery', owner);
@@ -88,7 +90,7 @@ test('incoming refinements, direct importers and similar local names remain dist
 });
 
 test('a focused model has an address and preserves incomplete inputs', async (t) => {
-  const { doIt, root } = fixture(t);
+  const { doIt, root, read, write } = fixture(t);
   await doIt('init', 'delivery', '--example');
   await assert.rejects(doIt('read', '--model', 'service'), /Choose a theory/);
   await assert.rejects(doIt('read', 'delivery', '--model', 'once'), /No model/);
@@ -99,5 +101,9 @@ test('a focused model has an address and preserves incomplete inputs', async (t)
   const broken = await doIt('read', 'delivery', '--model', 'service');
   assert.ok(broken.experiments.every((q) => q.state === 'blocked'));
   assert.ok(broken.review.some((w) => w.kind === 'model'));
-  assert.match(print('read', broken), /Check the model files/);
+  assert.match(print('read', broken), /delivery  model service  \[blocked\]\n    No regular file at designs\/delivery\.spock\.\n    Repair the source of service or its entry in forma\/delivery\/theory\.json\./);
+  // Two models that import each other end the reading in a reason too.
+  const path = 'forma/delivery/theory.json', doc = JSON.parse(read(path)), [service] = doc.models;
+  write(path, { ...doc, models: [{ ...service, imports: ['copy'] }, { ...service, id: 'copy', file: 'designs/copy.spock', imports: ['service'] }] });
+  assert.match(print('read', await doIt('read', 'delivery', '--model', 'service')), /Model import cycle through forma\/delivery#service\./);
 });

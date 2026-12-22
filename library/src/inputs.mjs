@@ -1,18 +1,19 @@
 // Resolve an experiment once for execution, the Explorer and change review.
 import { basename, posix } from 'node:path';
 import { assemble, experimentFile } from './layout.mjs';
-import { definition, closure } from './definition.mjs';
-import { applicationPath, bytes, id, inAnotherRoot, read, requireThat as check } from './project.mjs';
+import { definition, closure, object } from './definition.mjs';
+import { applicationPath, attempt, bytes, id, inAnotherRoot, read, requireThat as check } from './project.mjs';
 import { fingerprint, sha256, sortedBy } from './record/json.mjs';
-import { meaning } from './accounts/meaning.mjs';
+import { entriesBehind, isReason, meaning } from './accounts/meaning.mjs';
 import { interpret, system } from './system.mjs';
 import { protocol } from './checks/evidence.mjs';
+import { blank } from './checks/definitions.mjs';
 
 export function loadTheory(theory) {
   if (!theory.parsed) {
     try {
       id(theory.name, 'theory name');
-      theory.parsed = definition(assemble(theory.folder));
+      theory.parsed = definition(assemble(theory.folder), theory.key);
     } catch (error) {
       throw new Error(`${theory.key}/${error.definitionFile ?? 'theory.json'} — ${error.message}`);
     }
@@ -33,19 +34,22 @@ function resolveModel(project, theory, name) {
 // boundary for inspection. This never upgrades two answers into one.
 export function refinementBoundary(project, theory, { against, spec }) {
   const [owner, model] = resolveModel(project, theory, against);
-  const { models, data } = loadTheory(owner);
-  const next = data.experiments.filter((q) => q.model === model && q.refinement)
+  const { models, data } = loadTheory(owner), { file } = models.get(model);
+  // Two entries can describe one file. The file is what the two share.
+  const next = data.experiments.filter((q) => models.get(q.model).file === file && q.refinement)
     .map(({ id, target }) => ({ id, target }));
   if (!next.length) return;
-  const path = owner.key + '/' + models.get(model).file;
+  const path = owner.key + '/' + file;
   const names = next.map(({ id, target }) => id + ' (' + target + ')').join(', ');
   const targets = next.every((q) => q.target !== spec) ? 'other targets' : 'model targets';
   return { theory: owner.key, path, next,
-    message: `This comparison ends at ${spec}. Further comparisons use ${targets} in the same file — ${names}. ` +
-      'Compare initial states, actions and constants before joining results.' };
+    message: `This comparison ends at ${spec}. Further comparisons start from ${targets} in the same file — ${names}. ` +
+      'Nothing shows that they behave alike. Compare their initial states, actions and constants before you join the results.' };
 }
 
-function modelPlan(project, theory, name) {
+// With a list in `lost`, an import that cannot be followed is left out and
+// the reason goes there.
+function modelPlan(project, theory, name, lost) {
   const busy = new Set();
   const sources = new Map();
   const names = new Set();
@@ -63,25 +67,27 @@ function modelPlan(project, theory, name) {
     const about = model.about ?? data.about;
     sources.set(ref, { ...model, ...(about && { about: sortedBy(about) }), ref, path, theory: place.key });
     busy.add(ref);
-    for (const imported of model.imports ?? []) visit(...resolveModel(project, place, imported));
+    for (const imported of model.imports ?? []) attempt(lost, () => visit(...resolveModel(project, place, imported)));
     busy.delete(ref);
   }
   visit(theory, name);
   return [...sources.values()];
 }
 
-export function bindingLines(source, term) {
+function bindingLines(source, term) {
   return source.split(/\r?\n/).flatMap((line, index) => line.includes(term) ? [index + 1] : []);
 }
 
+/** Every model that a theory declares, with what is wrong with it. */
 export function modelInventory(project, theory) {
   const { data } = loadTheory(theory);
-  const { resolve } = system(project);
-  resolve(data.about);
   return data.models.map((m) => {
-    const [model, ...imports] = modelPlan(project, theory, m.id);
-    resolve(model.about);
-    return { ...model, source: read(theory.folder, model.file, 4 * 1024 * 1024), sources: imports.map(({ ref }) => ref) };
+    const lost = [], [model, ...imports] = modelPlan(project, theory, m.id, lost);
+    system(project).resolve(m.about, undefined, lost);
+    const source = attempt(lost, () => read(theory.folder, model.file, 4 * 1024 * 1024));
+    // A misspelt role is lost whether or not an experiment starts here.
+    if (source !== undefined) attempt(lost, () => namesVariants({ ...model, source }, m));
+    return { model: { ...model, ...(source !== undefined && { source }), sources: imports.map(({ ref }) => ref) }, lost };
   });
 }
 
@@ -115,35 +121,52 @@ export function localInputs(theory, declare) {
 }
 
 // Resolve declarations before opening inputs. A missing file is often
-// exactly the one whose consumers the author needs to find.
-export function declared(project, theory, q) {
-  const { models, structure } = interpret(project, modelPlan(project, theory, q.model), q);
+// exactly the one whose consumers the author needs to find. A run needs
+// every part. A reader passes a list in `lost`, gets the reasons there and
+// keeps everything that can still be followed.
+export function declared(project, theory, q, lost) {
+  const { models, structure } = interpret(project, modelPlan(project, theory, q.model, lost), q, lost);
   const subjects = [];
   const local = loadTheory(theory);
   // Keep editable locations beside resolved paths. They guide repairs
   // but never form part of a saved answer or an execution fingerprint.
   const declarations = new Map();
   function declare(path, file, id, field) {
-    check(!inAnotherRoot(project, path), `${path} crosses into a separate Forma project.`);
+    attempt(lost, () => check(!inAnotherRoot(project, path), `${path} crosses into a separate Forma project.`));
     if (!declarations.has(path)) declarations.set(path, []);
     declarations.get(path).push({ file, id, field });
     return path;
   }
   const { files, recorder, driver, trace } = experimentInputs(theory, q, declare);
-  const needs = new Map([[theory.key, new Set(q.uses)]]);
-  for (const s of local.subjects.values()) {
-    if (s.bindings?.some((b) => b.experiments.includes(q.id))) needs.get(theory.key).add(s.id);
+  const own = (names, type) => (names ?? []).filter((name) => !name.includes('/')).map((name) => type + ':' + name);
+  const shared = (names) => (names ?? []).filter((name) => name.includes('/'));
+  // An author names a term in a list, or binds it to a line of the model.
+  const listed = [...own(q.examines, 'property'), ...own(q.assumes, 'assumption')];
+  const bound = [...local.subjects.values()].filter((s) => s.bindings?.some((b) => b.experiments.includes(q.id))).map((s) => s.id);
+  const named = (type) => new Set([...listed, ...bound].filter((name) => name.startsWith(type)));
+  const tested = named('property:'), granted = named('assumption:');
+  const fault = q.control?.kind === 'fault' || models[0].represents === 'fault';
+  // A tested property brings the reasons it rests on. An assumed one counts
+  // for its statement alone, and a fault takes a reason away on purpose.
+  function terms(place, roots) {
+    const follow = (name, other) => !name.startsWith('property:') || !isReason(other) ||
+      (!fault && place === theory && tested.has(name));
+    return closure(loadTheory(place).subjects, roots, follow);
   }
+  const needs = new Map([[theory.key, new Set([...(q.uses ?? []), ...listed, ...bound])]]);
+  // What a model takes for granted travels with it into every experiment.
+  const builtIn = [];
   for (const m of models) {
     declare(m.path, m.theory + '/theory.json', m.id, 'file');
     if (!needs.has(m.theory)) needs.set(m.theory, new Set());
-    for (const name of m.uses ?? []) needs.get(m.theory).add(name);
+    const names = [...(m.uses ?? []), ...own(m.assumes, 'assumption')];
+    for (const name of names) needs.get(m.theory).add(name);
+    builtIn.push(...shared(m.assumes), ...entriesBehind(terms(project.theories.get(m.theory), names)));
   }
   for (const [key, roots] of needs) {
     const place = project.theories.get(key);
-    const owner = loadTheory(place);
     const vocabulary = vocabularyFile(place);
-    for (const s of closure(owner.subjects, roots)) {
+    for (const s of terms(place, roots)) {
       for (const path of subjectInputs(place, s, declare)) files.add(path);
       const bindings = (s.bindings ?? []).filter((b) => place === theory && b.experiments.includes(q.id));
       for (const b of bindings) {
@@ -154,8 +177,18 @@ export function declared(project, theory, q) {
     }
   }
   const inventory = system(project);
-  const account = meaning(inventory, q, subjects, theory.key);
-  const parts = account.parts.size ? inventory.resolve([...structure.map((p) => p.id), ...account.parts]) : structure;
+  const behind = (names) => entriesBehind(subjects.filter((s) => s.theory === theory.key && names.has(s.id)));
+  const examines = [...shared(q.examines), ...behind(tested)];
+  const assumes = [...shared(q.assumes), ...behind(granted)];
+  const both = examines.find((ref) => assumes.includes(ref));
+  attempt(lost, () => check(!both, `${q.id} cannot examine and assume ${both}. Choose one.`));
+  // A model cannot be evidence for something built into it. A program can
+  // still disagree with that model, so an observation may examine it.
+  const circular = examines.find((ref) => builtIn.includes(ref));
+  attempt(lost, () => check(!circular || ['trace', 'test'].includes(q.operation),
+    `${q.id} examines ${circular}, which its own model takes for granted. Use a model without it or observe the software.`));
+  const account = meaning(inventory, { examines, assumes: [...assumes, ...builtIn] }, subjects, fault, lost);
+  const parts = account.parts.size ? inventory.resolve([...structure.map((p) => p.id), ...account.parts], undefined, lost) : structure;
   return { models, structure: parts, account, subjects, watched: sortedBy(files), recorder, driver, trace, declarations };
 }
 
@@ -167,15 +200,27 @@ function openInput(plan, path, open) {
   }
 }
 
-function locateBindings(theory, models, subject, experiment) {
-  return subject.bindings.map(({ file, term }) => {
+// Another source is tried to see what happens without a line. It owes
+// nothing to the words that were bound to it.
+function locateBindings(theory, models, subject, experiment, alternate) {
+  return subject.bindings.flatMap(({ file, term }) => {
     const model = models.find((m) => m.file === file);
     const location = `See ${subject.id} in ${vocabularyFile(theory)}.`;
     check(model, `${experiment.id} does not use ${file} bound by ${subject.id}. ${location}`);
     const lines = bindingLines(model.source, term);
+    if (!lines.length && alternate && model === models[0]) return [];
     check(lines.length, `Lost binding for ${subject.id}. Cannot find “${term}” in ${file}. ${location}`);
-    return { file, term, lines };
+    return [{ file, term, lines }];
   });
+}
+
+// Spock would report a missing target only on a run, and nobody would ever
+// report the role that a declaration gives to one. A model inside a comment
+// is gone.
+const targetsIn = ({ source }) => new Set(Array.from(blank(source).matchAll(/\bmodel\s+(\w+)/g), ([, name]) => name));
+function namesVariants(model, { id, variants = {} }, targets = targetsIn(model)) {
+  const missing = Object.keys(variants).find((name) => !targets.has(name));
+  check(!missing, `No model ${missing} in ${model.path}, named in the variants of ${id}.`);
 }
 
 export function prepare(project, theory, name, variation = {}) {
@@ -190,12 +235,16 @@ export function prepare(project, theory, name, variation = {}) {
   const text = (path, limit) => openInput(plan, path, () => read(project.root, path, limit));
   const models = plan.models.map((m, i) => ({ ...m,
     source: !i && variation.source !== undefined ? variation.source : text(m.path, 4 * 1024 * 1024) }));
+  const targets = targetsIn(models[0]);
+  check(targets.has(experiment.target), `No model ${experiment.target} in ${models[0].path}, the target of ${name}.`);
+  // Another source brings targets of its own. It owes nothing to the roles.
+  if (variation.source === undefined) namesVariants(models[0], loadTheory(theory).models.get(experiment.model), targets);
   const hashed = (path) => ({ path, hash: sha256(openInput(plan, path, () => bytes(project.root, path))) });
   const input = {
     experiment, models,
     ...(plan.structure.length && { structure: plan.structure }),
     ...(plan.account.records.length && { account: plan.account.records }),
-    subjects: plan.subjects.map((s) => ({ ...s, bindings: locateBindings(theory, models, s, experiment) })),
+    subjects: plan.subjects.map((s) => ({ ...s, bindings: locateBindings(theory, models, s, experiment, variation.source !== undefined) })),
     watched: plan.watched.map(hashed),
     ...(variation.source !== undefined && { alternate: true }),
   };
@@ -295,6 +344,18 @@ export function comparison(input) {
   return { current, at };
 }
 
+// Every declared field under its own name, with the parts of a mapping, a
+// control or a recorder beside each other.
+export const fieldsOf = (declaration) => Object.entries(declaration).flatMap(([field, value]) => object(value)
+  ? Object.entries(value).map(([part, inner]) => [field + '.' + part, inner]) : [[field, value]]);
+
+// A basis holds one fingerprint for a whole declaration. Where the
+// declaration is at hand, or is going to be out of reach, one for each field
+// can say which of them has changed.
+export const withFields = (basis, { id: _, ...q }) => ({ ...basis,
+  fields: Object.fromEntries(sortedBy(fieldsOf(q), ([field]) => field).map(([field, value]) => [field, fingerprint(value)])) });
+export const answered = ({ basis, input }) => withFields(basis, input.experiment);
+
 const changed = (a, b) => fingerprint([a]) !== fingerprint([b]);
 function diffEntries(before, after, key, label, names) {
   const a = new Map(before.map((v) => [v[key], v.hash]));
@@ -303,21 +364,43 @@ function diffEntries(before, after, key, label, names) {
     .map((k) => label + ' ' + (names?.get(k) ?? k));
 }
 
-export function differences(before, after) {
+const edited = 'experiment · ', order = 'dependency order';
+function changedParts(before, after) {
   if (!before || !after) return ['Missing experiment or basis'];
-  const changes = [];
+  const changes = [], { fields: was } = before, { fields: is } = after;
   const labels = { spock: 'Spock version', protocol: 'execution protocol', solver: 'solver', operation: 'operation', target: 'Spock target', entry: 'entry file',
     mapping: 'refinement mapping', test: 'test selection', observes: 'observed fields', trace: 'observation', driver: 'driver' };
   for (const [key, label] of Object.entries(labels)) {
     if (changed(before.run[key], after.run[key])) changes.push(label);
   }
   changes.push(...diffEntries(before.run.sources, after.run.sources, 'file', 'source'));
-  if (before.meaning.experiment !== after.meaning.experiment) changes.push('experiment');
+  if (before.meaning.experiment !== after.meaning.experiment) {
+    // The word alone would send a reader to compare two files.
+    const names = was && is ? sortedBy(new Set([...Object.keys(was), ...Object.keys(is)])).filter((name) => was[name] !== is[name]) : [];
+    changes.push(...(names.length ? names.map((name) => edited + name) : ['experiment']));
+  }
   changes.push(...diffEntries(before.meaning.structure ?? [], after.meaning.structure ?? [], 'ref', 'system'));
   changes.push(...diffEntries(before.meaning.account ?? [], after.meaning.account ?? [], 'ref', 'component'));
   for (const [key, ref, label] of [['models', 'ref', 'model'], ['subjects', 'ref', 'subject'], ['watched', 'path', 'watched file']]) {
     changes.push(...diffEntries(before.meaning[key], after.meaning[key], ref, label, after.names));
   }
-  if (!changes.length && before.interpretation !== after.interpretation) changes.push('dependency order');
+  if (!changes.length && before.interpretation !== after.interpretation) changes.push(order);
   return changes;
+}
+
+// The edited fields of one declaration are one reason to read it again.
+function together(parts) {
+  const fields = parts.filter((name) => name.startsWith(edited)), [first] = fields;
+  return parts.flatMap((name) => !fields.includes(name) ? [name] :
+    name === first ? [edited + fields.map((v) => v.slice(edited.length)).join(', ')] : []);
+}
+
+/** What differs between two bases of one experiment. */
+export const differences = (before, after) => together(changedParts(before, after));
+
+/** What nobody has judged. A part that went back to the version of the run
+ * asks for nothing, although it differs from the version that was reviewed. */
+export function unjudged([reviewed, now], [run, then]) {
+  const open = new Set(changedParts(run, then));
+  return together(changedParts(reviewed, now).filter((name) => open.has(name) || name === order));
 }

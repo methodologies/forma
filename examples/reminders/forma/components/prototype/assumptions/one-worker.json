@@ -1,0 +1,8 @@
+{
+  "title": "One worker at a time",
+  "statement": "A single worker submits and marks one occurrence before it starts the next.",
+  "failsWhen": "Two workers can submit at once, or a delayed attempt arrives after a snooze.",
+  "participants": [
+    "worker"
+  ]
+}

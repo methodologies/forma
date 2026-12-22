@@ -1,15 +1,16 @@
 {
   "statement": "The initial records and every allowed step preserve the counts, stock links and route to invoicing. A retry leaves the business records unchanged.",
   "operation": "prove",
+  "model": "collection",
   "target": "shipment_receipt",
-  "scope": "Induction over any number of steps of the same two-shipment model. Check that the logs cover both identities, that first collection requires an open order, current reservations and a released batch, and that receipts and invoices persist.",
-  "assumptions": [
-    "One Northline order starts open with two fixed, disjoint pairs of reserved cartons in one released batch. Each shipment has at most one reply in flight.",
-    "Authorisation and physical handoff coincide. Each operation commits atomically in a serial order. Reply loss affects only delivery of the reply."
+  "examines": [
+    "one-posting",
+    "recoverable-invoice",
+    "authorised-handoff"
   ],
+  "scope": "Induction over any number of steps of the same two-shipment model. One Northline order starts open with two fixed, disjoint pairs of reserved cartons in one released batch. Check that the logs cover both identities, that first collection requires an open order, current reservations and a released batch, and that receipts and invoices persist.",
   "limits": [
     "The proof fixes the order, shipments and batch. It does not generalise to other populations, storage failures or an implementation.",
     "The proof leaves eventual invoice issue, delivery of replies and payment open."
-  ],
-  "model": "collection"
+  ]
 }

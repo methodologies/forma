@@ -1,4 +1,4 @@
-import type { Answer, Entry, Outline, Sheet } from './reading.ts';
+import type { Answer, Outline, Sheet } from './reading.ts';
 
 export type System = Sheet['system'];
 export type Participant = System['participants'][number];
@@ -82,6 +82,12 @@ export function connections({ part, participants, ids }: ReturnType<typeof partS
       const via = q.about?.find((id) => id === part.id) ?? q.about?.find((id) => ids.has(id));
       if (via) return [{ finding, experiment: q, via, program: false }];
     }
+    // An experiment can name one entry of a component and nothing else of
+    // it. What it examines tells more than what it takes for granted.
+    for (const role of ['examines', 'behaviours', 'assumes'] as const) for (const q of cited) {
+      const via = q.account?.[role]?.find((ref) => participants.has(ref.split('/')[0]!));
+      if (via) return [{ finding, experiment: q, via, program: false }];
+    }
     return [];
   });
 }
@@ -94,9 +100,4 @@ export function asRun(answer: Answer) {
   const part = structure?.find((p) => p.id === q.program);
   const name = part && 'name' in part ? part.name : q.program;
   return { name, represents };
-}
-
-export function evidenceKind(operation: Entry['operation']) {
-  return operation === 'trace' ? 'Saved recording' : operation === 'test' ? 'Drive test' :
-    operation === 'refine' ? 'Refinement' : operation === 'prove' ? 'Model proof' : 'Model check';
 }

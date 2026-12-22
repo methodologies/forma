@@ -16,12 +16,55 @@
       ]
     },
     {
-      "id": "premise:receipt",
+      "id": "assumption:receipt",
       "meaning": "The provider retains its receipt for every possible retry of this occurrence.",
-      "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record."
+      "failsWhen": "A retry can outlive the receipt or start in a different provider region without the same record.",
+      "refersTo": "prototype/receipt-kept",
+      "bindings": [
+        {
+          "file": "designs/receipt.spock",
+          "term": "const KEEP_RECEIPT = true;",
+          "experiments": [
+            "stable",
+            "reused",
+            "second",
+            "interrupted",
+            "progress"
+          ]
+        },
+        {
+          "file": "implementations/worker.spock",
+          "term": "const KEEP_RECEIPT = true;",
+          "experiments": [
+            "worker",
+            "end-to-end",
+            "restart",
+            "drive"
+          ]
+        }
+      ]
     },
     {
-      "id": "premise:mark-progress",
+      "id": "assumption:one-commit",
+      "meaning": "The provider records an acceptance and its receipt in one commit.",
+      "failsWhen": "An acceptance can count before its receipt can be found, or survive without one.",
+      "bindings": [
+        {
+          "file": "designs/receipt.spock",
+          "term": "Self { ..self, waiting: true, accepted: count, remembered: key }",
+          "experiments": [
+            "stable",
+            "expired",
+            "reused",
+            "second",
+            "interrupted",
+            "progress"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assumption:mark-progress",
       "meaning": "If the mark is repeatedly enabled it will eventually run. A send that stays enabled will also run.",
       "failsWhen": "Interruptions always win at exactly the point where the queue could be marked.",
       "bindings": [
@@ -35,7 +78,7 @@
       ]
     },
     {
-      "id": "premise:sequential",
+      "id": "assumption:sequential",
       "meaning": "One worker handles a single reminder. It submits and marks in order. Reopening the stores loses only the in-memory request and reply.",
       "failsWhen": "Two workers can submit concurrently, a filesystem write can tear, or a delayed attempt can cross an occurrence boundary.",
       "bindings": [
@@ -47,7 +90,8 @@
             "volatile-key"
           ]
         }
-      ]
+      ],
+      "refersTo": "prototype/one-worker"
     }
   ]
 }

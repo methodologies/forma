@@ -1,0 +1,22 @@
+{
+  "title": "One movement and one obligation per shipment",
+  "statement": "Each collected shipment accounts for one stock movement and one obligation to invoice, however often its collection is reported.",
+  "behaviours": [
+    "collection",
+    "repeated-report"
+  ],
+  "assumes": [
+    "one-commit",
+    "receipt-lasts",
+    "same-shipment"
+  ],
+  "origin": "requirement",
+  "rationale": "A second movement would lose stock. A second obligation could bill the customer twice.",
+  "intent": [
+    {
+      "record": "behavior:collect-shipment",
+      "check": "one-obligation",
+      "relationship": "formalises"
+    }
+  ]
+}

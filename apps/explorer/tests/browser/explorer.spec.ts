@@ -26,7 +26,7 @@ test.beforeAll(async () => {
   run('init', 'delivery', '--area', 'worker/forma', '--example');
   run('run', 'forma/delivery', '--name', 'lost-reply');
   run('find', 'forma/delivery', 'remember', '--on', 'once,retry,forget',
-    '--conclusion', 'A lost reply must leave the key intact.', '--because', 'The fault applies the change twice.',
+    '--conclusion', 'A lost reply must leave the key intact.', '--because', 'The fault applies the change twice.\nThe key stops the second change.',
     '--reopen', 'The key can expire.');
   run('link', 'forma/delivery', 'behavior:reminder-fires-time-once-even:fires-once-after-restart',
     '--on', 'once', '--because', 'A missing reply can trigger a retry.', '--limits', 'Delivery to a person is outside this model.');
@@ -46,6 +46,8 @@ test('offline findings open exact evidence, history controls and a paired counte
   await expect(sections(page).getByText('Findings')).toHaveCount(0);
   await page.getByRole('link', { name: /lost reply must leave/ }).click();
   await expect(page.getByRole('heading', { name: /lost reply must leave/ })).toBeVisible();
+  // A page keeps the lines of its author.
+  await expect(page.locator('.finding .writing').first()).toHaveText(/change twice\.\nThe key stops/, { useInnerText: true });
   await page.locator('.evidenceList button').filter({ hasText: 'retry · run' }).click();
   await expect(page.getByRole('button', { name: /Run lost-reply ·/ })).toBeVisible();
   await expect(page).toHaveURL(/run=lost-reply/);
@@ -57,6 +59,9 @@ test('offline findings open exact evidence, history controls and a paired counte
   await expect(page.locator('.stepCount')).toHaveText('4 / 4');
   await page.getByRole('link', { name: 'Compare run' }).click();
   await expect(page.getByText('First difference · step 2')).toBeVisible();
+  const limits = page.getByRole('button', { name: 'Scope and limits' });
+  for (const side of [0, 1]) await limits.nth(side).press('Enter');
+  await expect(page.locator('.compareAnswer')).toContainText([/Fails when A retry can arrive after the key expires/, /No assumption is named here\./]);
   await page.getByRole('checkbox', { name: 'Link steps' }).press('Space');
   await expect(page.getByRole('slider')).toHaveCount(2);
   await page.getByRole('slider', { name: 'Right step' }).press('End');
@@ -66,6 +71,97 @@ test('offline findings open exact evidence, history controls and a paired counte
   await expect(page.locator('.stepCount')).toHaveText('4 / 4');
   expect(requests).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('an answer puts the exact property under the author’s words, with its values and the fault that broke it', async ({ page }) => {
+  await page.goto(url + '#theory=forma%2Fdelivery&view=experiments&experiment=once');
+  const main = page.locator('.experiment'), exact = main.locator('.exact');
+  await expect(main.locator('.eyeline').first()).toContainText('Under test · Proposal · once');
+  await expect(exact).toHaveCount(1);
+  await expect(exact).toContainText('invariant · Server::at_most_once');
+  await expect(exact).toContainText('One request changes the server at most once');
+  await expect(exact.locator('pre')).toHaveText('fn at_most_once(self) -> Bool { self.changes <= 1 }');
+  const label = (name: string) => main.locator('.labelled').filter({ has: page.locator('dt', { hasText: name }) });
+  await expect(label('Values')).toContainText('REMEMBER = true');
+  await expect(label('Assumes')).toContainText('Fails when A retry can arrive after the key expires');
+  await expect(main.locator('.control .caption')).toHaveText([/^Witness · retry reaches Server::after_loss at step \d$/, 'Fault · forget breaks Server::at_most_once at step 4']);
+  await exact.getByRole('link', { name: 'forget' }).click();
+  await expect(main.locator('.eyeline').first()).toContainText('Expected to fail · Deliberate fault · forget');
+  await expect(label('Values')).toContainText('REMEMBER = false');
+  // The fault takes the protection away, so it rests on nothing.
+  await expect(label('Assumes')).toContainText('No assumption is named here.');
+  // A step moves through the history alone. It has no source to search.
+  await page.evaluate(() => {
+    const { matchAll } = String.prototype;
+    String.prototype.matchAll = function (pattern) {
+      document.body.dataset.searched = 'yes';
+      return matchAll.call(this, pattern);
+    };
+  });
+  await page.getByRole('button', { name: 'Next step', exact: true }).click();
+  await expect(page.locator('.stepCount')).toHaveText('2 / 4');
+  await expect(page.locator('body')).not.toHaveAttribute('data-searched');
+});
+
+test('a narrowed search, an open question and an edited expectation stay in front of the answer', async ({ page }) => {
+  const dir = join(root, 'narrowed'), folder = join(dir, 'forma/delivery');
+  mkdirSync(dir);
+  const forma = (...args: string[]) => execFileSync(process.execPath, [cli, '--project', dir, ...args]);
+  forma('init', 'delivery', '--example');
+  const source = join(folder, 'designs/delivery.spock');
+  writeFileSync(source, readFileSync(source, 'utf8').replace('    fn after_loss', '    fn untried(self) -> Bool { self.attempts < 1 }\n    fn after_loss') +
+    'model capped {\n    ..forget;\n    constraints = [Server::untried];\n}\nmodel aimed {\n    ..delivery;\n    invariants = [Server::untried];\n    constraints = [Server::at_most_once];\n}\n');
+  const once = JSON.parse(readFileSync(join(folder, 'analysis/once.json'), 'utf8'));
+  writeFileSync(join(folder, 'analysis/capped.json'), JSON.stringify({ ...once, target: 'capped', examines: undefined, assumes: undefined }));
+  writeFileSync(join(folder, 'analysis/aimed.json'), JSON.stringify({ ...once, target: 'aimed', examines: undefined, assumes: undefined,
+    control: { for: 'once', kind: 'fault', name: 'Server::untried' } }));
+  const fault = join(folder, 'analysis/forget.json');
+  const { control, ...ordinary } = JSON.parse(readFileSync(fault, 'utf8'));
+  writeFileSync(fault, JSON.stringify(ordinary));
+  const vocabulary = join(folder, 'vocabulary.json');
+  writeFileSync(vocabulary, readFileSync(vocabulary, 'utf8').replace(/"failsWhen": .*/, ''));
+  forma('run', 'delivery', 'capped', '--name', 'capped');
+  forma('find', 'delivery', 'narrow', '--on', 'capped', '--conclusion', 'The server changes once.', '--because', 'Nothing broke it.', '--reopen', 'A second key.');
+  const at = '#theory=forma%2Fdelivery&view=';
+  const read = async (out: string, experiment: string) => page.goto(pathToFileURL(await exportReading({ project: dir, destination: join(root, out) })).href +
+    at + 'experiments&experiment=' + experiment);
+  await read('capped-page', 'capped');
+  const answer = page.locator('.answer'), main = page.locator('.experiment');
+  await expect(answer).toContainText('no counterexample');
+  await expect(answer).toContainText('Where Server::untried is false, the search goes no further');
+  await expect(main).toContainText('Nothing here breaks Server::at_most_once today');
+  await expect(main.locator('.labelled').filter({ hasText: 'state constraint' }).locator('pre')).toContainText('self.attempts < 1');
+  // The conclusion says both, for a reader who never opens the experiment.
+  const cited = page.locator('.finding .pin');
+  await page.goto(page.url().split('#')[0] + at + 'findings');
+  await expect(cited).toContainText('Where Server::untried is false, the search goes no further');
+  await expect(cited).toContainText('Nothing here breaks Server::at_most_once today');
+  // A fault aimed at another property is no support, and the page says so.
+  forma('run', 'delivery', 'once', 'aimed', '--name', 'aimed');
+  await read('aimed-page', 'once');
+  const aimed = main.locator('.control').filter({ hasText: 'aimed breaks Server::untried' });
+  await expect(aimed.locator('.asideText')).toHaveText('This fault is meant to break Server::untried, which once does not check.');
+  await expect(aimed.locator('.citation')).toContainText('counterexamplerestricted by Server::at_most_once');
+  // An assumption that nothing could end is as open as a promise that
+  // nothing has broken.
+  await page.goto(page.url().split('#')[0] + at + 'models&subject=assumption:retention');
+  await expect(page.getByRole('main')).toContainText('Nothing says what would make this assumption false. Add failsWhen.');
+  await page.goto(page.url().split('#')[0] + '#view=review');
+  await expect(page.locator('h3').filter({ hasText: /^(Results|Assumptions|Faults)/ }))
+    .toHaveText(['Results nothing has broken', 'Faults aimed at another property', 'Assumptions that nothing could end']);
+  forma('run', 'delivery', 'forget', '--name', 'refuted');
+  writeFileSync(fault, JSON.stringify({ ...ordinary, expect: 'counterexample' }));
+  forma('run', 'delivery', 'forget', '--name', 'accepted');
+  await read('expected-page', 'forget');
+  await page.goto(page.url().split('#')[0] + at + 'findings');
+  await expect(cited).toContainText('the search goes no further');
+  await expect(cited).not.toContainText('Nothing here breaks');
+  await page.goto(page.url().split('#')[0] + at + 'experiments&experiment=forget');
+  await expect(answer).toContainText('as expected at recording');
+  await expect(main.locator('.notice')).toContainText('The expectation changed. Run refuted expected no-counterexample and found counterexample Server::at_most_once.');
+  await main.locator('.notice').getByRole('link', { name: 'Run refuted' }).click();
+  await expect(answer).toContainText('expected no-counterexample at recording');
+  expect(control.name).toBe('Server::at_most_once');
 });
 
 test('a finding offers its complete draft for each Intent layer without updating the collection', async ({ page }) => {
@@ -93,8 +189,10 @@ test('source bindings and Check scope remain visible across areas and text searc
   await sections(page).getByText('Intent').click();
   await expect(page.getByText(/Delivery to a person/)).toBeVisible();
   await expect(page.getByText(/restart.test.js/)).toBeVisible();
+  // The editor of a Markdown file wrapped these lines, not their author.
+  await expect(page.getByRole('main')).toHaveText(/If the app is closed at that time/, { useInnerText: true });
   await sections(page).getByText('Models').click();
-  await expect(page.locator('.source .bound')).toContainText('const REMEMBER = true');
+  await expect(page.locator('.source .bound')).toContainText('fn at_most_once(self)');
   await expect(page.getByText('Meanings elsewhere')).toBeVisible();
   await page.getByRole('link', { name: 'worker/delivery' }).click();
   await expect(page.locator('.breadcrumb')).toHaveText('worker/delivery');
@@ -109,11 +207,28 @@ test('source bindings and Check scope remain visible across areas and text searc
 test('review keeps intentional gaps apart from work and follows them to the right theory', async ({ page }) => {
   await page.goto(reminders + '#view=review');
   await expect(page.getByRole('heading', { name: 'No outstanding review' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Joining refinements' })).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Comparisons that end at another' })).toHaveCount(1);
+  // Only the whole project can say that nothing examines an assumption.
+  await expect(page.locator('main')).toContainText('No experiment or finding in the project examines it.');
+  await expect(page.getByRole('heading', { name: 'Stated and not examined' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Persistent queue · Saved entries survive a stop' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Scheduler · The queue remembers what it saved' })).toBeVisible();
   await page.getByRole('link', { name: 'occurrences · worker' }).click();
-  await expect(page.locator('.boundary')).toContainText('Compare initial states');
+  const boundary = page.locator('.boundary');
+  await expect(boundary).toContainText('Compare their initial states');
+  // An edited model leaves the answer behind. The comparison still ends where
+  // it did.
+  const dir = join(root, 'edited-worker'), worker = join(dir, 'forma/occurrences/implementations/worker.spock');
+  cpSync(new URL('../../../../examples/reminders/', import.meta.url), dir, { recursive: true });
+  writeFileSync(worker, readFileSync(worker, 'utf8') + '// An edit.\n');
+  await page.goto(pathToFileURL(await exportReading({ project: dir, destination: join(root, 'edited-worker-page') })).href + '#view=review');
+  await page.getByRole('link', { name: 'occurrences · worker' }).first().click();
+  await expect(page.locator('.answer')).toContainText('as expected at recording · previous');
+  await expect(boundary).toContainText('Compare their initial states');
+  await page.goto(reminders + '#theory=forma%2Foccurrences');
   await sections(page).getByText('Review').click();
   await expect(page.getByRole('link', { name: 'occurrences · volatile-key' })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('Taken for granted');
   await page.setViewportSize({ width: 320, height: 730 });
   await page.goto(url + '#view=review');
   await expect(page.getByText('Changes to review')).toBeVisible();
@@ -144,12 +259,12 @@ test('a Check without current evidence and a model without observations lead to 
   writeFileSync(source, readFileSync(source, 'utf8').replace('const REMEMBER = true', 'const REMEMBER = false'));
   const path = await exportReading({ project: dir, destination: join(root, 'missing-reading') });
   await page.goto(pathToFileURL(path).href + '#view=review');
-  await expect(page.getByRole('heading', { name: 'Evidence for a Check' })).toBeVisible();
-  await page.getByRole('link', { name: /delivery · \. · behavior:.*:fires-once-after-restart/ }).click();
+  await expect(page.getByRole('heading', { name: 'Linked Checks without a result' })).toBeVisible();
+  await page.getByRole('link', { name: /^delivery · behavior:.*:fires-once-after-restart/ }).click();
   await expect(page).toHaveURL(/view=intent&link=/);
   await expect(page.getByRole('main')).toContainText('A missing reply can trigger a retry.');
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Conformance', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Models nobody observed' })).toBeVisible();
   await page.getByRole('link', { name: 'delivery · sender' }).click();
   await expect(page).toHaveURL(/view=models&model=sender/);
   await expect(page.getByRole('main')).toContainText('The sending process retries a request.');
@@ -216,6 +331,19 @@ test('Compare and the CLI restore the matching run after a revert and require a 
   await expect(page).toHaveURL(new RegExp('run=' + run + '.*rightRun=' + original));
   await expect(page.getByText('Run lost-reply matches the current execution inputs.')).toBeVisible();
   const runs = 'forma/delivery/runs/';
+  // Two branches can also answer the very same inputs. Both runs count.
+  for (const [folder, name] of [[dir, 'here'], [sibling, 'there']] as const) cliAt(folder, 'run', 'forma/delivery', 'once', '--name', name);
+  cpSync(join(sibling, runs, 'there.json'), join(dir, runs, 'there.json'));
+  const answer = page.locator('.answer'), named = (name: string) => page.locator('.experiment').getByRole('button', { name: new RegExp('Run ' + name + ' ·') });
+  const same = await href('same-inputs');
+  for (const name of ['here', 'there']) {
+    await page.goto(same + 'experiments&experiment=once&run=' + name);
+    await expect(answer).toContainText('as expected at recording · parallel');
+    await expect(named(name)).toContainText('same execution inputs');
+  }
+  await page.goto(same + 'compare&experiment=once&run=here&right=once&rightRun=there');
+  await expect(page.locator('.compareAnswer .caption')).toHaveText(['no counterexample as expected · parallel', 'no counterexample as expected · parallel']);
+  await expect(page.getByRole('main')).not.toContainText('matches the current execution inputs');
   cpSync(join(sibling, runs, other + '.json'), join(dir, runs, other + '.json'));
   // The restored source still matches. A third change leaves two
   // independent histories and no current execution to choose between.
@@ -226,6 +354,9 @@ test('Compare and the CLI restore the matching run after a revert and require a 
   expect(refused.status).toBe(1);
   expect(JSON.parse(refused.stdout).error).toMatch(/Parallel runs/);
   const merged = await href('parallel-reading');
+  await page.goto(merged + 'experiments&experiment=retry&run=' + other);
+  await expect(answer).toContainText('as expected at recording · parallel');
+  await expect(named(other)).not.toContainText('same execution inputs');
   await page.goto(merged + comparison + '&run=2');
   await expect(page.getByRole('region', { name: 'History comparison' })).toHaveCount(0);
   await page.goto(merged + comparison);
@@ -253,10 +384,15 @@ test('a changed Intent paragraph leaves the saved section and its test reachable
   await page.goto(pathToFileURL(path).href + '#theory=forma%2Foccurrences&view=intent');
   const main = page.getByRole('main');
   await expect(main).toContainText('Changed section');
-  await expect(main).toContainText('with the original due time');
-  await expect(main).not.toContainText('marked as late');
+  // The sentence that changed stands there twice, as it was and as it is.
+  const notice = main.locator('.notice');
+  await expect(notice).toContainText('marked as late');
+  await expect(notice).toContainText('with the original due time');
+  await expect(notice).not.toContainText('Snoozing dismisses');
+  // The file wrapped this sentence, not its author.
+  await expect(notice).toContainText(/arrives when the app next starts, marked as late/, { useInnerText: true });
   await page.getByRole('button', { name: 'Check at the time of linking' }).click();
-  await expect(main).toContainText('marked as late');
+  await expect(page.getByRole('group', { name: 'Check at the time of linking' })).toContainText('marked as late');
   await main.getByRole('link', { name: 'tests/reminders/snooze.test.js' }).first().click();
   await expect(main).toContainText('tied test');
   await page.goBack();
@@ -269,9 +405,10 @@ test('unanswered experiments use the quoted command from review and blocked inpu
   mkdirSync(dir);
   const area = 'worker pool/forma';
   execFileSync(process.execPath, [cli, '--project', dir, 'init', 'delivery', '--example', '--area', area]);
+  const open = async (out: string, hash: string) =>
+    page.goto(pathToFileURL(await exportReading({ project: dir, destination: join(root, out) })).href + hash);
   const select = async (out: string) => {
-    const target = await exportReading({ project: dir, destination: join(root, out) });
-    await page.goto(pathToFileURL(target).href + '#theory=' + encodeURIComponent(area + '/delivery') + '&view=experiments');
+    await open(out, '#theory=' + encodeURIComponent(area + '/delivery') + '&view=experiments');
     await expect(page.locator('.breadcrumb')).toHaveText('worker pool/delivery');
   };
   await select('pending');
@@ -280,8 +417,24 @@ test('unanswered experiments use the quoted command from review and blocked inpu
   await select('blocked');
   await expect(page.locator('.experiment')).toContainText('Restore the input or repair its declaration.');
   await expect(page.locator('.experiment')).toContainText('worker pool/forma/delivery/theory.json · service · file');
-  await expect(page.locator('.experiment')).toContainText('vocabulary.json · premise:retention · bindings[].file');
+  await expect(page.locator('.experiment')).toContainText('vocabulary.json · assumption:retention · bindings[].file');
   await expect(page.locator('.experiment pre.source')).toHaveCount(0);
+  // The declaration still says what it takes for granted.
+  await expect(page.locator('.experiment').getByRole('link', { name: 'retention', exact: true })).toBeVisible();
+  // An unreadable part can hold the one experiment that a list lacks.
+  const review = page.url().split('#')[0] + '#view=review', main = page.getByRole('main');
+  await page.goto(review);
+  await expect(main).toContainText('Part of this project cannot be read. Repair it to see what nobody examined.');
+  writeFileSync(join(dir, area, 'delivery/theory.json'), '{');
+  await open('damaged', '#view=review');
+  await expect(main).toContainText('Part of this project cannot be read.');
+  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('searchbox', { name: 'Search project' }).fill('worker pool/delivery');
+  const hit = page.getByRole('dialog').locator('.searchHit');
+  await expect(hit).toHaveCount(1);
+  await expect(hit).toContainText('worker pool/delivery · blocked');
+  await hit.getByRole('link').press('Enter');
+  await expect(page).toHaveURL(/view=review$/);
 });
 
 test('the original failing reply can contain an action outside the coverage reported by Spock', async ({ page }) => {
@@ -294,7 +447,7 @@ test('the original failing reply can contain an action outside the coverage repo
   await expect(page.locator('.caption').filter({ hasText: 'Driver SHA-256' })).toHaveText(
     /forma\/attempts\/conformance\/driver\.mjs · [a-f0-9]{64}/);
   await source.click();
-  await expect(page.locator('.labelled').filter({ hasText: 'Requested but outside coverage' })).toContainText('Queue::start_late');
+  await expect(page.locator('.labelled').filter({ hasText: 'Requested without agreement' })).toContainText('Queue::start_late');
   await expect(page.locator('.labelled').filter({ hasText: 'No recorded request' })).toContainText('Queue::snooze');
   await page.getByRole('slider').press('Home');
   await expect(page.locator('.state .action')).toHaveText('reset');
@@ -365,6 +518,36 @@ test('a failed detail can be retried within one generation and history loads on 
   } finally { await instance.close(); }
 });
 
+test('an open page outlives every reading the server has let go, and asks for its theory once', async ({ page }) => {
+  const live = join(root, 'open');
+  cpSync(project, live, { recursive: true });
+  const instance = await serve({ project: live, everyMs: 200 });
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/api/theory')) asked.push(r.url()); });
+  try {
+    await instance.ready;
+    await page.goto(instance.url + '&theory=forma%2Fdelivery');
+    await expect(page.locator('h1')).toContainText('Duplicate changes after a lost reply');
+    const devtools = await page.context().newCDPSession(page);
+    const file = join(live, 'forma/delivery/theory.json');
+    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    let last = new URL(asked[0]!).searchParams.get('generation');
+    // The server holds two readings. A third one leaves this page behind.
+    for (const title of ['One', 'Two', 'Three']) {
+      writeFileSync(file, JSON.stringify({ ...doc, title }));
+      const news = await page.waitForResponse(async (r) => r.url().endsWith('/api/status') && (await r.json()).generation !== last, { timeout: 12000 });
+      last = (await news.json()).generation;
+      // The browser may drop whatever no page keeps, at any moment.
+      await devtools.send('HeapProfiler.collectGarbage');
+    }
+    await page.waitForResponse((r) => r.url().endsWith('/api/status'), { timeout: 12000 });
+    await expect(page.locator('h1')).toContainText('Duplicate changes after a lost reply');
+    expect(asked.length).toBe(1);
+    await page.getByRole('button', { name: 'Load new reading' }).click();
+    await expect(page.locator('h1')).toContainText('Three');
+  } finally { await instance.close(); }
+});
+
 test('live mode keeps the selected generation until the reader chooses to refresh', async ({ page }) => {
   const live = join(root, 'live');
   cpSync(project, live, { recursive: true });
@@ -393,10 +576,13 @@ test('a detour keeps the observer separate from the explanation, and returns to 
   await opener.press('Enter');
   const panel = page.getByRole('region', { name: 'Cited answer' });
   await expect(panel).toBeFocused();
-  // A change to a premise leaves the recorded words and scope alone.
-  await expect(panel.locator('.reviewNote')).toContainText('subject forma/attempts#premise:observer');
+  // A change to an assumption leaves the recorded words alone. Today's
+  // words wait beside the judgement that compared them.
+  await expect(panel.locator('.reviewNote')).toContainText('subject forma/attempts#assumption:observer');
   await expect(panel.locator('.reviewed')).not.toContainText('Current statement');
-  await expect(panel.getByText('Current scope and inputs')).toHaveCount(0);
+  await expect(panel).toContainText('Fails when The notifier receives a stable identity for each scheduled occurrence.');
+  await expect(panel).not.toContainText('A request adds, drops or changes a field');
+  await expect(panel.getByRole('button', { name: 'Current scope and inputs' })).toHaveCount(1);
   await expect(panel.locator('.answer')).toBeInViewport();
   const visits = await page.evaluate(() => history.length);
   await panel.getByRole('slider').press('End');
@@ -502,7 +688,7 @@ test('review distinguishes a repeated Check by its saved Intent owner and goes t
   }
   const output = await exportReading({ project: dir, destination: join(root, 'two-checks') });
   await page.goto(pathToFileURL(output).href + '#view=review');
-  await expect(page.getByRole('link', { name: 'link · . · ' + id })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'link · ' + id })).toBeVisible();
   const other = page.getByRole('link', { name: 'link · ' + owner + ' · ' + id });
   await expect(page.getByText("forma --project . handoff --intent-root 'worker app' '" + id + "'", { exact: true })).toBeVisible();
   await other.click();
@@ -514,15 +700,19 @@ test('review distinguishes a repeated Check by its saved Intent owner and goes t
 test('a confirmed interpretation leaves the saved statement and the reason for review visible', async ({ page }) => {
   const copy = join(root, 'reviewed');
   cpSync(project, copy, { recursive: true });
+  const forma = (...args: string[]) => execFileSync(process.execPath, [cli, '--project', copy, ...args]);
   const file = join(copy, 'forma/delivery/analysis/once.json');
   const original = JSON.parse(readFileSync(file, 'utf8'));
   const statement = 'Two attempts by one client make at most one change.';
   const limit = 'No other client can send a request in this experiment.';
   writeFileSync(file, JSON.stringify({ ...original, statement, limits: [limit] }));
-  for (const [kind, id] of [['experiment', 'once'], ['finding', 'remember']]) {
-    execFileSync(process.execPath, [cli, '--project', copy, 'confirm', 'forma/delivery', kind!, id!,
-      '--because', 'The retry already belongs to one client.', '--by', 'Sam']);
-  }
+  // Before anybody judges it, the review shows both sentences.
+  await page.goto(pathToFileURL(await exportReading({ project: copy, destination: join(root, 'open-page') })).href + '#view=review');
+  const item = page.locator('main section').filter({ hasText: 'experiment · limits, statement' }).first();
+  await expect(item.locator('.labelled').filter({ hasText: 'Statement as run' }).first()).toContainText(original.statement);
+  await expect(item.locator('.labelled').filter({ hasText: 'Statement now' }).first()).toContainText(statement);
+  for (const [kind, id] of [['experiment', 'once'], ['finding', 'remember']])
+    forma('confirm', 'forma/delivery', kind!, id!, '--because', 'The retry already belongs to one client.', '--by', 'Sam');
   const saved = await exportReading({ project: copy, destination: join(root, 'reviewed-page') });
   await page.goto(pathToFileURL(saved).href + '#theory=forma%2Fdelivery&view=findings');
   await expect(page.locator('.finding .reviewNote').first()).toContainText('Confirmed by Sam');
@@ -533,11 +723,50 @@ test('a confirmed interpretation leaves the saved statement and the reason for r
   await expect(page.locator('.inset .reviewed')).toContainText(limit);
   await expect(page.locator('.inset .experiment')).toContainText(original.limits[0]);
   await expect(page.locator('.inset .reviewed')).toContainText('The retry already belongs to one client.');
+  // A second edit opens the scope and a binding. What the review settled is
+  // named, and its two versions stay within reach.
+  const scope = 'One request and at most two attempts.', vocabulary = join(copy, 'forma/delivery/vocabulary.json');
+  writeFileSync(file, JSON.stringify({ ...original, statement, scope, limits: [limit] }));
+  writeFileSync(vocabulary, readFileSync(vocabulary, 'utf8').replace('at_most_once(self) -> Bool', 'at_most_once(self)'));
+  const edited = pathToFileURL(await exportReading({ project: copy, destination: join(root, 'edited-page') })).href;
+  await page.goto(edited + '#theory=forma%2Fdelivery&view=experiments&experiment=once');
+  const notice = page.locator('.experiment .notice').first();
+  await expect(notice).toContainText('Scope now' + scope);
+  await expect(notice).toContainText('subject forma/delivery#property:one-changeBindings changed');
+  await expect(notice).toContainText(/Settled on [-0-9]+ UTC by Sam · experiment · limits, statement · The retry already belongs to one client\./);
+  await expect(notice).not.toContainText(statement);
+  await page.getByRole('button', { name: 'Reworded since this run' }).click();
+  const reworded = page.getByRole('group', { name: 'Reworded since this run' });
+  await expect(reworded).toContainText('Statement now' + statement);
+  // The next run is made under these words, and they change again.
+  forma('run', 'forma/delivery', 'once', '--name', 'second');
+  const newer = { ...original, statement: 'One client and two attempts make at most one change.', limits: [limit] };
+  writeFileSync(file, JSON.stringify({ ...newer, scope }));
+  forma('confirm', 'forma/delivery', 'experiment', 'once', '--because', 'The sentence still says the same.');
+  writeFileSync(file, JSON.stringify({ ...newer, scope: 'One request.' }));
+  const twice = pathToFileURL(await exportReading({ project: copy, destination: join(root, 'twice-edited-page') })).href +
+    '#theory=forma%2Fdelivery&view=experiments&experiment=once';
+  const main = page.locator('.experiment'), command = main.locator('pre.source').filter({ hasText: 'forma --project' });
+  await page.goto(twice);
+  await expect(notice).toContainText('Scope as run' + scope);
+  await expect(main).toContainText('Current experiment · review');
+  await expect(command).toHaveCount(1);
+  await page.getByRole('button', { name: 'Reworded since this run' }).click();
+  await expect(reworded).toContainText('Statement as run' + statement);
+  // The first run was made under other words. Its page quotes none from the
+  // second one, and it asks for nothing.
+  await page.goto(twice + '&run=lost-reply');
+  await expect(page.locator('.answer')).toContainText('as expected at recording · historical');
+  await expect(notice).toContainText('experiment · scope');
+  await expect(notice).not.toContainText('as run');
+  await expect(main).not.toContainText('Current experiment ·');
+  await expect(command).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Reworded since this run' })).toHaveCount(0);
 });
 
 test('a link opens the named run of an experiment with a distinct statement and result', async ({ page }) => {
   await page.goto(reminders + '#theory=forma%2Fattempts&view=experiments&experiment=duplicate&run=retry-after-stop');
-  await expect(page.locator('.experiment .eyeline').first()).toContainText('Under test · duplicate');
+  await expect(page.locator('.experiment .eyeline').first()).toContainText('Expected to fail · Existing behaviour · duplicate');
   await expect(page.locator('.experiment h2').first()).toHaveText('The scheduler sends at most one request per occurrence.');
   await expect(page.locator('.experiment .answer')).toContainText('counterexample');
   await page.getByRole('link', { name: 'Compare run' }).click();
@@ -565,12 +794,53 @@ test('a loop, two witnesses and the exact source of a bound term are independent
   await expect(page.locator('.commonRun')).toHaveCount(0);
 });
 
+test('a long history counts the steps its list leaves out and ends with the loop', async ({ page }) => {
+  const dir = join(root, 'ring'), folder = join(dir, 'forma/ring');
+  for (const name of ['designs', 'analysis']) mkdirSync(join(folder, name), { recursive: true });
+  writeFileSync(join(folder, 'theory.json'), JSON.stringify({ format: 4, title: 'A ring',
+    models: [{ id: 'ring', file: 'designs/ring.spock', meaning: 'A counter goes up and falls back.' }] }));
+  writeFileSync(join(folder, 'designs/ring.spock'), `struct Ring { n: Nat }
+impl Ring {
+    action start() -> Ring { Ring { n: 1 } }
+    action tick(self) -> Ring { require self.n < 71; Self { n: self.n + 1 } }
+    action back(self) -> Ring { require self.n == 71; Self { n: 66 } }
+    action next(self) -> Ring { any { self.tick(), self.back() } }
+    fn finishes() -> Temporal { eventually(fn(s: Ring) { s.n > 71 }) }
+}
+model ring {
+    init = Ring::start;
+    next = Ring::next;
+    fairness = [weakly_fair(Ring::next)];
+    properties = [Ring::finishes];
+    deadlock = false;
+}
+`);
+  writeFileSync(join(folder, 'analysis/ends.json'), JSON.stringify({ statement: 'The counter finishes.', operation: 'check',
+    model: 'ring', target: 'ring', expect: 'counterexample', scope: 'One counter.', limits: ['No clock.'] }));
+  execFileSync(process.execPath, [cli, '--project', dir, 'run', 'ring', '--name', 'first']);
+  const where = pathToFileURL(await exportReading({ project: dir, destination: join(root, 'ring-page') })).href +
+    '#theory=forma%2Fring&view=experiments&experiment=ends';
+  const rail = page.getByRole('group', { name: 'History steps' }), fair = 'Assumes weak fairness · Ring::next';
+  await page.goto(where);
+  await expect(page.locator('.labelled').filter({ hasText: /^Fairness/ })).toContainText(fair);
+  await expect(rail.locator('.caption')).toHaveText('31 later steps');
+  await expect(rail.getByRole('button').last()).toHaveText('40Ring::tick');
+  await page.goto(where + '&run=first&path=1&step=22');
+  await expect(rail.locator('.caption')).toHaveText(['1 earlier step', '10 later steps']);
+  await page.getByRole('slider').press('End');
+  await expect(rail.locator('.caption')).toHaveText('50 earlier steps');
+  await expect(rail.getByRole('button').last()).toHaveText('↰Ring::back to step 66');
+  await page.getByRole('link', { name: 'Compare run' }).click();
+  await page.getByRole('button', { name: 'Scope and limits' }).first().press('Enter');
+  await expect(page.locator('.compareAnswer').first()).toContainText(fair);
+});
+
 test('a shared subject preserves distinct meanings in different folders', async ({ page }) => {
   const project = fileURLToPath(new URL('../../../../examples/todos/', import.meta.url));
   const file = await exportReading({ project, destination: join(root, 'todos') });
   await page.goto(pathToFileURL(file).href);
   await page.getByRole('link', { name: 'Subjects' }).click();
-  await page.getByRole('link', { name: 'claim:never-reappears' }).click();
+  await page.getByRole('link', { name: 'property:never-reappears' }).click();
   await expect(page.locator('.passage')).toHaveCount(2);
   await expect(page.locator('.passage').first()).toContainText('visible again on that device');
   await expect(page.locator('.passage').last()).toContainText('live again on the server');
@@ -578,6 +848,8 @@ test('a shared subject preserves distinct meanings in different folders', async 
   await expect(page.locator('.breadcrumb')).toHaveText('device/offline-deletion');
   await page.goBack();
   await expect(page.locator('.passage')).toHaveCount(2);
+  await page.goto(url + '#view=subjects&subject=assumption:retention');
+  await expect(page.locator('.passage')).toContainText([/Fails when A retry can arrive/, /Fails when A retry can arrive/]);
 });
 
 test('a missing address cannot silently select a different theory, answer or step', async ({ page }) => {
@@ -608,7 +880,9 @@ test('a changed source leads from the historical result to the first different l
   await page.getByRole('button', { name: /^Experiments \d/ }).click();
   await expect(page.locator('main .passage')).toHaveCount(3);
   await page.getByRole('link', { name: 'experiment · filter-list' }).click();
-  await expect(page.locator('.answer')).toContainText('historical');
+  await expect(page.locator('.answer')).toContainText('as expected at recording · previous');
+  await expect(page.locator('.experiment')).toContainText('Current experiment · stale');
+  await expect(page.locator('.experiment pre.source').first()).toHaveText('forma --project . trial device/offline-deletion filter-list');
   const first = page.locator('.firstChange');
   await expect(first).toContainText('since run delayed-list');
   await expect(first.locator('dd').first()).not.toContainText('!self.committed');
@@ -640,7 +914,7 @@ test('Files separates direct Check links and provisional effects and restores th
   await expect(list).toContainText('forma/components/scheduler/behaviours/retry.json');
   await expect(list).toContainText('forma/system.json');
   await expect(list).toContainText('forma/attempts/conformance/after-stop.json');
-  await expect(list).toContainText('premise:after-send · watch, premise:observer · watch');
+  await expect(list).toContainText('assumption:after-send · watch, assumption:observer · watch');
   await declarations.press('Enter');
   await expect(page.locator('main .passage')).toHaveCount(9);
   await expect(page.getByRole('heading', { name: 'Findings that depend on the result' })).toBeVisible();
@@ -672,7 +946,7 @@ test('a reader can follow the reason for a proposal to the actual app and return
   await earlier.click();
   await expect(page).toHaveURL(/finding=same-requests/);
   await page.getByRole('button', { name: /after-stop · run same-requests/ }).click();
-  await expect(page.getByRole('region', { name: 'Cited answer' })).toContainText('Peak candidate states at a step · 2');
+  await expect(page.getByRole('region', { name: 'Cited answer' })).toContainText('Up to 2 model states fit the same step');
   await page.goBack();
   await page.goBack();
   await expect(earlier).toBeFocused();
@@ -735,6 +1009,18 @@ test('project search returns focus on dismissal and finds a driver by its watche
   await expect(page.getByRole('dialog').getByRole('link', { name: 'drive', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(control).toBeFocused();
+  // A component has terms of its own.
+  await control.press('Enter');
+  const meaning = 'One occasion on which a reminder is due';
+  await page.getByRole('searchbox', { name: 'Search project' }).fill(meaning);
+  const needs = page.getByRole('checkbox', { name: 'Only theories needing review' });
+  await needs.press('Space');
+  await expect(page.getByRole('dialog').getByRole('status')).toHaveText('No matching entries.');
+  await needs.press('Space');
+  await page.getByRole('dialog').getByRole('link', { name: 'Occurrence', exact: true }).press('Enter');
+  await expect(page).toHaveURL(/view=system&part=scheduler/);
+  await page.getByRole('button', { name: 'Vocabulary' }).press('Enter');
+  await expect(page.getByRole('main')).toContainText(meaning);
   await page.getByRole('button', { name: 'Help' }).press('Enter');
   await expect(page.getByRole('dialog')).toContainText('Drive tests');
   await page.keyboard.press('Escape');
@@ -760,7 +1046,7 @@ test('the bound line is addressable and unavailable readings keep their saved me
   await expect(page.getByText(/This is the saved wording/)).toBeVisible();
   await expect(page.locator('.writing')).toContainText('restart.test.js');
   await page.goto(newUrl + '#theory=forma%2Fdelivery&view=experiments&experiment=retry&run=lost-reply');
-  await expect(page.getByText('historical', { exact: true })).toBeVisible();
+  await expect(page.getByText('previous', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Source as run/ }).click();
   await expect(page.locator('.source').first()).not.toContainText('local edit');
   await page.getByRole('link', { name: 'Current model' }).click();
@@ -842,10 +1128,10 @@ test('theory scope persists between directories and an item keeps its complete r
   await expect(link).toBeVisible();
   await nav.getByText('Subjects').click();
   await expect(page).toHaveURL(/scope=forma%2Foccurrences/);
-  await expect(page.locator('main')).not.toContainText('premise:after-send');
+  await expect(page.locator('main')).not.toContainText('assumption:after-send');
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(page.locator('.terms').first()).toContainText('claim:one-request');
-  await expect(page.locator('main')).toContainText('premise:after-send');
+  await expect(page.locator('.terms').first()).toContainText('property:one-request');
+  await expect(page.locator('main')).toContainText('assumption:after-send');
   await expect(page).not.toHaveURL(/scope=/);
 });
 
@@ -1092,8 +1378,8 @@ test('the component route reaches the notifier and the domain route explains a c
   await expect(page).toHaveURL(/model=requests/);
   await expect(page.locator('.fileSource')).toContainText('The notifier receives the reminder ID');
   await expect(page.locator('.fileSource')).toContainText('an occurrence number the notifier never receives');
-  await expect(page.locator('.fileSource').getByRole('link', { name: 'premise:observer' })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Subjects' }).getByRole('link', { name: 'premise:observer' }).click();
+  await expect(page.locator('.fileSource').getByRole('link', { name: 'observer', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Subjects' }).getByRole('link', { name: 'assumption:observer' }).click();
   await expect(page.locator('main')).toContainText('The notifier receives the reminder ID');
   await expect(page.locator('.fileSource h3')).toHaveText('implementations/requests.spock');
   await page.reload();
@@ -1117,13 +1403,13 @@ test('a subject with several model uses keeps its source binding and refuses a l
   const dir = join(root, 'shared-meaning');
   const folder = join(dir, 'forma/history');
   mkdirSync(join(folder, 'designs'), { recursive: true });
-  const subject = 'claim:one-receipt';
+  const subject = 'entity:receipt';
   const models = ['prior', 'current', 'other'].map((id) => {
     const file = 'designs/' + id + '.spock';
     writeFileSync(join(folder, file), '// One receipt per occurrence');
     return { id, file, meaning: 'A receipt per occurrence.', uses: id === 'other' ? [] : [subject] };
   });
-  writeFileSync(join(folder, 'theory.json'), JSON.stringify({ format: 3, title: 'Receipts', models }));
+  writeFileSync(join(folder, 'theory.json'), JSON.stringify({ format: 4, title: 'Receipts', models }));
   mkdirSync(join(folder, 'analysis'));
   writeFileSync(join(folder, 'analysis/retry.json'), JSON.stringify({
     statement: 'A retry keeps its receipt.', scope: 'One retry.', limits: ['No simultaneous requests.'],
@@ -1134,7 +1420,7 @@ test('a subject with several model uses keeps its source binding and refuses a l
     bindings: [{ file: 'designs/current.spock', term: 'One receipt', experiments: ['retry'] }],
   }] }));
   const url = pathToFileURL(await exportReading({ project: dir, destination: join(root, 'use-links') })).href;
-  const where = url + '#theory=forma%2Fhistory&view=models&subject=claim%3Aone-receipt';
+  const where = url + '#theory=forma%2Fhistory&view=models&subject=entity%3Areceipt';
   await page.goto(where);
   await expect(page.locator('.fileSource h3')).toHaveText('designs/current.spock');
   await page.getByRole('link', { name: 'prior', exact: true }).click();
@@ -1146,22 +1432,22 @@ test('a subject with several model uses keeps its source binding and refuses a l
   await expect(page.locator('.fileSource h3')).toHaveText('designs/current.spock');
 });
 
-test('a declared file leads to its premise and model before the first experiment', async ({ page }) => {
+test('a declared file leads to its assumption and model before the first experiment', async ({ page }) => {
   const dir = join(root, 'unconsumed');
   const folder = join(dir, 'forma/refunds');
   mkdirSync(join(folder, 'designs'), { recursive: true });
   writeFileSync(join(dir, 'policy.md'), 'One refund per occurrence.');
-  writeFileSync(join(folder, 'theory.json'), JSON.stringify({ format: 3, title: 'Refunds',
+  writeFileSync(join(folder, 'theory.json'), JSON.stringify({ format: 4, title: 'Refunds',
     models: [{ id: 'ledger', file: 'designs/fees.spock', meaning: 'A complaint opens one entry.' }] }));
   writeFileSync(join(folder, 'designs/fees.spock'), '// Ledger entries');
   writeFileSync(join(folder, 'vocabulary.json'), JSON.stringify({
-    subjects: [{ id: 'premise:duplicate', meaning: 'Each complaint names a charge.', watch: ['policy.md'] }],
+    subjects: [{ id: 'assumption:duplicate', meaning: 'Each complaint names a charge.', watch: ['policy.md'] }],
   }));
   const url = pathToFileURL(await exportReading({ project: dir, destination: join(root, 'definitions') })).href;
   await page.goto(url + '#view=files');
   await page.getByRole('link', { name: 'policy.md' }).click();
   await expect(page.locator('main')).toContainText('No experiments are linked');
-  await page.getByRole('link', { name: 'premise:duplicate' }).click();
+  await page.getByRole('link', { name: 'assumption:duplicate' }).click();
   await expect(page.locator('main')).toContainText('Each complaint names a charge.');
   await expect(page.locator('.fileSource')).toHaveCount(0);
   await page.getByRole('link', { name: 'Browse the theory’s models' }).click();
@@ -1224,8 +1510,8 @@ test('named branches scope all five directories and offer siblings at the bottom
     await expect(page.locator('.branchPath')).toContainText('Progress');
     if (name === 'Checks') await expect(page.locator('.term')).toHaveCount(1);
     if (name === 'Subjects') {
-      await expect(page.locator('main')).toContainText('premise:receipt');
-      await expect(page.locator('main')).not.toContainText('premise:observer');
+      await expect(page.locator('main')).toContainText('assumption:receipt');
+      await expect(page.locator('main')).not.toContainText('assumption:observer');
     }
   }
   await page.reload();
@@ -1247,9 +1533,9 @@ test('large lists keep a bounded page and restore it after inspecting a file', a
   const rows = page.locator('.files tbody tr');
   const pager = page.locator('.pager').first();
   await expect(rows).toHaveCount(12);
-  await expect(pager).toContainText('1–12 of 66');
+  await expect(pager).toContainText('1–12 of 78');
   await pager.getByRole('link', { name: 'Next' }).click();
-  await expect(pager).toContainText('13–24 of 66');
+  await expect(pager).toContainText('13–24 of 78');
   const first = rows.first().getByRole('link');
   const text = await first.innerText();
   await first.click();
@@ -1258,9 +1544,9 @@ test('large lists keep a bounded page and restore it after inspecting a file', a
   await expect(first).toBeFocused();
   await expect(first).toHaveText(text);
   await page.reload();
-  await expect(pager).toContainText('13–24 of 66');
+  await expect(pager).toContainText('13–24 of 78');
   await pager.getByRole('link', { name: 'Previous' }).click();
-  await expect(pager).toContainText('1–12 of 66');
+  await expect(pager).toContainText('1–12 of 78');
 });
 
 test('header search reaches another branch and the original project file on a phone', async ({ page }) => {

@@ -16,7 +16,41 @@
       ]
     },
     {
-      "id": "claim:never-reappears",
+      "id": "assumption:commit-first",
+      "meaning": "After the device reconnects, the server commits the deletion before any delayed list reply arrives.",
+      "failsWhen": "A reply can reach the device while its deletion is still waiting to be sent.",
+      "bindings": [
+        {
+          "file": "designs/device.spock",
+          "term": "require self.pending && (!self.local_deleted || self.committed);",
+          "experiments": [
+            "replace-list",
+            "filter-list",
+            "late-delivery"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assumption:marker-kept",
+      "meaning": "The device keeps its own record of the deletion after the server commits it, and checks every reply against that record.",
+      "failsWhen": "The device clears its record once the server confirms, or someone reinstalls the app.",
+      "dependsOn": [
+        "state:deleted"
+      ],
+      "bindings": [
+        {
+          "file": "designs/device.spock",
+          "term": "const FILTER_DELETED = true;",
+          "experiments": [
+            "filter-list",
+            "late-delivery"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "property:never-reappears",
       "meaning": "After the user deletes this task offline it never becomes visible again on that device.",
       "dependsOn": [
         "state:deleted"

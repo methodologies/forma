@@ -2,17 +2,17 @@
   "statement": "The snoozed occurrence can finish with a second acceptance.",
   "operation": "check",
   "model": "provider",
-  "scope": "One reminder, one snooze, repeated interruptions and sequential sends. Each provider acceptance and its receipt commit together.",
-  "limits": [
-    "Completion is a queue mark. This says nothing about elapsed time or delivery to a person."
-  ],
-  "uses": [
-    "premise:receipt"
-  ],
   "target": "second",
   "control": {
     "for": "stable",
     "kind": "witness",
     "name": "Service::delivered_again"
-  }
+  },
+  "assumes": [
+    "receipt"
+  ],
+  "scope": "One reminder, one snooze, repeated interruptions and sequential sends.",
+  "limits": [
+    "Completion is a queue mark. This says nothing about elapsed time or delivery to a person."
+  ]
 }

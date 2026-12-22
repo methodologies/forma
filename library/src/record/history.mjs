@@ -27,12 +27,12 @@ export function history(theory, decode = readRun) {
   return ordered(records(theory, 'runs', decode));
 }
 
+// Every finding compares its answer with every later run. A transcript can
+// be long, and nothing changes an answer once it has been read.
 const signatures = new WeakMap();
 export function signature(answer) {
-  if (signatures.has(answer)) return signatures.get(answer);
-  const digest = fingerprint(resultFacts(answer));
-  if (Object.isFrozen(answer)) signatures.set(answer, digest);
-  return digest;
+  if (!signatures.has(answer)) signatures.set(answer, fingerprint(resultFacts(answer)));
+  return signatures.get(answer);
 }
 
 function freeze(value) {

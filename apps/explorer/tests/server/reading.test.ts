@@ -1,9 +1,11 @@
 import * as Schema from 'effect/Schema';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, readFileSync, readdirSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, readdirSync, renameSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setting } from './fixtures.ts';
+import { fileURLToPath } from 'node:url';
+import { readProject } from '@forma/library';
+import { setting, type Draft } from './fixtures.ts';
 import * as Effect from 'effect/Effect';
 import * as Deferred from 'effect/Deferred';
 import * as Fiber from 'effect/Fiber';
@@ -12,8 +14,10 @@ import { runtime } from '../../src/server/runtime.ts';
 import { ProjectReader, workerLayer } from '../../src/server/compute.ts';
 import { empty, advance, generations } from '../../src/server/store.ts';
 import { exportReading } from './harness.ts';
+import { observed } from '../../src/domain/histories.ts';
 import { Snapshot } from '../../src/domain/reading.ts';
 import { main } from '../../src/server/cli.ts';
+import { snapshotOf } from '../../src/server/snapshot.ts';
 
 function startReader(t: Parameters<typeof setting>[0]) {
   const worker = ManagedRuntime.make(workerLayer);
@@ -93,6 +97,33 @@ test('the live worker checks the bytes on every read and recovers from damaged r
   assert.equal(after.snapshot.theories[key]?.experiments[0]?.state, 'stale');
 });
 
+test('one unusual record leaves the project readable, and a damaged one is named by its place', async () => {
+  const graph = readProject(fileURLToPath(new URL('../../../../examples/reminders/', import.meta.url))) as Draft;
+  const read = () => Effect.runPromise(snapshotOf(graph));
+  const theory = graph.theories.find((t) => t.key === 'forma/attempts')!;
+  const finding = theory.findings.find((f) => f.id === 'same-requests')!;
+  const names = async () => (await read()).theories[theory.key]!.findings.find((f) => f.id === finding.id)!
+    .pins.map((p) => [p.id, p.review?.statement !== undefined, p.review?.assumptions?.map((a) => a.name)]);
+  assert.deepEqual(await names(), [['after-stop', true, ['observer']], ['after-snooze', true, ['observer']], ['possibilities', true, ['observer']]]);
+  // An earlier release kept each assumption as a bare sentence. The review
+  // around it still reads.
+  Object.assign(finding.pins[0]!.review!, { assumptions: ['The notifier can count calls.'] });
+  assert.deepEqual(await names(), [['after-stop', true, []], ['after-snooze', true, ['observer']], ['possibilities', true, ['observer']]]);
+  // Everything recorded today is in today's form.
+  const answers = Object.values((await read()).theories).flatMap((t) => t.runs).flatMap((r) => r.answers);
+  assert.deepEqual(answers.filter((a) => a.rules?.otherForm).map((a) => a.id), []);
+  // A model can take a step between two lines. It belongs to neither.
+  const saved = theory.runs.flatMap((r) => r.answers).find((a) => a.input.trace)!;
+  const lines = observed(saved.input.trace!.source, saved.native.behavior);
+  saved.native.behavior!.splice(1, 0, { action: 'Queue::tick', args: [], state: { late: 'never' }, line: null });
+  const { behavior } = (await read()).theories[theory.key]!.runs.flatMap((r) => r.answers).find((a) => a.input.trace)!.native;
+  assert.equal(behavior![1]!.line, null);
+  assert.deepEqual(observed(saved.input.trace!.source, behavior), lines);
+  Object.assign(finding, { reopen: 7 });
+  await assert.rejects(read(), { message: 'The Library returned an invalid project reading. ' +
+    'Expected string at theories · forma/attempts · findings · same-requests · reopen.' });
+});
+
 test('Explorer holds exactly two complete generations and rejects mixed sheet identities', async (t) => {
   const { sample, set, key } = setting(t);
   const one = sample();
@@ -143,8 +174,10 @@ test('a worker and the CLI share an index, including live changes and recovery w
 
 test('export is a single, offline, escaped HTML document and refuses collisions or links into the project', async (t) => {
   const { root, project, page, set, key } = setting(t);
-  const title = '</script><script>alert("unsafe")</script>\u2028';
-  set(title);
+  // A title is one line. Any other text can hold a separator that ended a
+  // line of JavaScript once.
+  const title = '</script><script>alert("unsafe")</script>', context = 'One line\u2028and the rest ' + title;
+  writeFileSync(join(project, key, 'theory.json'), JSON.stringify({ format: 4, title, context }));
   const destination = join(root, 'export');
   const options = { project, destination, page };
   const path = await exportReading(options);
@@ -156,7 +189,9 @@ test('export is a single, offline, escaped HTML document and refuses collisions 
   assert.match(text, /script-src 'sha256-/);
   const embedded = text.match(/<script id="forma-snapshot" type="application\/json">(.*)<\/script>/)?.[1];
   assert.ok(embedded);
-  assert.equal(Schema.decodeUnknownSync(Snapshot)(JSON.parse(embedded)).theories[key]?.title, title);
+  assert.doesNotMatch(embedded, /\u2028/);
+  const { title: shown, context: around } = Schema.decodeUnknownSync(Snapshot)(JSON.parse(embedded)).theories[key]!;
+  assert.deepEqual([shown, around], [title, context]);
   await assert.rejects(exportReading(options), /empty/);
   assert.equal(readFileSync(path, 'utf8'), text);
   symlinkSync(project, join(root, 'other'));
@@ -168,6 +203,11 @@ test('export is a single, offline, escaped HTML document and refuses collisions 
   assert.equal(readdirSync(project).includes('not-created'), false);
   set('Leaked ' + project);
   await assert.rejects(exportReading({ ...options, destination: join(root, 'second') }), /machine path/);
+  // The page writes some characters of a path in its own way.
+  const team = join(root, 'team "a" <b> \\c');
+  renameSync(project, team);
+  writeFileSync(join(team, key, 'theory.json'), JSON.stringify({ format: 4, title: 'Leaked ' + team }));
+  await assert.rejects(exportReading({ project: team, page, destination: join(root, 'third') }), /machine path/);
 });
 
 test('Explorer refuses invalid CLI requests without starting a server', async (t) => {

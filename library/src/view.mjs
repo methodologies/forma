@@ -2,13 +2,16 @@
 import { posix } from 'node:path';
 import { branches } from './branches.mjs';
 import { branchGroups, theoryLabel, theoryOf } from './browse.mjs';
+import { folders } from './accounts/meaning.mjs';
+import { allGaps } from './gaps.mjs';
 import { sortedBy } from './record/json.mjs';
+import { gapHeading } from './wording.mjs';
 
 const layers = { behavior: 'Behaviors', assurance: 'Assurances', blueprint: 'Blueprints',
   discipline: 'Disciplines', description: 'Descriptions' };
-const kinds = { claim: 'Claims', premise: 'Premises', property: 'Properties', entity: 'Entities',
+const kinds = { property: 'Properties', assumption: 'Assumptions', entity: 'Entities',
   state: 'States', action: 'Actions', model: 'Models' };
-const work = { system: 'System', theory: 'Theories', experiment: 'Experiments', finding: 'Findings', link: 'Check links' };
+const work = { system: 'System', theory: 'Theories', model: 'Models', experiment: 'Experiments', finding: 'Findings', link: 'Check links', review: 'Reviews' };
 const roles = ['Watched files', 'Drivers, recorders and recordings', 'Models', 'Definitions',
   'Intent records', 'Tied tests', 'Cited findings', 'System context', 'Component accounts'];
 
@@ -100,9 +103,9 @@ export function navigation(rules, { theories, checks, subjects, files, issues, s
   }
   const byEntry = new Map();
   for (const a of system.accounts ?? []) {
-    for (const kind of ['behaviour', 'claim']) {
-      for (const entry of a[kind + 's']) {
-        const theories = entry.treatments.map((v) => v.theory);
+    for (const [kind, list] of Object.entries(folders)) {
+      for (const entry of a[list]) {
+        const theories = [...new Set([...entry.treatments, ...(entry.assumedIn ?? [])].map((v) => v.theory))];
         byEntry.set([a.component, kind, entry.id].join('/'), theories);
         for (const key of theories) names.get(key)?.push(entry.title, entry.statement ?? entry.description);
       }
@@ -162,9 +165,8 @@ export function navigation(rules, { theories, checks, subjects, files, issues, s
   const tasks = [...issues, ...theories.flatMap((t) => t.review)];
   const reviewRows = tasks.map((item, i) => row(by.review === 'kind' ? work[item.kind] ?? item.kind : theoryLabel(item.theory),
     String(i), theoryLabel(item.theory) + ' · ' + (item.root && item.root !== '.' ? item.root + ' · ' : '') + item.id, [item.theory], item.state + ' · ' + item.reasons.join(' · '), item.kind, item.root));
-  const gaps = theories.flatMap((t) => t.gaps.map((g) => ({ ...g, theory: t.key })));
-  const gapRows = gaps.map((g, i) => row('Gaps in the argument', 'gap-' + i, theoryLabel(g.theory) + ' · ' + (g.root && g.root !== '.' ? g.root + ' · ' : '') + g.id,
-    [g.theory], g.message, g.kind, g.root, g.kind === 'boundary' ? 'Joining refinements' : ''));
+  const gapRows = allGaps(theories).map((g, i) => row('Gaps in the argument', 'gap-' + i, theoryLabel(g.theory) + ' · ' + (g.root && g.root !== '.' ? g.root + ' · ' : '') + g.id,
+    g.theories ?? [g.theory], g.message, g.kind, g.root, gapHeading(g.kind)));
   return { ...rules, branches: directories, pages: {
     theories: branchGroups(groups(theoryRows), directories, directories[0].path),
     checks: groups(checkRows, by.checks === 'layer' ? Object.values(layers) : []),

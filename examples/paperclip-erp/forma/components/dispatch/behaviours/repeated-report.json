@@ -1,0 +1,8 @@
+{
+  "title": "A repeated report after a lost reply",
+  "description": "The operator reports the same shipment again. Dispatch finds the receipt and returns it. The stock and the accounts stay as they were.",
+  "interactions": [
+    "collect",
+    "receipt"
+  ]
+}

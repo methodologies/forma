@@ -1,5 +1,6 @@
-/* The same ruled sheet as System. Leave the judgement until the
-   reader has chosen a claim and the evidence until after it. */
+/* The same ruled sheet as System. A list says in words who stands
+   behind each entry and what the findings make of it. The exact property
+   and the experiments wait until the reader has chosen one. */
 .partHead .responsibility {
   max-width: 67ch;
   margin-top: .62rem;
@@ -7,19 +8,28 @@
 }
 .accountList, .chartOut { list-style: none; padding: 0; }
 .accountList li {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  flex-wrap: wrap;
   gap: .18rem 1.8rem;
   padding: .86rem var(--gutter);
 }
 .accountList li + li, .accountFurther, .accountBranch, .accountReference + .accountReference,
 .investigation + .investigation { border-top: var(--fine); }
-.accountList .caption { margin-left: auto; }
+.accountList li > a { justify-self: start; }
+.accountList li > p { grid-column: 1 / -1; color: var(--sheet-annotation); font-size: .95rem; line-height: 1.5; }
 .accountList a { font-size: 1.08rem; font-weight: 500; min-height: var(--tap); line-height: 1.52; }
 .accountList a:only-child { font-size: 1.13rem; }
 .accountLead { border-top: var(--rule); }
-.accountLead .claim { max-width: 56ch; line-height: 1.56; font-size: 1.16rem; }
+.accountLead .lead { max-width: 56ch; line-height: 1.56; font-size: 1.16rem; }
+.accountLead .margin > * + .eyeline { margin-top: 1.16rem; }
+.accountLead .margin .jumps, .accountLead .margin .caption { margin-top: .2rem; }
+.assumes { margin-top: 1.4rem; padding-top: .9rem; border-top: var(--fine); }
+.assumes > div + div { margin-top: .95rem; }
+.accountLead .assumes > div p + p { margin-top: .2rem; }
+.assumes > div > p:first-child { font-weight: 500; }
+.assumes > div > p:not(:first-child) { color: var(--sheet-annotation); font-size: .95rem; line-height: 1.5; }
+.exact .source { margin-top: .6rem; }
 .accountLead .writing p + p { margin-top: .82rem; }
 .accountBranch h2 { font-size: 1.14rem; margin: 1.42rem var(--gutter) .32rem; }
 .accountFurther, .investigation { padding: 1.1rem var(--gutter); }
@@ -28,7 +38,7 @@
 .accountContext .turn { font-size: .93rem; }
 .accountContext .foldBody, .position .foldBody { padding-left: .88rem; }
 .accountContext .foldBody { font-size: .92rem; }
-.accountLead .margin > p + .accountContext, .accountReference, .accountWords + .accountWords { margin-top: .86rem; }
+.accountLead .margin > * + .accountContext, .accountReference, .accountWords + .accountWords { margin-top: .86rem; }
 .accountReference + .accountReference { padding-top: .8rem; }
 .accountReference .eyeline, .accountContext p + .eyeline { margin-top: .86rem; }
 .account .caption + h3 { margin-top: .44rem; }
@@ -86,9 +96,8 @@
 .chartTo a { display: inline-block; min-height: var(--tap); }
 .statechart .writing > p { margin-top: .7rem; }
 @media (max-width: 46rem) {
-  .accountList li { display: grid; padding-block: .82rem; }
-  .accountList .caption { margin-left: 0; }
-  .accountLead .claim { font-size: 1.07rem; }
+  .accountList li { grid-template-columns: minmax(0, 1fr); padding-block: .82rem; }
+  .accountLead .lead { font-size: 1.07rem; }
   .account .turn { min-height: 2.4rem; align-content: center; }
   .accountContext {
     display: grid;

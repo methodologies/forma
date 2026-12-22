@@ -23,11 +23,13 @@ export function command(root, owner, { entry, args, runtime }) {
 }
 
 // This function is written to the temporary executable. Keep its imports local.
-async function proxy({ program, args, cwd, log }) {
+async function proxy({ program, args, cwd, log, said }) {
   const { spawn } = await import('node:child_process');
-  const { appendFileSync } = await import('node:fs');
+  const { appendFileSync, openSync } = await import('node:fs');
   const { createInterface } = await import('node:readline');
-  const child = spawn(program, args, { cwd, stdio: ['pipe', 'pipe', 'inherit'] });
+  // Give the driver the file itself. A pipe could lose the last words of a
+  // program that has just crashed.
+  const child = spawn(program, args, { cwd, stdio: ['pipe', 'pipe', openSync(said, 'a')] });
   const replies = createInterface({ input: child.stdout, crlfDelay: Infinity })[Symbol.asyncIterator]();
   try {
     for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
@@ -47,10 +49,16 @@ async function proxy({ program, args, cwd, log }) {
 export async function bridge(work, root, owner, config) {
   const file = join(work, 'adapter.mjs');
   const log = join(work, 'exchanges.ndjson');
-  const start = JSON.stringify({ ...command(root, owner, config), log });
+  const said = join(work, 'driver.err');
+  const start = JSON.stringify({ ...command(root, owner, config), log, said });
   await writeFile(file, `#!/usr/bin/env node\nawait (${proxy.toString()})(${start});\n`, { flag: 'wx', mode: 0o700 });
   return {
     file,
+    // Spock reports that a driver stopped, and only the driver knows why.
+    async words() {
+      const text = (await readFile(said, 'utf8').catch(() => '')).trim();
+      return text && '. The driver wrote · ' + text.slice(0, 900);
+    },
     async read() {
       const size = (await stat(log).catch(() => null))?.size ?? 0;
       check(size && size <= 16 * 1024 * 1024, 'Missing or oversized driver transcript. Check the adapter and reduce the seed or step count.');

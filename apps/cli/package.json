@@ -1,6 +1,6 @@
 {
   "name": "@forma/cli",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Maintain an executable theory of your software with Spock.",
   "license": "CC0-1.0 OR 0BSD",

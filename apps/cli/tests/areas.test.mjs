@@ -26,7 +26,7 @@ test('adding an account groups new theories and preserves the addresses of exist
   await assert.rejects(doIt('init', 'before'), /already exists/);
   assert.equal((await doIt('view', 'files', '--theory', 'src/after')).groups
     .flatMap((g) => g.items).find((i) => i.id.endsWith('/theory.json')).label, 'src/after/theory.json');
-  write('src/forma/after/theory.json', { format: 3, title: 'Another' });
+  write('src/forma/after/theory.json', { format: 4, title: 'Another' });
   await assert.rejects(doIt('areas'), /Duplicate theory/);
   rmSync(join(root, 'src/forma/after'), { recursive: true });
   symlinkSync(join(root, 'src/forma/theories'), join(root, 'src/forma/other'));
@@ -39,7 +39,7 @@ test('area containers cannot be mistaken for theories', async (t) => {
     await assert.rejects(doIt('init', name), /reserved/);
     const file = 'forma/' + name + '/theory.json';
     assert.equal(theoryOf(file), undefined);
-    write(file, { format: 3, title: 'Misplaced definition' });
+    write(file, { format: 4, title: 'Misplaced definition' });
     await assert.rejects(doIt('areas'), new RegExp('forma/' + name + ' is reserved'));
   }
 });
@@ -47,13 +47,13 @@ test('area containers cannot be mistaken for theories', async (t) => {
 test('grouped theories use the owning area for watches and imports use the actual path', native, async (t) => {
   const { root, doIt, write, define, save } = fixture(t);
   const owner = 'src/forma/theories/counter';
-  const q = request('limit', 'check', { watch: ['counter.js'] });
-  write('src/counter.js', 'export const limit = 2;');
-  define(owner, [q]);
+  const names = ['counter.js', 'project:counter.js'];
+  for (const path of ['src/counter.js', 'src/bound.js', 'counter.js']) write(path, 'export const limit = 2;');
+  define(owner, [request('limit', 'check', { watch: names }), request('mixed', 'check', { watch: [...names, 'bound.js', 'project:src/bound.js'] })]);
   assert.equal(boundary(join(root, owner)), join(root, 'src'));
   await doIt('root', 'Counter');
   const saved = await doIt('run', 'src/counter', '--name', 'small');
-  assert.equal(saved.answers[0].input.watched[0].path, 'src/counter.js');
+  assert.deepEqual(saved.answers[0].input.watched.map((w) => w.path), ['counter.js', 'src/counter.js']);
   const path = 'forma/theories/other';
   const doc = define(path, [], 'use count {}', 'designs/other.spock');
   doc.models[0].imports = [owner + '#main'];
@@ -64,4 +64,12 @@ test('grouped theories use the owning area for watches and imports use the actua
   assert.equal((await doIt('read', 'counter')).experiments[0].state, 'current');
   assert.equal((await doIt('impact', 'components/src/counter.js')).affected[0].experiment, 'limit');
   assert.equal((await doIt('read', 'other')).review.at(-1).state, 'blocked');
+  // From here both names lead to one file. Nobody can say that this move was
+  // harmless, although the two files were alike. The second experiment also
+  // has two names that lead apart now, so it still counts three files.
+  renameSync(join(root, 'components', owner), join(root, 'forma/theories/counter'));
+  write('src/bound.js', 'export const limit = 2;');
+  write('bound.js', 'export const limit = 3;');
+  const { experiments } = await doIt('read', 'counter');
+  assert.deepEqual(experiments.map((q) => [q.state, q.reasons.at(-1)]), Array(2).fill(['review', 'watched file src/counter.js']));
 });

@@ -1,4 +1,4 @@
-import { cpSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,6 +6,8 @@ import { fixture, native, request, counter } from './fixture.mjs';
 import { print } from '../src/print.mjs';
 import { reservedRunNames } from '../../../library/src/record/review.mjs';
 import { sealed } from '../../../library/src/record/json.mjs';
+import { signature } from '../../../library/src/record/history.mjs';
+import { checkInterpretation } from '../../../library/src/checks/evidence.mjs';
 
 const ids = (list) => list.map(({ id }) => id);
 const path = (name) => 'forma/delivery/runs/' + name + '.json';
@@ -190,6 +192,7 @@ test('only an explicit release can retire a review of a removed experiment and a
   assert.equal(lost.work.length, 1);
   const issue = lost.work.find((w) => w.kind === 'review');
   assert.match(print('review', lost), /reviews\/retired.json.*missing run initial-state/);
+  assert.ok((await doIt('view', 'review')).groups.some((g) => g.name === 'Reviews'));
   assert.equal(issue.runDigest, note.runDigest);
   assert.match(print('runs', await doIt('runs', 'count')), /reviews\/retired.json/);
   await assert.rejects(doIt(...release), /Restore/);
@@ -488,7 +491,8 @@ test('a confirmed finding keeps the earlier interpretation when identical answer
   await doIt('run', 'count', '--name', 'original');
   doc.experiments[0].limits.push('Starting at zero.');
   save(folder, doc);
-  const first = await doIt('confirm', 'count', 'experiment', 'safe', '--because', 'The initial state sets the count to zero.');
+  // A citation keeps the words of the review. The record keeps its inputs.
+  const { basis, ...first } = await doIt('confirm', 'count', 'experiment', 'safe', '--because', 'The initial state sets the count to zero.');
   await doIt('find', 'count', 'bound', '--on', 'safe', '--conclusion', 'The value stays below three.',
     '--because', 'The guard stops further increments.', '--reopen', 'The guard changes.');
   doc.experiments[0].limits.push('A single writer.');
@@ -575,4 +579,71 @@ test('reverting an input restores the matching result and keeps other histories 
   const cleanup = await doIt('prune', 'count');
   assert.deepEqual(ids(cleanup.removable), ['bound-of-two']);
   assert.deepEqual(ids(cleanup.retained), ['counterexample']);
+});
+
+test('a run stays when the reading would change without it, although nothing names it', native, async (t) => {
+  const { doIt, define, write } = fixture(t);
+  const source = counter.replace('v: Nat,', 'v: Nat, attempt: Nat,').replace('v: 0 }', 'v: 0, attempt: 1 }');
+  const trace = request('history', 'trace', { trace: 'conformance/test.ndjson', observes: ['v'] });
+  const record = async (name, state, ...keep) => {
+    write('forma/count/conformance/test.ndjson', JSON.stringify({ state }) + '\n');
+    await doIt('run', 'count', '--name', name, ...keep);
+  };
+  define('forma/count', [trace], source);
+  await record('narrow', { v: 0 }, '--keep', 'The first recording.');
+  // The same ID asks something else for a while.
+  rmSync(join((await doIt('areas')).root, 'forma/count/conformance/history.json'));
+  define('forma/count', [request('history', 'check')], source);
+  await doIt('run', 'count', '--name', 'between');
+  rmSync(join((await doIt('areas')).root, 'forma/count/analysis/history.json'));
+  define('forma/count', [trace], source);
+  await record('wide', { v: 0, attempt: 1 });
+  assert.equal((await doIt('read', 'count')).experiments[0].state, 'current');
+  // Without it the two recordings would stand next to each other.
+  const { retained, removable } = await doIt('prune', 'count');
+  assert.deepEqual(retained.find((r) => r.id === 'between').reasons, ['Preserves the current reading']);
+  assert.deepEqual(removable, []);
+});
+
+test('every other answer stays while the one that a conclusion cites is lost', native, async (t) => {
+  const { doIt, root } = fixture(t);
+  await doIt('init', 'delivery', '--example');
+  await doIt('run', 'delivery', 'once', '--name', 'cited');
+  await doIt(...cite);
+  for (const name of ['second', 'third']) await doIt('run', 'delivery', 'once', '--name', name);
+  assert.deepEqual(ids((await doIt('prune', 'delivery')).removable), ['second']);
+  unlinkSync(join(root, path('cited')));
+  const { retained, removable } = await doIt('prune', 'delivery');
+  assert.deepEqual(retained.find((r) => r.id === 'second').reasons, ['Missing citation in durability']);
+  assert.deepEqual(removable, []);
+  // The page of a theory counts what it still uses.
+  assert.match(print('read', await doIt('read', 'delivery')), /\n2 retained runs · /);
+});
+
+const recorded = (theory, run, id) => JSON.parse(readFileSync(new URL('../../../examples/reminders/forma/' + theory + '/runs/' + run + '.json', import.meta.url), 'utf8'))
+  .answers.find((a) => a.id === id);
+
+test('two answers are the same only when the tools established the same facts', () => {
+  const check = recorded('attempts', 'retry-after-stop', 'duplicate'), drive = recorded('attempts', 'retry-after-stop', 'one-call');
+  const edited = (answer, edit) => { const other = structuredClone(answer); edit(other); return signature(other) === signature(answer); };
+  for (const [answer, edit] of [
+    [check, (a) => { a.version = '0.18.0 (Z3 4.0.0)'; }], [check, (a) => { a.fairness.push({ kind: 'weak', action: 'Queue::send' }); }],
+    [check, (a) => { a.properties[0].name = 'Queue::other'; }], [check, (a) => { a.constants.push({ name: 'TOP', value: '2' }); }],
+    [check, (a) => { a.restrictions.push({ kind: 'state constraint', name: 'Queue::small' }); }], [check, (a) => { a.native.distinct++; }],
+    [drive, (a) => { a.episodes[0].at(-1).response.state.more = 1; }], [drive, (a) => { a.missing.push('minute'); }], [drive, (a) => { a.config.seeds++; }],
+  ]) assert.equal(edited(answer, edit), false, edit.toString());
+  // Another day and another machine are no other result.
+  for (const [answer, edit] of [[check, (a) => { a.native.seconds = 9; }], [drive, (a) => { a.native.replay = 'elsewhere'; a.native.detail = 'In other words.'; }]]) {
+    assert.equal(edited(answer, edit), true, edit.toString());
+  }
+});
+
+test('a saved report is read again by the rules of today', () => {
+  const drive = recorded('attempts', 'retry-after-stop', 'one-call'), trace = recorded('attempts', 'same-requests', 'after-snooze');
+  const other = 'The current reader interprets the saved report differently.';
+  assert.deepEqual([drive, trace].map(checkInterpretation), [undefined, undefined]);
+  assert.ok(drive.failureEpisode);
+  for (const answer of [{ ...drive, failureEpisode: drive.failureEpisode + 1 }, { ...drive, outcome: 'matches' }, { ...trace, missing: ['call'] }]) {
+    assert.equal(checkInterpretation(answer), other);
+  }
 });

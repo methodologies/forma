@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Button, Slider, SliderThumb, SliderTrack } from 'react-aria-components';
+import { exact, triage } from '../../../../library/src/wording.mjs';
 import { different, histories, type Frame, type History, type Values } from '../domain/histories.ts';
 import type { Answer } from '../domain/reading.ts';
-import { Fold, Label, Missing, Pick, Raw, format } from './primitives.tsx';
+import { Fold, Label, Missing, Pick, Raw, format, plural } from './primitives.tsx';
 import { address, position, type Go, type Route } from './route.ts';
 
 export function PathSelect({ all, index, select, label = 'History' }: {
@@ -91,7 +92,9 @@ function Timeline({ answer, all, route, go }: { answer: Answer; all: History[]; 
   const bad = frames.findIndex((f) => f.line !== undefined && f.line === line);
   const at = position(route.step, isFailing ? frames.length - 1 : Math.max(0, bad));
   const frame = frames[at];
-  const start = Math.max(0, at - 20);
+  // A long history would fill the page with controls. Say what the rail
+  // leaves out, or its last entry looks like the last step.
+  const start = Math.max(0, at - 20), end = Math.min(frames.length, at + 40);
   const path = String(index + 1);
   const base = { ...route, path: undefined, step: undefined };
   const move = (n: number) => go({ ...route, path, step: String(n + 1) }, 'adjust');
@@ -100,7 +103,7 @@ function Timeline({ answer, all, route, go }: { answer: Answer; all: History[]; 
   return <section className="history" aria-label="History">
     <div className="row">
       <PathSelect all={all} index={index} select={(i) => go({ ...base, path: String(i + 1) }, 'adjust')} />
-      <span className="caption">{frames.length} {frames.length === 1 ? 'step' : 'steps'}</span>
+      <span className="caption">{plural(frames.length, 'step')}</span>
     </div>
     <Steps key={index} count={frames.length} at={at} move={move} />
     <div className="timeline">
@@ -111,12 +114,14 @@ function Timeline({ answer, all, route, go }: { answer: Answer; all: History[]; 
           node.scrollTop = active.offsetTop - (node.clientHeight - active.clientHeight) / 2;
         }
       }}>
-        {frames.slice(start, at + 40).map((f, i) => <Button key={i + start} className="event"
+        {start > 0 && <p className="caption">{plural(start, 'earlier step')}</p>}
+        {frames.slice(start, end).map((f, i) => <Button key={i + start} className="event"
           aria-current={at === i + start ? 'step' : undefined} onPress={() => move(start + i)}>
           <span>{i + start + 1}</span><span>{f.action}
             {i + start === bad && <span className="attention"> · {native.outcome?.kind?.replaceAll('_', ' ')}</span>}</span>
         </Button>)}
-        {native.back_to !== undefined && index === 0 && native.back_to < frames.length &&
+        {end < frames.length && <p className="caption">{plural(frames.length - end, 'later step')}</p>}
+        {native.back_to !== undefined && index === 0 && native.back_to < frames.length && end === frames.length &&
           <Button className="event loop" onPress={() => move(native.back_to!)}>
             <span>↰</span><span>{String(native.back_step?.action ?? 'Stutter')} to step {native.back_to + 1}</span></Button>}
       </div>
@@ -131,6 +136,20 @@ function Timeline({ answer, all, route, go }: { answer: Answer; all: History[]; 
 
 function Fields({ title, items }: { title: string; items?: readonly string[] }) {
   return items?.length ? <Label title={title}><code>{items.join(', ')}</code></Label> : null;
+}
+
+// A step of an induction that does not hold. It is no history of the
+// system, so it stands apart from the timeline.
+function FailedStep({ item }: { item: NonNullable<Answer['native']['failures']>[number] }) {
+  const { label, pre, post, reachability } = item;
+  return <section className="state failedStep">
+    <h4>Failed · <span className="exactPath">{label}</span></h4>
+    {pre && <ValuesTable title={post ? 'Before the step' : 'In this state'} values={pre.state} />}
+    {reachability && <p className="asideText">{triage(reachability)}</p>}
+    {post && <ValuesTable title={pre ? 'After the step' : 'At the start'} values={post.state}
+      changed={pre ? different({ values: pre.state }, { values: post.state }) : []} />}
+    <Raw title="Report of this step" id={'failed ' + label} value={item} />
+  </section>;
 }
 
 // The engine can shorten a failure. Its diagnostic belongs to that
@@ -161,8 +180,8 @@ export function HistoryPanel({ answer, route, go }: { answer: Answer; route: Rou
   return <>
     {all.length > 0 ? <Timeline {...{ answer, all, route, go }} /> : (route.path || route.step) ?
       <Missing item="History" to={{ ...route, path: undefined, step: undefined }}>Read the answer</Missing> : null}
-    {!!native.unchecked?.length && <p className="notice">Unchecked · {native.unchecked.join(', ')}</p>}
-    {native.failures?.map((item, i) => <Raw key={i} title={'Failed · ' + item.label} value={item} />)}
+    {!answer.properties && !!native.unchecked?.length && <p className="notice">{exact({ undecided: true })} · {native.unchecked.join(', ')}</p>}
+    {native.failures?.map((item, i) => <FailedStep key={i} item={item} />)}
     {native.unknowns?.map((item, i) => <Raw key={i} title={'Unresolved · ' + item.label} value={item} />)}
     {native.outcome?.misses !== undefined && <Raw title={'Divergence at line ' + native.outcome.line} value={native.outcome.misses} />}
     {native.coverage && <dl>
@@ -173,7 +192,7 @@ export function HistoryPanel({ answer, route, go }: { answer: Answer; route: Rou
     {answer.episodes && <>
       <dl>
         <Fields title="Fields outside coverage" items={native.missing_fields} />
-        <Fields title="Requested but outside coverage" items={outside.filter((name) => attempted.has(name))} />
+        <Fields title="Requested without agreement" items={outside.filter((name) => attempted.has(name))} />
         <Fields title="No recorded request" items={outside.filter((name) => !attempted.has(name))} />
       </dl>
       <DriverReport answer={answer} route={route} />

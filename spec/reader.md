@@ -1,17 +1,24 @@
 # Explorer
 
-A reading uses the [map](map.md) and the [evidence](evidence.md) of
-one generation. The [service and export](project.md#explore) provide
-the same meanings. Give local and offline readings distinct labels.
-A snapshot can report what needed review at capture time. It cannot
-check today's files.
+The Explorer lets someone follow an argument in a browser and keep their
+place while they look something up. It shows the [map](map.md) and the
+[evidence](evidence.md) of one reading at a time. The [live service and the
+exported page](project.md#explore) give the same meanings and say which of
+the two they are. An exported page can report what needed review when it
+was made. It cannot look at today's files.
+
+[Ways in](#find-the-argument) · [The system](#follow-a-part-of-the-system) ·
+[A component](#from-a-behaviour-to-a-decision) ·
+[Exact text](#the-words-and-the-exact-text) ·
+[Evidence](#resolve-the-evidence) · [Observations](#inspect-the-observation) ·
+[Lists](#filter-the-reading) · [Return](#return)
 
 ## Find the argument
 
-On a visit without a selection, open **System** when the project declares any
-[participants](system.md). Otherwise open **Theories**. A saved address
-takes precedence. Allow entry through a part of the software, a theory,
-a subject, a file, an Intent Check or work requiring attention.
+A visit without an address opens on **System** when the project declares
+[participants](system.md), and on **Theories** otherwise. An address always
+wins. A reader can begin with a part of the software, a theory, a term, a
+file, an Intent Check or the work that needs attention.
 
 ```text
 System ─── participant ─── interaction ─── other endpoint
@@ -26,150 +33,147 @@ Theories ─ branch ─ theory Map ── experiments ◀── Check link ─�
                                        └── driver requests and replies
 ```
 
-A Check link selects experiments. A finding cites particular answers.
-A file leads to the experiments, findings and Check links affected
-by a change, through the same dependencies as
-`forma impact`. Identify the editable locations that name that input,
-including the fields of a shared premise. Keep the owner path with a
-repeated name. A finding opens within **Map**. Allow direct visits
-to experiments, models, Intent connections, comparison and review.
-A missing selection has an explanation and a route back. Never
-substitute a different theory
-or answer when a saved address no longer resolves.
+Each route has a direction of its own. A Check link selects experiments. A
+finding cites particular answers. A file leads to everything that depends
+on it, through the same connections as [`impact`](map.md#from-a-changed-file),
+and to the places that name it. A finding opens inside the **Map** of its
+theory. Experiments, models, Intent connections, comparisons and review can
+all be opened directly.
 
-In project and theory review, show [gaps in the argument](map.md#gaps-in-the-argument)
-after outstanding work. Group gaps with the same explanation. Each
-entry leads to its model, experiment or Check link in the owning
-theory. A gap can be intentional and leaves the work count unchanged.
+**A lost address is explained.** When a saved selection no longer resolves,
+the reader learns what is gone and gets a way back. The Explorer never
+puts a different theory or answer in its place.
 
-Show the project's words first. Keep the relevant qualification with
-each claim. A model's source and the source that ran can differ. Let
-the reader inspect both. A binding must locate the named term in the
-right file. From a subject, prefer a bound source. Without a binding,
-follow a model that explicitly lists the subject in `uses`. Let the
-reader visit each such model. Only a binding can locate a subject on a line.
-Avoid pairing a subject with an unrelated model. If a saved address
-names a model and a subject whose connection has gone, explain the
-missing connection and keep the subject reachable.
+**What cannot be read stays in sight.** An address that leads nowhere is
+marked **Unavailable** where its words would stand. An experiment or a model
+whose declaration needs a repair says that something may be missing. Every
+page that looks through the project says when records could not be read, and
+names each [folder that nobody could open](project.md#tree).
 
-A declared transition describes an author's account.
-Identify recorded transitions separately.
+**The project's words come first,** with the qualification that belongs to
+them. The source of a model today and the source that ran can differ, and
+both can be opened. A binding locates a term on a line. Without one, a term
+leads to the models that list it, and never to a line. When the model and
+the term in an address have lost their connection, the page says so and
+keeps the term in reach. A declared transition is shown as the author's
+account, apart from a recorded one.
 
-For a linked Check keep the owning record, surrounding section, test
-ties and method with the claim. Show the saved wording if Intent is
-unavailable. When the context changes, allow the reader to compare it
-with the basis of the link. The record and test paths lead to the
-[files](map.md#from-a-changed-file) they identify in the project.
+**A linked Check** keeps its record, its section, its tests and its method
+beside the claim. When Intent is unavailable the saved words are shown.
+When they changed, both versions can be compared. Its record and test paths
+lead to those [files](map.md#from-a-changed-file) in the project.
+
+**Review** shows outstanding work first and [gaps](map.md#gaps-in-the-argument)
+below it. Gaps with one explanation are grouped, and each leads to its
+model, experiment, term or link. An assumption that comes with an imported
+model leads to the theory that states it. A gap leaves the count of work
+unchanged. What nobody examined follows on a complete reading. Any other
+reading says that this part is left out.
 
 ## Follow a part of the system
 
-At entry, show the declared components and their children. Offer
-actors, external systems and interactions only when present. Within
-an account, lead with the behaviours of the selected component.
-For a structural entry lead with its children. Distinguish duplicate
-names with their IDs. A direction identifies the sender and recipient
-of a declared interaction. Listing order implies no event order.
+The first screen shows components and what they contain. Actors, external
+systems and interactions are offered when there are some. A component with
+an [account](accounts.md) opens on what it does. A part without one opens
+on its children. Equal names are told apart by their IDs. A direction names
+who acts and who can observe it. The order of a list says nothing about the
+order of events.
 
-A selected part leads to the theories associated with it, its direct
-interactions and any files or Intent records in its declaration. Show
-a finding here only if a cited experiment connects it to that part.
-Prefer a named program, then a model referring to that part. Include
-contained components and the interactions of these participants.
-Show which connection brought the reader here. A theory with no
-such finding still has a route to its map. A participant without
-a theory remains visible with the limits of its declaration.
+A part leads to its theories, its direct interactions and the files and
+Intent records in its declaration. A finding appears here only when a cited
+experiment connects it to this part. A named program is preferred to a
+model that refers to the part, and contained components and their
+interactions count too. The page says which connection it used. A theory
+without such a finding still leads to its map. A part without a theory
+stays visible with what its declaration says.
 
-Use the current declarations for navigation. On a cited answer,
-use the program and the role of the model recorded in the run.
-A changed name can put an experiment into review. It must never
-rewrite the account of what ran.
+Today's declarations guide the way. A cited answer keeps the program and
+the role of the model that were recorded with it. A changed name can call
+for review. It never rewrites the account of what ran.
 
-## From a response to a decision
+## From a behaviour to a decision
 
-Give the [component](accounts.md) a short responsibility and lead with
-the response titles. When a sole component gives the system its name
-and has children, keep the children on the first screen. Offer that
-component’s behaviours and claims alongside them.
+A component page gives the responsibility in a sentence, then three lists.
 
 ```text
 Component ──▶ Behaviour ────▶ States and transitions
    │              │
-   │              ├─────────▶ Related finding ────────────┐
-   │              │                                       │
-   └────────────▶ Claim ────▶ Supports or challenges ────▶ Finding
-                  │                                       │
-                  └─────────▶ Current experiments         └─▶ Cited answer
+   │              ├─────────▶ Related finding ─────────────┐
+   │              │                                        │
+   ├─────────▶ Property ────▶ Supports or challenges ────▶ Finding
+   │              │                                        │
+   │              ├─────────▶ As checked, and broken by    └─▶ Cited answer
+   │              │
+   │              └─────────▶ Assumes
+   │                             │
+   └─────────▶ Assumption ◀──────┘
+                  │
+                  └─────────▶ Fails when · Would follow from · Assumed by
 ```
 
-On an interaction or another participant, **Related behaviours** leads
-back to the component responsible for the response. Name the owner
-beside the response. On a component with its own behaviours, put
-these other responses after the local ones on the same page.
-Hide the section when it has no entries.
+Each property in a list says who stands behind it and what its findings
+amount to, in words. A colour would turn a hypothesis into a result. Each
+assumption shows the event that would make it false. When a sole component
+gives the system its name, its children stay on the first screen beside its
+own entries.
 
-A reader who knows a claim can open it directly. Keep its behaviour
-in reach. Label the author’s basis for making the claim, such as
-**Hypothesis**. An experiment can exist before anyone judges its
-bearing on the claim. A finding can stand without a claim.
+**Entries of other components.** A participant finds **Related behaviours**
+and **Expected by others** on its own page, after its own entries of that
+kind. The owner is named beside each. An empty section is left out.
+
+A reader can open a property directly. Its behaviours stay in reach, and
+what it assumes stands with the statement, each with the event that would
+end it. An assumption page adds who depends on it, the properties of other
+components it would follow from and whether anything here examined it.
+
+What a page can show grows with the work.
 
 ```text
 Behaviour alone     → description, optional steps, any related findings
-Unexamined claim    → statement, authority, scope, associated behaviours
-Theory attached     → named investigation, relevant experiments if present
-Finding attached    → author's direction and cited evidence
-Evidence changed    → review state beside the direction, original citation
+Property alone      → statement, origin, what it assumes, its behaviours
+Assumption alone    → statement, the event that ends it, who relies on it
+Theory attached     → named investigation, its experiments when there are some
+Finding attached    → the author's position and the cited evidence
+Evidence changed    → review state beside the position, original citation
 Selection lost      → unavailable entry and a route back
 ```
 
-Show the steps of one state at a time. Group the outcomes of the same
-action and name the condition for each. Keep loops, incoming paths and
-states without a declared next step. These are the author's transitions.
-Following them executes nothing. Keep the selected state in the address.
-Do not treat an absent step as a claim that a program has terminated.
+**Steps** are shown one state at a time. Outcomes of the same action stand
+together, each with its condition. Loops, incoming paths and states without
+a next step stay visible. A missing step says nothing about whether a
+program stops. Following steps runs nothing, and the address keeps the
+selected state.
 
-A current Intent reference can lead to the linked Check. Keep a changed
-reference visible with both wordings and a missing one with its last
-reviewed wording, when available. Keep this context distinct from the
-judgement about a particular result.
+**Intent references** lead to the Check. A changed reference shows both
+wordings, and a missing one the last words reviewed. This context stays
+apart from any judgement about a result.
 
-## Filter the reading
+## The words and the exact text
 
-Use the [project view](map.md#the-project-view) for Theories, Checks,
-Subjects, Files and Review. Put the view names, path and next branches
-above the list. Give each branch level its own row. Show a count of
-distinct theories beside a branch. At a leaf keep its siblings in reach.
-Offer routes back from a theory to the branches that contain it.
+An author states a property in words. A tool can only refute the version
+written in a model. The distance between the two is where a proof of the
+wrong thing hides, so the Explorer keeps them on one page.
 
-A branch or theory selection follows readers between these five pages.
-**System** has its own hierarchy. Where the directory offers several theories,
-a short label narrows the list. The title opens the theory map.
-Count each page's groups within the selection. Keep the group names
-available at narrow widths. Limit long directories to twelve items
-at a time. Retain the position in the address. A shared entry can
-still lead to all its connections inside the project. Clearing filters
-stays within its root.
+- A property page shows **As checked** below the findings. Each entry has
+  the Spock text an experiment checked, a way to its line and the
+  experiments that have broken it. When none has, the page says so.
+- An experiment page shows the properties it checked and marks each one
+  that the result [leaves open](evidence.md#the-exact-properties). When a
+  binding joins a property of the theory to that text, the author's words
+  stand directly above it.
+- Restrictions, fairness and constants stand with the result, in the same
+  words as the command line. A list that shows a favourable result names
+  what cut its search short. Assumptions stand with the scope, each with
+  the event that would make it false. A model page lists those that are
+  built into the model.
+- A statement that its author expects to fail says so wherever it is shown.
+- A control names what it broke or reached, and at which step. A fault that
+  is meant for a property the experiment does not check says so.
 
-In **Files**, lead from a declaration to the model, subject or
-experiment that names the input. When an input has no linked work,
-show the declaration directly. Keep the counts of experiments,
-findings and links separate from the number of declarations.
-
-Keep **Search** in the header. It covers the project, including
-branches outside the current selection. A matching file can also
-lead to its experiments, findings and linked Checks. Name the kind
-of each result and open the matching item directly.
-
-Use short theory labels in lists. Retain the canonical address for
-navigation and commands. Inside a theory use groups appropriate to the work,
-such as model roles and kinds of experiment. Retain the selected
-filters in the address so a reader can return to the same list.
-If a branch, group or theory disappears, identify the lost selection
-and offer **Reset**. A saved theory and branch can both still exist
-after a regrouping that separates them. Explain the mismatch. Let the
-reader keep the theory on the same project page without the old branch.
-An unavailable selection has no item count or review verdict.
-Keep a directly addressed file, subject or Check readable when only
-its former branch has gone. Never silently widen the list.
+An answer that surprised its author under an earlier expectation is named
+on the experiment page, with the run and what it found. So is a run that
+gave another outcome for the same inputs. What is open today stands beside
+the answers that count today, and never beside an older one.
 
 ## Resolve the evidence
 
@@ -190,76 +194,107 @@ open an experiment without a run
                         stale inputs ────────┘──▶ give the reason to rerun
 ```
 
-Keep a reopened finding readable beside its reasons. Display the
-experiment's review status separately from the outcome and the
-author's expectation at recording. A changed model description can
-have a reviewed interpretation while the original answer is still
-selected. Give the two descriptions for the selected or previous
-answer when the [map supplies them](map.md). Do not attribute
-that difference to another run.
+A reopened finding stays readable beside its reasons. The review state of
+an experiment, its outcome and what its author expected are three separate
+labels. A changed description of a model can have a reviewed interpretation
+while the original answer is still selected. Both descriptions are then
+shown for the answer they [belong to](map.md#an-experiment), and never
+for another run.
 
 ## Inspect the observation
 
-Lead with what the observer measured. Name the fields only the model
-supplied. A reader may ask to see those values as one possible explanation.
-Keep them out of a comparison of observations. Unobserved fields,
-unknown proof obligations, missing actions, a loop and the
-boundary of the executed test can all change the decision. Put these
-beside the result. A recorded fault can meet the author's expectation.
+An observation page leads with what the observer measured. Fields that only
+the model supplied are named, and a reader can ask to see their values as
+one possible explanation. They never enter a comparison of observations.
 
-Compare recorded actions, arguments and observed state, ignoring
-object member order and preserving exact integers. A shorter side
-ends at its last step. Allow independent positioning and explicit
-alignment by ordinal step. Matching ordinals alone have no semantic
-meaning. A shared result must be recognisable as one run.
+Whatever could change the decision stands beside the result. That covers
+unobserved fields, the failed and the open steps of a proof, actions the
+sample missed, a loop and the end of the executed test. A recorded fault can
+meet its author's expectation.
 
-For two drive tests, apply the [same choice of episodes](map.md) as
-`forma compare`. Compare the complete requests, including reset,
-separately from the visible actions and returned state. Retain an
-explicit choice of paths even when another pair would agree. Mark
-the original failure and subsequent reduction attempts. Keep a
-shortened failure report separate from the selected episode.
+**Comparing.** Recorded actions, arguments and observed states are
+compared, with integers exact and the order of object members ignored. A
+shorter side ends at its last step. The two sides can move together or
+apart. Equal positions have no meaning of their own. A result shared by
+both sides is recognisable as one run.
 
-Show a loop's closing action and destination separately. Two paths
-can have identical displayed steps and differ in requests, loops
-or experiment outcomes. Identify each such difference beside the
-comparison. A match over selected steps alone cannot establish
-that both experiments made the same prediction.
+**Two drive tests** follow the [same choice of histories](map.md#two-histories)
+as `forma compare`. The full requests, reset included, are compared apart
+from the visible steps. A path the reader chose stays, even when another
+pair would agree. The original failure and the attempts to shorten it are
+marked, and a shortened report stays apart from the chosen episode.
 
-Show only the [retained runs](evidence.md#retention). An explicit
-comparison from a particular answer keeps that run. For an experiment
-or a comparison side without an explicit name, apply the same
-[selection](evidence.md#selection) as the CLI. The Library supplies
-the candidate names in `runChoices`. When several answers remain,
-offer their names and wait for the reader to choose. Keep both
-names in a link to a comparison.
+Two histories can show the same steps and still differ in their requests, a
+loop or the outcome of the experiment. Each such difference is named beside
+the comparison. Agreement over the shown steps does not mean that both
+experiments predicted the same thing.
+
+**Which runs.** Only the [retained runs](evidence.md#retention) appear. A
+comparison opened from an answer keeps that answer. Otherwise the
+[selection rule](evidence.md#selection) of the command line applies, with
+the candidates in `runChoices`. When several remain, the reader chooses by
+name. The address of a comparison keeps both names.
+
+## Filter the reading
+
+**Theories**, **Checks**, **Subjects**, **Files** and **Review** share one
+[project view](map.md#the-project-view). Its trees, path and next branches
+stand above the list, one row for each level, with a count of distinct
+theories. At a leaf the siblings stay in reach. A theory leads back to the
+branches that hold it.
+
+A branch or theory stays selected across these five pages. **System** has
+its own hierarchy. In a list of several theories the short label narrows
+the list and the title opens the map. Groups are counted within the
+selection, and their names stay visible on a narrow screen. Lists show
+twelve items at a time, and the address keeps the position. A shared item
+still leads to all of its connections. Clearing a filter stays inside the
+project.
+
+**Files** leads from a declaration to the model, term or experiment that
+names the input, or shows the declaration itself when nothing uses it. The
+counts of experiments, findings and links stay apart from the number of
+declarations.
+
+**Search** covers the whole project, whatever is selected. Each result
+names its kind and opens directly. A file can also lead to its experiments,
+findings and Checks.
+
+Lists use short labels, and so do commands while the label is unambiguous.
+Navigation uses the full address. Inside a theory, lists are grouped by what
+the work is. The address keeps the filters.
+
+**A lost branch.** When a selection disappears, its name stays and **Reset**
+is offered. A theory and a branch can both still exist and no longer belong
+together. The page says so and offers the theory without the branch. An
+unavailable selection has no count and no verdict. A file, term or Check
+opened directly stays readable when only its branch is gone. A list never
+grows wider by itself.
 
 ## Return
 
-Give the system part, theory, view, item, run, history and step a
-shareable fragment. Preserve `view=project` for **Theories** and
-`view=findings` for the findings in a theory's **Map**.
-Identify the selected history with `path` and the position with `step`.
-Keep both sides of a comparison, including positions and alignment.
-Moving a step must not fill browser history. Following another item
-makes a new visit. Back returns to the origin, including the selected
-step and reading position. Reopening the address in an authorised
-reading takes the reader to the same evidence. Share only the reading
-fragment. In a live session, replace the fragment in the tab that
-already opened the launch URL. Never put a launch credential in a
-reading link. A live tab without session storage can use its credential
-for the life of the page. On reload require the launch URL again.
+The part, theory, view, item, run, history and step form an address that
+can be shared. `view=project` names **Theories** and `view=findings` the
+findings in a **Map**. `path` gives the history and `step` the position. A
+comparison keeps both sides, their positions and whether they move
+together.
 
-A keyboard reader can open, inspect and leave a related reading.
-Keep a return to the originating passage when reading supporting
-material. Let the relationship survive reflow and enlarged type.
-On reload or a new generation, restore the explicit run, history and
-step when they still exist at that address. A change of grouping
-alone leaves those selections intact. A move to a different theory
-address requires a new selection. Live project lists follow new
-generations automatically. A reader looking at a system part, a
-theory, a Check, a subject or a file chooses when to load the new
-reading.
+Moving a step adds nothing to the browser's history. Opening another item
+is a new visit, and Back returns to where it began, with the same step and
+reading position. The same address opens the same evidence in another
+authorised reading.
+
+**The launch address is private.** Share only the part that starts with
+`#` after the page has opened. In a live session, replace that part in the
+tab that already opened the launch address. The credential never appears in
+a link to a reading. A tab without session storage can use it until the
+page closes, and needs the launch address again after a reload.
+
+**The keyboard reaches everything.** Supporting material opens and closes
+from the keyboard and returns to the passage it came from. The connection
+between the two survives a narrow screen and enlarged type.
+
+**When the project changes**, lists follow and open pages wait.
 
 ```text
 live list    ── change ──▶ refresh list and resolve saved filters
@@ -270,3 +305,8 @@ open detail  ── change ──▶ hold the earlier reading
                                                          └─ gone ────▶ explain
 offline copy ────────────▶ captured reading only
 ```
+
+A reader who is looking at a part, a theory, a Check, a term or a file
+chooses when to load the new reading. The run, history and step are
+restored when they still exist at that address. A changed grouping leaves
+them alone. A theory at a new address needs a new selection.

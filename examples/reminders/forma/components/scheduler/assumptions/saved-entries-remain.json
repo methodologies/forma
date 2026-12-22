@@ -1,0 +1,11 @@
+{
+  "title": "The queue remembers what it saved",
+  "statement": "When the app starts again, the queue still holds every entry it reported as saved.",
+  "failsWhen": "An entry the queue reported as saved is missing or damaged after a stop.",
+  "participants": [
+    "queue"
+  ],
+  "properties": [
+    "queue/saved-entries-survive"
+  ]
+}

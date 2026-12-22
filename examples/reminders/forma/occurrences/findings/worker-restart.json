@@ -3,7 +3,7 @@
   "theory": "occurrences",
   "kind": "findings",
   "id": "worker-restart",
-  "at": "2026-12-18T13:55:35.249Z",
+  "at": "2026-12-22T15:57:40.940Z",
   "conclusion": "The prototype keeps one receipt across a restart and accepts the snoozed occurrence separately.",
   "because": "The scheduler can retry after a lost reply. In the proposed worker model, saving and retrying preserve the provider protocol. Forgetting the key breaks that mapping. A direct check also preserves the visible promise over twelve worker states. The prototype recording stays at one acceptance on resubmission and reaches two after snooze. The drive test exercised the prototype with twelve seeds.",
   "reopen": "A restart can interrupt a store write, two workers can submit together, or the scheduler adopts this protocol.",
@@ -11,144 +11,38 @@
     {
       "id": "worker",
       "run": "worker-restart",
-      "digest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-      "outcome": "no-counterexample",
-      "review": {
-        "format": 1,
-        "theory": "occurrences",
-        "kind": "reviews",
-        "id": "worker",
-        "at": "2026-12-18T13:55:34.964Z",
-        "because": "The mapping preserves the provider’s count of acceptances and its last receipt across restarts in the model.",
-        "run": "worker-restart",
-        "runDigest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-        "interpretation": "cbd05b6b714a3d5733383b996b1b5494ccbf8978f05eb75acd3b2cae68586161",
-        "changes": [
-          "experiment",
-          "component behaviour prototype/resubmission",
-          "component claim prototype/one-acceptance"
-        ],
-        "statement": "Splitting a send into preparation and submission preserves the provider’s receipt protocol.",
-        "scope": "One worker, one reminder and one possible snooze. There can be any number of interruptions between calls.",
-        "limits": [
-          "The projection forgets the prepared number. File durability, concurrent writes, time and the device display are outside this check."
-        ],
-        "digest": "07bd88343043430e06d05bf78aec371b8514266dd757bf9a88b200833bb3970f"
-      }
+      "digest": "81115ad0445587e297b0f7c076f9b2ac804f542503d050233a6b606e0d905c02",
+      "outcome": "no-counterexample"
     },
     {
       "id": "end-to-end",
       "run": "worker-restart",
-      "digest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-      "outcome": "no-counterexample",
-      "review": {
-        "format": 1,
-        "theory": "occurrences",
-        "kind": "reviews",
-        "id": "end-to-end",
-        "at": "2026-12-18T13:55:34.919Z",
-        "because": "The worker maps to the visible contract for one sequential worker. This check covers acceptance and completion order in the model.",
-        "run": "worker-restart",
-        "runDigest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-        "interpretation": "509116871745b28ccccbb5daa519f2bdb278fb552a1006b3104df5f976c481e2",
-        "changes": [
-          "experiment",
-          "component behaviour prototype/resubmission",
-          "component claim prototype/one-acceptance"
-        ],
-        "statement": "The worker preserves the visible delivery contract across retries, restarts and a snooze.",
-        "scope": "One sequential worker, one reminder and at most one snooze. The worker can restart between steps.",
-        "limits": [
-          "This checks the worker model. It leaves progress, time, device display and failures within a store write open."
-        ],
-        "digest": "c977ad54a7ebd8ff9ad6760d5aa9668c8a21257317f7bd5a31379f101c72befc"
-      }
+      "digest": "81115ad0445587e297b0f7c076f9b2ac804f542503d050233a6b606e0d905c02",
+      "outcome": "no-counterexample"
     },
     {
       "id": "volatile-key",
       "run": "worker-restart",
-      "digest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-      "outcome": "counterexample",
-      "review": {
-        "format": 1,
-        "theory": "occurrences",
-        "kind": "reviews",
-        "id": "volatile-key",
-        "at": "2026-12-18T13:55:35.008Z",
-        "because": "Losing the stored receipt breaks the mapping. This control describes a different worker.",
-        "run": "worker-restart",
-        "runDigest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-        "interpretation": "cae47c3e301cc40b6f1496e194fe4eb6f2fb60c9540c015d246c9abf49c306bf",
-        "changes": [
-          "experiment",
-          "component behaviour prototype/resubmission",
-          "component claim prototype/one-acceptance"
-        ],
-        "statement": "The worker preserves the receipt protocol even if a restart erases the last receipt.",
-        "scope": "One worker, one reminder and one possible snooze. There can be any number of interruptions between calls.",
-        "limits": [
-          "The projection forgets the prepared number. File durability, concurrent writes, time and the device display are outside this check."
-        ],
-        "digest": "d95cf57024ba3570b906076063b51fd66373b5a9d8a304eb8fc99fd53fbb02a3"
-      }
+      "digest": "81115ad0445587e297b0f7c076f9b2ac804f542503d050233a6b606e0d905c02",
+      "outcome": "counterexample"
+    },
+    {
+      "id": "lost-key",
+      "run": "worker-restart",
+      "digest": "81115ad0445587e297b0f7c076f9b2ac804f542503d050233a6b606e0d905c02",
+      "outcome": "counterexample"
     },
     {
       "id": "restart",
       "run": "worker-restart",
-      "digest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-      "outcome": "matches",
-      "review": {
-        "format": 1,
-        "theory": "occurrences",
-        "kind": "reviews",
-        "id": "restart",
-        "at": "2026-12-18T13:55:35.053Z",
-        "because": "The observer reads both stores. The receipt count stays at one on retry and reaches two for the snoozed occurrence. This recording covers one history.",
-        "run": "worker-restart",
-        "runDigest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-        "interpretation": "c2ce07d44babd90f5a647b2c8da56bde2d906220fd30bacee2e9692a8f8a19d2",
-        "changes": [
-          "experiment",
-          "component behaviour prototype/resubmission",
-          "component claim prototype/one-acceptance"
-        ],
-        "statement": "The worker model admits the prototype’s recorded retry after restart and its separate acceptance after snooze.",
-        "scope": "One recording. After reopening, the worker repeats the first submission, saves its reply and submits a second occurrence.",
-        "limits": [
-          "The observer measures only the worker and provider in the two-store prototype. It cannot establish which protocol the app uses.",
-          "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
-        ],
-        "digest": "b6043a3225233cb09d7721a10ec07d9462f48753e6d9c4f7e79499b82cecff5d"
-      }
+      "digest": "81115ad0445587e297b0f7c076f9b2ac804f542503d050233a6b606e0d905c02",
+      "outcome": "matches"
     },
     {
       "id": "drive",
       "run": "worker-restart",
-      "digest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-      "outcome": "matches",
-      "review": {
-        "format": 1,
-        "theory": "occurrences",
-        "kind": "reviews",
-        "id": "drive",
-        "at": "2026-12-18T13:55:35.096Z",
-        "because": "The driver calls the prototype and observes both stores on twelve seeds. It cannot settle the behaviour of the current scheduler.",
-        "run": "worker-restart",
-        "runDigest": "312ee9730723fa294090f6cf48863d4b48b9b65e36e5aa4efea4bb24d09375b8",
-        "interpretation": "63aa013cbefab6c04cf83438a7ee058f56b37f447656b387c6a52fbbb0589666",
-        "changes": [
-          "experiment",
-          "component behaviour prototype/resubmission",
-          "component claim prototype/one-acceptance"
-        ],
-        "statement": "The worker model admits the prototype’s replies across the generated restarts.",
-        "scope": "Twelve seeds, each with up to sixteen calls. Reopening both stores simulates restarting between completed calls.",
-        "limits": [
-          "The observer measures only the worker and provider in the two-store prototype. It cannot establish which protocol the app uses.",
-          "A receipt is an accepted occurrence. The observer counts stored entries and reads the last number. It sees neither a phone display nor the passage of time."
-        ],
-        "digest": "cbcf97f0e06d6f2f495e12de2aeef052367331276c64d61c0fa398745e592801"
-      }
+      "digest": "81115ad0445587e297b0f7c076f9b2ac804f542503d050233a6b606e0d905c02",
+      "outcome": "matches"
     }
   ],
   "supports": [
@@ -158,9 +52,9 @@
     {
       "theory": "forma/attempts",
       "id": "retry-window",
-      "digest": "70ec40d61183e066a9705962b5fc939a276624358db9c4b0e9bebffc7b4f889e",
+      "digest": "b57599291f16d121777df33043917e702bf07a1fd22ba112532079c028e1208d",
       "conclusion": "A stop after sending can cause the current scheduler to request the original occurrence twice."
     }
   ],
-  "digest": "b1aca034460e1690fa9d5202b2b1124c5755790409dd74026c4191b0194fe7c3"
+  "digest": "4fde4003ce569aec8c056d546f34c248055fd43664eee5f962adcaa5701f6e02"
 }

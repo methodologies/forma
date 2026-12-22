@@ -1,77 +1,98 @@
-# Work in either direction with Intent
+# Work between a commitment and its evidence
 
-Intent records the commitments people make about software. Forma keeps
-the executable reasoning that can change those commitments or explain
-the conditions they rely on. A theory can begin before there is a
-commitment. One theory can inform several Checks across the system.
+Intent holds what people have promised about the software, and a **Check** is
+one statement of a promise that an observation can refute. Forma holds the
+reasons for believing the promise. The two inform each other in both
+directions, and the authority in each direction is different.
 
-## From an investigation to a proposal
+| Direction | It carries | Who decides |
+| --- | --- | --- |
+| From a Check to a property | A precise reading of the promise | The author of the property, who says which part it covers |
+| From a finding to a proposal | A distinction the promise did not make | The owner of the promise |
 
-A counterexample can reveal a choice. A reminder app that stops after
-sending can repeat a request. Both that retry and a legitimate snooze can
-look identical to the notifier. The owner must decide whether to
-promise one request, one provider acceptance or one alert seen by a
-person. Each commitment needs evidence at a different boundary.
+Neither direction applies a Check. Its owner has recorded how that is done,
+and the evidence in Forma can only contribute.
 
-Keep the competing histories in the theory. A finding should say what
-was learned about the boundary. A proposal should say what someone
-would have to decide about the product. For example, after the
-[starter investigation](README.md#try-it), try this draft.
+## From a commitment to a property
+
+A Check is written for people. It can leave a word open that a model cannot.
+Making it precise is mostly finding those words.
+
+1. **The thing that is counted.** A request, an acceptance and an alert that
+   somebody saw are three different things.
+2. **The observer.** The same event can be visible to one participant and not
+   to another.
+3. **The beginning and the end.** Name the event at each end.
+4. **The case the record leaves out.** Read its edge cases. If the
+   interruption you care about is not there, you have found something to
+   propose.
+
+One Check often needs several properties, because its parts fail in
+different ways. A time limit adds [a clock](deadline.md).
+
+**Example.** *Exactly once* is *at most once* together with *eventually*.
+
+A Check in any layer can be made precise. An Assurance often needs several
+properties and keeps a part that no model can hold. A property stays a
+statement about histories, whichever layer it serves.
+
+Say which part each experiment covers and what it leaves open. A narrow
+honest link is more use than a wide one that a reader has to take apart.
+
+## From a discovery to a proposal
+
+A counterexample can show that nobody has decided something. The code does
+one thing, and whether that is right depends on a promise nobody made.
+
+Keep the two histories in the theory. Say in the finding what you learned.
+Say in the proposal what somebody has to decide, in the words of the
+product. Three questions usually wait there. What counts, how often may it
+happen, and for how long does it hold?
+
+`propose` prints a draft with the evidence, the assumptions and the open
+decisions. Leave the decisions open. A draft that settles them quietly has
+taken something from its owner.
+
+## After the commitment changes
+
+A stronger Check can keep its old name. Compare the saved and the current
+words, with their conditions and tests, before you look at the
+experiments. Then ask which of them still speak to it.
+
+An experiment that no longer does is still true. Move it out of the link
+and keep it, or keep the link and narrow its limit.
+
+## Example of a retry within a window
+
+`forma guide first` creates the theory `delivery` and saves the finding
+`retention`. It says that recording a key with a change prevents a second
+change. An owner could promise more than that, or less.
 
 ```sh
 forma propose delivery retention --layer behavior \
   --text "Retrying an accepted request within the supported window preserves its original effect."
 ```
 
-Choose the layer the owner would change. The accepted `--layer`
-values are `behavior`, `assurance`, `blueprint`, `description` and
-`discipline`. Use `forma help propose` to see the installed list.
+The draft carries the finding, the scope, the assumption about the key and
+the event that would reopen it. It leaves the length of the window open,
+because the model has no clock. The owner can set one, turn the promise
+down or ask for a design that needs none.
 
-The draft carries the finding, experiment scopes, properties, assumptions
-and reopening condition. It leaves the length of the supported window
-open. A person can specify that window, reject the proposal or change
-the design. `propose` edits no Intent record.
-
-## From a Check to evidence
-
-Read the Check, the surrounding record, the method and the tied tests.
-Distinguish “the operation completes” from “the operation never applies
-another debit”. A single Check can need both safety and liveness
-evidence. A Behavior can impose a safety constraint. An Assurance can
-require eventual recovery. Choose properties from the actual wording.
-
-If a Check gains a deadline, keep the progress evidence and model the
-new bound separately. A fair scheduler can still send too late.
-Run `forma guide deadline` for a [worked example](deadline.md).
+If the promise is made, the experiments bear on part of its Check.
 
 ```sh
-forma checks
-forma handoff CHECK --json
 forma link delivery CHECK --on once,retry,forget \
-  --because "A lost reply exercises a second attempt with one request key." \
+  --because "A lost reply leads to a second attempt with one request key." \
   --limits "One request and at most two attempts. No expiry or concurrent writers."
-forma checks --linked
 ```
 
-Substitute a full Check ID from the collection. Keep the link narrow.
-A retry witness, a property and a deliberate fault can bear on the same
-part of a Check. If the Check also promises timely completion, name the
-missing timing evidence. A current link can point to an unanswered
-experiment or a counterexample.
+The limit says what is still missing. A Check about the length of the
+window needs evidence about how late a retry can arrive.
 
-## Changes to a commitment
+## Test to apply elsewhere
 
-A stronger Check can keep the same ID. Compare its old and current
-meaning. Follow any change in the owning record, surrounding section,
-relied-on records, applied method and test ties. If the model still
-addresses the right part, `--renew` keeps the reason. Use `--because`
-to change it. Both replace the list of experiments and the limits.
-Give the full set in `--on` and the new scope in `--limits`.
-If the model no longer fits, revise the experiment or retire the link.
-Keep the saved collection with the Check ID. Use
-`--intent-root DIR` on reads and edits if another collection has
-appeared or the ID is shared. The project root is `--intent-root .`.
+Read the Check aloud and then the property. If somebody could agree with
+one and disagree with the other, write down where.
 
-Intent owns the application of a Check. A Forma result can contribute
-to that judgement. It cannot mark a Check as passed or turn sampled
-agreement into a release decision. See the [link rules](../spec/checks.md#intent).
+The [rules for links](../spec/checks.md#intent) cover collections, renewals
+and several links with one ID.

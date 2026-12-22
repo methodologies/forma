@@ -1,12 +1,11 @@
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { inside } from '../project.mjs';
+import { inside, stat } from '../project.mjs';
 import { sha256 } from '../record/json.mjs';
 import { application, format, schema, tables } from './schema.mjs';
 
-export const file = 'forma/.index/forma.sqlite';
-const stat = (path) => lstatSync(path, { throwIfNoEntry: false });
+const file = 'forma/.index/forma.sqlite';
 
 function ordinary(path) {
   const info = stat(path);

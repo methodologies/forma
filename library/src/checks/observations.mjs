@@ -2,7 +2,8 @@ import { basename } from 'node:path';
 import { object } from '../definition.mjs';
 import { requireThat as check } from '../project.mjs';
 import { supportsRuntime } from './driver.mjs';
-import { readReport } from './report.mjs';
+import { modelText } from './json.mjs';
+import { exactly } from './report.mjs';
 
 const names = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string' && s.length > 0);
 const count = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -11,10 +12,10 @@ export function events(source) {
   const rows = [];
   for (const [index, line] of source.split(/\r?\n/).entries()) {
     if (!line.trim()) continue;
-    let event;
-    try { event = readReport(line); }
-    catch (e) { throw new Error(`Observation line ${index + 1} — ${e.message}`); }
-    check(object(event) && object(event.state), `Observation line ${index + 1} needs a state object.`);
+    const here = `Observation line ${index + 1}`;
+    const event = exactly(line, here + ' needs one JSON object. Give each field only once.',
+      here + ' holds a number Forma cannot keep exactly.');
+    check(object(event) && object(event.state), here + ' needs a state object.');
     rows.push({ line: index + 1, event });
   }
   check(rows.length, 'Give at least one recorded observation.');
@@ -37,6 +38,40 @@ export function pathViolation(operation, native) {
   }
 }
 
+// A model can take steps that the software cannot log. They stand between
+// two recorded lines and have none of their own.
+const unrecorded = (step) => step.line === null;
+function follows(behavior, rows, matched, violation) {
+  const recorded = behavior.filter((step) => !unrecorded(step));
+  // A property can break on such a step, before the next line is matched.
+  const broken = violation && !unrecorded(behavior.at(-1) ?? {});
+  return (!violation || behavior.length > matched) && recorded.length === matched + Number(broken) &&
+    recorded.every((step, i) => step.line === rows[i].line);
+}
+
+const brief = (value) => {
+  const text = modelText(value);
+  return text.length > 120 ? text.slice(0, 119) + '…' : text;
+};
+const named = ({ action, args }) => action + (args?.length ? ' ' + brief(args) : '');
+
+// Why the model has no place for the next line. A line without an action can
+// be any step, so Spock compares it with the closest one. Another version of
+// the tool can give a reason that this one does not know.
+function obstacle({ from, why }, event) {
+  if (why?.kind === 'not_enabled') return `The model does not allow ${named(event)} there.`;
+  if (why?.kind === 'arguments' && Array.isArray(why.arguments)) {
+    return `The model allows ${event.action} there only with ${why.arguments.slice(0, 3).map(brief).join(' or ')}` +
+      (why.arguments.length > 3 ? ' and others.' : '.');
+  }
+  if (why?.kind !== 'differs' || !Array.isArray(why.differences)) return;
+  const { step, differences } = why, some = differences.slice(0, 3);
+  const after = from === null ? 'At the start' : event.action ? 'After ' + named(step ?? event) :
+    step ? `The closest step is ${named(step)}. After it` : 'The closest step changes nothing. After it';
+  return after + ' ' + some.map(({ path, seen, spec }) => `${path} is ${brief(spec)} in the model and ${brief(seen)} in the recording`).join(', ') +
+    (differences.length > some.length ? `, and ${differences.length - some.length} more differ.` : '.');
+}
+
 export function readTrace(input, native) {
   const { experiment: q, models, trace } = input;
   const { outcome, coverage, behavior, matched, states, most } = native ?? {};
@@ -51,16 +86,22 @@ export function readTrace(input, native) {
     (!diverged || Array.isArray(outcome.misses)) &&
     (!violation || (typeof outcome.name === 'string' && outcome.name.trim() &&
       (outcome.kind !== 'step_property' || matched > 0))) &&
-    Array.isArray(behavior) && behavior.length === matched + Number(violation) &&
-    behavior.every((step, i) => object(step?.state) && step.line === rows[i].line) &&
+    Array.isArray(behavior) && behavior.every((step) => object(step?.state)) && follows(behavior, rows, matched, violation) &&
     names(coverage?.observed_fields) && names(coverage.missing_fields) && names(coverage.missing_actions),
   'Spock returned an inconsistent history or coverage.');
   const missing = omissions(q.observes, rows.map((r) => r.event.state));
   const result = outcome.kind === 'coverage' || missing.length ? 'inconclusive' :
     violation ? 'counterexample' : outcome.kind;
-  let detail = `${matched} of ${states} observations match ${q.target}.`;
+  let detail = `${matched} of ${states} observations match model ${q.target}.`;
+  const between = [...new Set(behavior.filter(unrecorded).map((step) => step.action))];
+  if (between.length) detail += ` The model fills in steps that nobody recorded: ${between.join(', ')}.`;
   if (violation) detail += ` The model path violates ${pathViolation('trace', native)}.`;
-  if (diverged) detail += ` First divergence at line ${outcome.line}.`;
+  if (diverged) {
+    // Several states can fit the line before, each with a reason of its own.
+    const [reason, ...others] = new Set(outcome.misses.map((miss) => obstacle(miss, rows[matched].event)).filter(Boolean));
+    detail += ` First divergence at line ${outcome.line}.` + (reason ? ' ' + reason : '') +
+      (others.length ? ` Other states fit the line before it as well, and end there for ${others.length === 1 ? 'another reason' : 'other reasons'}.` : '');
+  }
   if (missing.length) detail += ` Missing required observations on one or more lines: ${missing.join(', ')}.`;
   if (outcome.kind === 'coverage') detail += ' ' + outcome.errors.join(' ');
   return { outcome: result, detail, missing };

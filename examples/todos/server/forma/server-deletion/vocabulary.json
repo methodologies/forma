@@ -9,13 +9,48 @@
           "term": "committed: true",
           "experiments": [
             "server-safety",
+            "later-write",
+            "skip-marker"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assumption:permanent-marker",
+      "meaning": "The deletion and its marker commit together, and the marker never goes away.",
+      "failsWhen": "The marker expires, or a write can run between the deletion and the marker.",
+      "dependsOn": [
+        "state:deleted"
+      ],
+      "bindings": [
+        {
+          "file": "designs/server.spock",
+          "term": "Self { ..self, server_live: false, committed: true }",
+          "experiments": [
+            "server-safety",
+            "later-write",
+            "skip-marker"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assumption:every-write-checks",
+      "meaning": "Every path that writes a task reads the marker first.",
+      "failsWhen": "An import, a migration or a second service writes to the store directly.",
+      "bindings": [
+        {
+          "file": "designs/server.spock",
+          "term": "const CHECK_MARKER = true;",
+          "experiments": [
+            "server-safety",
             "later-write"
           ]
         }
       ]
     },
     {
-      "id": "claim:never-reappears",
+      "id": "property:never-reappears",
       "meaning": "After commit the same ID never becomes live again on the server.",
       "dependsOn": [
         "state:deleted"
@@ -25,7 +60,8 @@
           "file": "designs/server.spock",
           "term": "self.committed ==> !self.server_live",
           "experiments": [
-            "server-safety"
+            "server-safety",
+            "skip-marker"
           ]
         }
       ]

@@ -1,9 +1,10 @@
 // The public surface. Long options and project-relative IDs work in the
 // checkout and in the standalone package. See spec/project.md#commands.
-import { readFileSync, realpathSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { guide } from './guides.mjs';
 import { hints } from './hints.mjs';
 import { directory, navigate } from '../../../library/src/navigation/index.mjs';
 import { selectionOfFiles } from '../../../library/src/changes.mjs';
@@ -13,10 +14,12 @@ import { observe } from '../../../library/src/checks/observe.mjs';
 import { generate, replay } from '../../../library/src/checks/spock.mjs';
 import { definition } from '../../../library/src/definition.mjs';
 import { buildGraph } from '../../../library/src/explore/graph.mjs';
+import { allGaps, reliance } from '../../../library/src/gaps.mjs';
 import { prepare } from '../../../library/src/inputs.mjs';
 import { checks, intentCommand, isCheck, nearest, ownerPath } from '../../../library/src/intent.mjs';
-import { projectMap, scopeOf } from '../../../library/src/map.mjs';
-import { areaPath, boundary, commandAt, createRoot, createTheory, discover, entries, read, relativeTo, requireThat as check } from '../../../library/src/project.mjs';
+import { FORMAT } from '../../../library/src/layout.mjs';
+import { closedOf, isWhole, projectMap, scopeOf } from '../../../library/src/map.mjs';
+import { areaPath, boundary, commandAt, createRoot, createTheory, discover, read, relativeTo, requireThat as check, shellArgument } from '../../../library/src/project.mjs';
 import { allReadings, history, reading, recorded, summary } from '../../../library/src/reading.mjs';
 import { sharedReviews } from '../../../library/src/record/review.mjs';
 import { runSelector, selectRun } from '../../../library/src/record/runs.mjs';
@@ -35,10 +38,12 @@ const forms = {
   areas: [0, 0, ''],
   system: [0, 1, '[ID]'],
   component: [1, 1, 'COMPONENT'],
-  behaviours: [1, 1, 'COMPONENT'],
+  behaviours: [0, 1, '[COMPONENT]'],
+  properties: [0, 1, '[COMPONENT]'],
+  assumptions: [0, 1, '[COMPONENT]'],
   behaviour: [1, 1, 'COMPONENT/ID [--details]'],
-  claims: [1, 1, 'COMPONENT'],
-  claim: [1, 1, 'COMPONENT/ID [--details]'],
+  property: [1, 1, 'COMPONENT/ID [--details]'],
+  assumption: [1, 1, 'COMPONENT/ID [--details]'],
   context: [1, 1, 'COMPONENT [--save]'],
   map: [0, 1, '[THEORY]'],
   view: [0, 1, '[theories|checks|subjects|files|review] [--tree] [--under PATH] [--theory THEORY] [--group NAME] [--filter TEXT]'],
@@ -48,11 +53,11 @@ const forms = {
   review: [0, 1, '[THEORY] [--strict]'],
   subject: [1, 1, 'TYPE:ID'],
   impact: [0, Infinity, '[FILE… | --base REV]'],
-  trial: [1, Infinity, 'THEORY [EXPERIMENT…] [--source FILE] [--target MODEL] [--allow-exec]'],
+  trial: [1, Infinity, 'THEORY [EXPERIMENT…] [--source FILE] [--target MODEL] [--allow-exec] [--strict]'],
   runs: [1, 1, 'THEORY'],
   keep: [2, 2, 'THEORY NAME --because TEXT'],
   prune: [1, 1, 'THEORY [--release NAME] [--apply PLAN]'],
-  run: [1, Infinity, 'THEORY [EXPERIMENT…] --name NAME [--keep TEXT] [--allow-exec]'],
+  run: [1, Infinity, 'THEORY [EXPERIMENT…] --name NAME [--keep TEXT] [--allow-exec] [--strict]'],
   generate: [2, 2, 'THEORY EXPERIMENT [--seed N] [--steps N]'],
   observe: [2, 3, 'THEORY EXPERIMENT [OTHER] --allow-exec [--ndjson]'],
   replay: [2, 2, 'THEORY EXPERIMENT [--run NAME] [--failure | --episode N] --allow-exec'],
@@ -81,29 +86,36 @@ export function help(cmd) {
   if (cmd) {
     check(Object.hasOwn(forms, cmd), `Unknown command ${cmd}. See forma help.`);
     const advice = cmd === 'guide' ? [
-      'Read an installed guide. Choose a topic or omit it for the authoring workflow.',
+      'Read an installed guide. Omit TOPIC for the list, with a line about each.',
       'Topics · ' + guide().topics.join(', '),
       'Choose one task with forma guide flows FLOW · ' + guide('flows').flows.join(', '),
     ] : hints[cmd];
-    return [commandLine(cmd), '', ...advice, '', globalHelp].join('\n');
+    return [commandLine(cmd), '', ...advice, '', globalHelp(['root', 'index'].includes(cmd))].join('\n');
   }
   return [
     'Forma · Keep the engineering argument behind a software promise executable.', '',
+    'First time          forma guide first',
+    'Every guide         forma guide',
+    'Words in the output forma guide words',
     'Existing project    forma system or forma view',
-    'Reader’s guide      forma guide using',
-    'Choose a task       forma guide flows',
+    'Before an edit      forma guide using',
+    'One bounded task    forma guide flows',
     'Follow a component  forma component ID',
+    'What must be true   forma properties and forma assumptions',
     'Read a conclusion   forma read THEORY --finding ID',
     'Inspect a result    forma read THEORY EXPERIMENT',
     'Review an edit      forma impact FILE and forma review',
-    'New independent project in an empty folder',
-    '  forma root', '  forma init delivery --example', '  forma trial delivery', '',
-    ...Object.keys(forms).map((name) => '  ' + commandLine(name)), '', globalHelp,
-    'Write with forma guide. Review a change with forma guide using. Read with forma-explorer serve.',
-    'Use forma help COMMAND for details, forma guide checks for experiment fields or forma help guide for all topics.',
+    'A model to try      forma init delivery --example, then forma trial delivery', '',
+    ...Object.keys(forms).map((name) => '  ' + commandLine(name)), '', globalHelp(),
+    'Use forma help COMMAND for details.', '',
+    'Spock is the tool that searches a model. Install it with forma-toolchain, which forma guide toolchain explains. Reading saved results needs neither.',
+    'Intent is a separate tool that records what a team has promised. A Check is one statement of such a promise that an observation can refute.',
+    'forma-explorer serve, installed beside this command, opens the same files in a browser.',
+    'A reading keeps a disposable index in forma/.index, which Git ignores. Set FORMA_INDEX=off to write nothing.',
   ].join('\n');
 }
-const globalHelp = 'Use --project DIR for the boundary, --area PATH to select one forma/ folder and --json for structured output.';
+// A project has one root and one index, whatever its areas.
+const globalHelp = (whole) => 'Use --project DIR for the boundary' + (whole ? '' : ', --area PATH to select one forma/ folder') + ' and --json for structured output.';
 
 function splitIntent(args) {
   // Stop consuming global options at the Intent command. Everything after
@@ -155,7 +167,7 @@ function parse(args) {
 
 function init(project, name, title, { example, topic, about }) {
   const files = {};
-  let doc = { format: 3, title: title ?? name };
+  let doc = { format: FORMAT, title: title ?? name };
   if (example) {
     const starter = join(base, 'starter');
     for (const file of filesUnder(starter)) files[file] = read(starter, file);
@@ -170,25 +182,15 @@ function init(project, name, title, { example, topic, about }) {
   return createTheory(project, name, files);
 }
 
-function guide(name = 'operating', flow) {
-  const topic = name === 'README' ? 'base' : name;
-  const documents = new Map([['operating', '../spec/OPERATING.md'], ['using', '../spec/USING.md'], ['base', 'README.md']]);
-  for (const item of entries(base)) {
-    if (item.isFile() && item.name.endsWith('.md') && item.name !== 'README.md') documents.set(item.name.slice(0, -3), item.name);
-  }
-  for (const page of ['SPEC', 'system', 'accounts', 'checks', 'evidence', 'project', 'map', 'reader']) {
-    documents.set(page.toLowerCase(), '../spec/' + page + '.md');
-  }
-  const topics = [...documents.keys()];
-  check(documents.has(topic), `Choose a guide topic — ${topics.join(', ')}.`);
-  check(flow === undefined || topic === 'flows', 'Only forma guide flows accepts a second name.');
-  if (topic === 'flows') {
-    const flows = entries(join(base, 'flows')).filter((f) => f.isFile() && f.name.endsWith('.md')).map((f) => f.name.slice(0, -3));
-    check(flow === undefined || flows.includes(flow), 'Choose a flow — ' + flows.join(', ') + '.');
-    const file = flow ? join('flows', flow + '.md') : documents.get(topic);
-    return { topic, topics, flows, ...(flow && { flow }), text: readFileSync(join(base, file), 'utf8') };
-  }
-  return { topic, topics, text: readFileSync(join(base, documents.get(topic)), 'utf8') };
+// A missing or omitted theory might be the only one about a participant.
+// Never infer absence from an incomplete selection.
+function leftOpen(project, theories, whole) {
+  const gaps = allGaps(theories);
+  if (!whole) return { gaps };
+  const { participants, interactions, accounts } = systemMap(project, theories);
+  const outside = [...participants, ...interactions].filter((p) => !p.theories.length)
+    .map((p) => ({ id: p.id, kind: p.kind ?? 'interaction', title: p.name ?? p.title }));
+  return { gaps, ...(outside.length && { outside }), ...reliance(accounts) };
 }
 
 async function action(cmd, args, o, cwd, selection) {
@@ -196,11 +198,12 @@ async function action(cmd, args, o, cwd, selection) {
   if (cmd === 'help') return { text: help(name) };
   if (cmd === 'version') return { version: FORMA_VERSION };
   if (cmd === 'guide') return guide(name, q);
+  // A new root begins here. Every other command looks for one above it.
+  const root = selection.root = boundary(cwd, o.project ?? (cmd === 'root' ? '.' : undefined));
   if (cmd === 'root') {
     check(!o.area, 'A root owns its areas. Use --project DIR to choose a project directory.');
-    return createRoot(boundary(cwd, o.project ?? '.'), name);
+    return createRoot(root, name);
   }
-  const root = boundary(cwd, o.project);
   if (cmd === 'explore') return buildGraph(root, o.area);
   const from = o.project ? root : realpathSync(cwd);
   const local = relativeTo(root, from);
@@ -221,7 +224,7 @@ async function action(cmd, args, o, cwd, selection) {
     const { warnings } = project.view;
     const areas = project.areas.filter((a) => !o.area || a === o.area).map((area) =>
       ({ area, theories: project.selection.filter((entry) => entry.area === area).map((entry) => entry.key) }));
-    return { root, areas, ...(warnings && { warnings }) };
+    return { root, areas, ...closedOf(project), ...(warnings && { warnings }) };
   }
   if (cmd === 'init') {
     const created = init(project, name, q, o);
@@ -241,7 +244,7 @@ async function action(cmd, args, o, cwd, selection) {
     if (o.model) {
       check(!o.finding && !q && !o.run, 'Use --model alone with a theory.');
       const theory = choose();
-      return readModel(projectMap(project, allReadings(project)), theory.key, o.model);
+      return { ...readModel(projectMap(project, allReadings(project)), theory.key, o.model), ...scopeOf(project, undefined, 'read ' + name + ' --model ' + o.model) };
     }
     check(!o.finding || (!q && !o.run), 'A finding already selects its evidence. Omit EXPERIMENT and --run.');
     if (o.finding) return focusFinding(reading(project, choose()), o.finding);
@@ -259,9 +262,20 @@ async function action(cmd, args, o, cwd, selection) {
     return { theory, retained, ...(unmatched && { unmatched }) };
   }
   if (cmd === 'run' || cmd === 'trial') {
-    check(args.length === 2 || !(o.source || o.target), 'Choose one experiment for the trial variation.');
     const variation = { target: o.target, source: o.source ? read(root, o.source, 4 * 1024 * 1024) : undefined };
-    return execute(project, choose(), args.slice(1), { trial: cmd === 'trial', variation, name: o.name, keep: o.keep, allowExec: o.allowExec });
+    const theory = choose();
+    const result = await execute(project, theory, args.slice(1), { trial: cmd === 'trial', variation, name: o.name, keep: o.keep, allowExec: o.allowExec });
+    if (cmd === 'trial') return result;
+    // The author has just seen these answers. Name what they contradict and
+    // what they leave open while the model is still in mind.
+    const { record, repeats } = result;
+    const saved = new Set(record.answers.map((a) => a.id));
+    const used = new Set(record.answers.flatMap((a) => a.input.subjects.map((s) => s.theory + '#' + s.id)));
+    selection.repeats = repeats;
+    selection.open = { gaps: reading(project, theory).gaps.filter((g) => ['fault', 'control'].includes(g.kind) ? saved.has(g.id) :
+      g.kind === 'assumption' && used.has((g.owner ?? theory.key) + '#' + g.id)) };
+    selection.area = o.area;
+    return record;
   }
   if (cmd === 'generate') return generate(root, prepare(project, choose(), q), o.seed ?? 0, o.steps ?? 20);
   if (cmd === 'observe') return observe(project, choose(), args.slice(1), o);
@@ -280,7 +294,11 @@ async function action(cmd, args, o, cwd, selection) {
       b.key, recorded(project, b, right, o.rightRun, '--right-run'), o);
   }
   if (cmd === 'confirm') return confirm(project, choose(), q, args.slice(2), o);
-  if (cmd === 'find') return find(project, choose(), q, o);
+  if (cmd === 'find') {
+    const { record, change } = find(project, choose(), q, o);
+    selection.findingChange = change;
+    return record;
+  }
   if (cmd === 'propose') return propose(reading(project, choose()), q, o);
   if (cmd === 'link') {
     const { record, change } = link(project, choose(), q, o);
@@ -307,37 +325,29 @@ async function action(cmd, args, o, cwd, selection) {
   if (cmd === 'subject') return navigate(project, { kind: 'subject', subject: name });
   if (cmd === 'impact') {
     const selection = selectionOfFiles(project, from, args, o.base);
-    return { ...scopeOf(project), ...selection, ...(args.length === 1 && { path: selection.files[0] }),
-      ...navigate(project, { kind: 'impact', paths: selection.files }) };
+    // Files that Git named have to be asked for from Git again.
+    const again = args.length ? undefined : [cmd, ...(o.base ? ['--base', shellArgument(o.base)] : [])].join(' ');
+    return { ...selection, ...(args.length === 1 && { path: selection.files[0] }), ...navigate(project, { kind: 'impact', paths: selection.files, again }) };
   }
   const { theories, issues } = ['map', 'review', 'gaps'].includes(cmd) && name ? { theories: [reading(project, choose())], issues: [] } : allReadings(project);
+  const whole = isWhole(project, name, { theories, issues }), closed = closedOf(project);
   if (cmd === 'map') return projectMap(project, { theories, issues }, name && theories[0].key);
-  if (cmd === 'gaps') {
-    const result = { ...scopeOf(project, name && theories[0].key), issues, theories: theories.length,
-      gaps: theories.flatMap((t) => t.gaps.map((v) => ({ theory: t.key, ...v }))) };
-    // A missing or omitted theory might be the only one about a
-    // participant. Never infer absence from an incomplete selection.
-    if (!name && !project.area && !issues.length) {
-      const { participants, interactions } = systemMap(project, theories);
-      const outside = [...participants, ...interactions].filter((p) => !p.theories.length)
-        .map((p) => ({ id: p.id, kind: p.kind ?? 'interaction', title: p.name ?? p.title }));
-      if (outside.length) result.outside = outside;
-    }
-    return result;
-  }
+  if (cmd === 'gaps') return { ...scopeOf(project, name && theories[0].key, cmd), issues, theories: theories.length,
+    ...(!whole && { incomplete: true }), ...leftOpen(project, theories, whole) };
   if (cmd === 'review') {
-    selection.gaps = theories.reduce((n, t) => n + t.gaps.length, 0);
+    // Count what the other command would list, or the two would disagree.
+    selection.open = leftOpen(project, theories, whole);
     selection.area = o.area;
     const shared = theories.flatMap(sharedReviews);
-    return { theories: theories.length, work: [...issues, ...theories.flatMap((t) => t.review)],
+    return { theories: theories.length, ...(!name && closed), work: [...issues, ...theories.flatMap((t) => t.review)],
       ...(shared.length && { shared }) };
   }
   if (cmd === 'read') {
     check(!o.run && !o.finding && !o.model, 'Choose a theory with --run, --model or --finding.');
-    return { theories: theories.map(summary), issues };
+    return { theories: theories.map(summary), ...closed, issues };
   }
   const intentRoot = o.intentRoot ?? nearest(project, owner);
-  if (cmd === 'handoff') return { ...handoff(project, name, intentRoot, theories), issues };
+  if (cmd === 'handoff') return { ...handoff(project, name, intentRoot, theories), ...closed, issues };
   check(!(o.linked && o.all), 'Choose --linked or --all.');
   if (!o.linked && !o.all && !name) {
     selection.browse = 'checks';
@@ -347,13 +357,29 @@ async function action(cmd, args, o, cwd, selection) {
   const items = checks(project, intentRoot, name).map((c) => ({ ...c, links: related(theories, c.check.id, intentRoot),
     ...(refs.has(c.check.id) && { accounts: refs.get(c.check.id) }) }));
   return { root: intentRoot, checks: items.filter((c) => !o.linked || c.links.length),
-    otherLinks: otherLinks(theories, intentRoot, new Set(items.map((c) => c.check.id))), issues };
+    otherLinks: otherLinks(theories, intentRoot, new Set(items.map((c) => c.check.id))), ...closed, issues };
+}
+
+// A refusal can come from a place that knows no folder. The commands it
+// names have to work where they are printed all the same. The system names
+// a file by its place on this machine, and nobody needs that to find it.
+function complete(message, { invocation: cli = 'forma', root }) {
+  if (root) message = message.replaceAll(root + '/', '');
+  return cli === 'forma' ? message : message.replace(/\bforma ([a-z]+)\b/g, (all, name) =>
+    Object.hasOwn(forms, name) && !['guide', 'help', 'version'].includes(name) ? cli + ' ' + name : all);
 }
 
 export async function command(argv, cwd = process.cwd()) {
   const { cmd, args, options } = parse(argv);
   const selection = {};
-  const result = await action(cmd, args, options, cwd, selection);
-  const exit = cmd === 'intent' ? result.exit : cmd === 'review' && options.strict && (!result.theories || result.work.length) ? 1 : 0;
+  const result = await action(cmd, args, options, cwd, selection).catch((error) => {
+    throw new Error(complete(error.message, selection), { cause: error });
+  });
+  const unsettled = {
+    review: () => !result.theories || result.work.length,
+    trial: () => !!result.unread || result.answers.some((a) => !a.asExpected || a.moved || a.saved?.some((s) => !s.same)),
+    run: () => result.answers.some((a) => !a.asExpected),
+  };
+  const exit = cmd === 'intent' ? result.exit : options.strict && unsettled[cmd]() ? 1 : 0;
   return { result, cmd, selection, json: !!options.json || cmd === 'explore', exit };
 }

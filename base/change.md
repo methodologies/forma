@@ -1,146 +1,133 @@
-# Revisit a conclusion after a change
+# Decide what a change does to a conclusion
 
-A cache team shortens the lifetime of request keys to one hour.
-A client can resume a retry the next morning. The old model still
-says that a remembered key prevents a second change. The new policy
-breaks the premise that a retry still finds its key.
+A change to the software can leave a conclusion standing, weaken it or end
+it. The size of the edit gives no hint. Most conclusions fall to something
+nobody edited at all, because a condition they relied on stopped being
+true.
 
-Before the edit, run `forma impact FILE` with one or more paths.
-If you give `--project DIR`, name the paths from DIR. Follow the
-affected experiments, findings and Check links. In a Git worktree
-`forma impact` follows the current changes since HEAD. Use
-`--base REV` for another commit. After the edit run `forma review`
-to compare the evidence and meaning with the recorded basis.
+This page is about telling these apart, and about keeping what is still
+worth keeping.
 
-## Separate the work
+## Start from the reasons
 
-| Edit | First action |
+A favourable result has two parts that a change can reach.
+
+| The change touches | Then |
 | --- | --- |
-| An exchange has a different sender or receiver | Check that the model still describes the same boundary. |
-| A Spock source, target or mapping changes | Identify the searches and proofs to repeat. |
-| The driver, its implementation or a trace changes | Collect fresh observations of the software. |
-| A watched design file or a premise changes | Compare the model’s assumptions with the new design. |
-| A Check or its test ties change | Identify the part of the revised commitment each experiment addresses. |
-| An experiment receives another result | Compare the decisive evidence with the basis of the finding. |
+| What was executed, in the model, the mapping, the recording or the driver | The answer is about something else now. Get a new one. |
+| What was meant, in the words, an assumption or a watched file | The answer still stands. Ask whether it still says what you need. |
 
-## One premise can affect several experiments
+The second is easy to miss. The search would pass again, and passing again
+would prove nothing. Repeating it is a way of not reading the sentence that
+changed.
 
-Start with a disposable copy of the `delivery` starter after saving
-`lost-reply` in `forma guide base`. Work from the folder containing
-`forma/`. In `forma/delivery/vocabulary.json` change only the
-`meaning` of `premise:retention` to “The server can recognise the
-request for one hour.” Leave the model alone.
+Go through the assumptions first. Each names the event that would end it.
+Read your change against those events, and then read the rest of the week's
+changes against them too.
+
+## Let the machine find the dependants
+
+```sh
+forma impact FILE
+forma review
+```
+
+`impact` follows declared connections from a file, before you edit it.
+`review` compares today's files with the recorded ones, after you did. The
+two answer different questions, and an empty answer to either has limits.
+A file nobody declared stays invisible.
+
+## Judge one thing at a time
+
+Work from the experiments outwards. A finding depends on its experiments,
+and another finding may depend on that one.
+
+**An experiment in review** asks whether the old evidence still applies to
+the new words. If it does, confirm it and say why. If it does not, change
+the experiment, or say that the matter is open again. Leaving it open is a
+respectable result.
+
+**A finding** asks whether you would still write it. The same verdict can
+rest on a different history now. Read the history. A failure you expected
+can have moved to another step, and then the sentence below it may have
+become true.
+
+**A link to a Check** asks whether the experiments still bear on the
+promise as it reads today.
+
+One edit can put several experiments into review for one reason. Confirm
+them together only when you have read each and the same reason covers all
+of them.
+
+## Watch the conditions nobody can hash
+
+A file has a fingerprint. A provider's retention policy has none. For each
+assumption about something outside the project, write down who controls it
+and how you would find out that it changed. Try the design once with the
+assumption broken. You then know what the day looks like when it is.
+
+## Keep the failure that explains the design
+
+After a change is undone, the evidence against it has no user left, and it
+is the first to be cleared away. It is also what the next person needs.
+Keep it with a reason, and name the distinction they should look for.
+
+A result can be removed when nothing uses it and Git holds it. A review can
+keep the name and the outcome of a run after the run is gone. If the next
+reader needs the replies themselves, keep the run.
+
+Give a different statement a new ID. An old ID with new words replaces the
+review of the old ones.
+
+## Carry a decision to another theory
+
+A later theory can start from an earlier conclusion. It should cite it,
+and keep its own evidence apart. When the first conclusion falls, the
+second loses its motive and may keep its results. Review them in that
+order.
+
+## Example of a key that lasts one hour
+
+A team shortens the time it remembers request keys to one hour. A client
+can resume the next morning.
+
+Work on a copy of the theory `delivery` with the run `lost-reply` and the
+finding that `forma guide first` saves. In `forma/delivery/vocabulary.json`
+change the `meaning` of `assumption:retention` to “The server can recognise
+the request for one hour.” Leave the model alone.
 
 ```sh
 forma review
-forma read delivery once --run lost-reply
 ```
 
-Look for **Shared change**. Both `once` and `retry` depend on that
-premise. Their executions still match, but the model has no clock.
-Even a successful repeat would leave a retry the next morning open.
+Under **Shared change**, `once` and `retry` both depend on that sentence.
+Their executions still match, and a repeat would pass, because the model
+has no clock. The finding reopens as well, and its own words had said when
+it would. *A retry can arrive after the server has forgotten the key.*
 
-If the change only clarifies the wording and one reason covers both
-claims, the owner can confirm them together with
-`forma confirm delivery experiment once retry --because TEXT`.
-Replace TEXT with the reason. Forma checks that the affected
-dependencies have the same versions on both sides. Review findings
-and links separately. After an interruption, read `forma review`
-before resuming. Leave the new one-hour policy open until you can
-account for late retries.
+If the sentence had only been made clearer, one reason could cover both.
 
-## A fault makes the consequence visible
+```sh
+forma confirm delivery experiment once retry --because TEXT
+```
 
-Restore the original wording. With Spock 0.18.0 available, try `once`
-against the starter's deliberately faulty server.
+It was not. The change is real, and the model cannot say how late a retry
+may come.
 
 ```sh
 forma trial delivery once --target forget
 ```
 
-The server never records the key. At step 4 it has applied the change
-twice. This is the failure a late retry could cause. The trial says
-nothing about how much time elapsed. It saves no run.
+This runs the statement against a server that never records the key. At step
+4 it has applied the change twice. That is what a late retry would do. It
+says nothing about how likely one is.
 
-The `forget` target already exists in the model. If you instead
-replace `const REMEMBER = true;` in a copy and try `--source`, Forma
-refuses because `premise:retention` names that exact term. Review
-the connection between the premise and the source before revising it.
+## Test to apply elsewhere
 
-## Decide what to carry forward
+For each conclusion a change touches, finish one sentence. *It still holds,
+because …* If the only ending you have is that the tool agrees, you have not
+read what changed.
 
-Once the model can express the retention policy, keep the new
-evidence with `forma run delivery --name shorter-retention`.
-An identical repeat preserves the original citation. The same verdict with
-a different witness, solver version or recorded reply can still reopen
-a finding. Read the exact supporting histories and the reopening
-condition. Use `find --replace` only once you
-have reconsidered the conclusion and its limits. Keep superseded prose
-in version control. Renew affected Check links separately.
-
-Check `forma runs delivery` for the role of each run. A result
-can support a decision, explain a failed approach or give the
-basis of a review. During a trial no record is needed. When saving
-a comparison worth keeping even after a replacement, give the
-reason with `--keep TEXT`.
-
-A revert can reveal why an earlier failure mattered. Use
-`forma prune delivery` to list results without a remaining use.
-Read one experiment with `forma read delivery once --run NAME`.
-Compare the first changed model line with the premise as recorded.
-While the file exists, `forma keep delivery NAME --because TEXT` brings it back
-as a contrast. Give the distinction the reader should look for.
-The current answer stays the same. The preview can include superseded
-experiment reviews. Read each reason. Check the files against your
-Git history before using the printed `--apply PLAN` command.
-If you keep a run, preview again. Forma refuses an earlier command
-whose selection changed. Only apply a plan with permission to remove
-the listed files.
-
-Keep an experiment's ID for revisions of the same claim. Give a
-different experiment a fresh ID. Reusing an ID can replace the review
-of the earlier statement.
-
-Removing an experiment leaves its review and run in place. If the
-team has retired the experiment, use `forma prune THEORY --release NAME`
-to preview that run alone. Check the listed reviews before applying
-the plan. This also sets aside the reason for keeping a contrast.
-
-A review can keep the reason a different result mattered after the
-full run leaves the reading. See **Recorded comparison** in
-`forma read THEORY --finding ID`. The reference reserves the name
-while it remains. Each confirmation carries only the immediately
-preceding pins. Keep a contrast before pruning if the next reader
-needs the replies.
-
-After merging branches, run `forma review`. An unmatched review can
-name a missing run or a different one at the same path. Restore the
-matching pair from Git. If the merge chose another run, preserve the
-other review with its run in branch history and leave it out of the
-merge. Review the chosen evidence on its own terms.
-
-A file hash cannot see a provider changing its retention policy. Record
-who controls each external premise, how to check it and the event that
-would make it doubtful. If the premise is uncertain, keep the conclusion
-conditional and try a design in which the premise fails.
-
-`forma review --strict` reports work against the declared dependencies.
-That scope excludes unwritten obligations and unobserved changes. A
-clean review leaves the engineering decision with the team.
-
-## Carry a decision across theories
-
-Consider a second project. In `forma guide investigate` the notifier
-receives the same pair of requests after a retry and after a snooze.
-The `attempts` theory explains why the notifier cannot distinguish
-these histories. A second theory, `occurrences`, proposes a receipt
-for each scheduled reminder. The earlier observations explain why
-the team is considering that protocol.
-
-Keep both bodies of evidence. Cite the earlier finding with
-`--from forma/attempts#same-requests` when recording the new one.
-Adding the due time of each occurrence can separate a retry from
-a snooze in these two histories. That changes the motivation for
-the proposal while leaving the protocol checks intact.
-Follow `impact` from the sender to both findings. Review the earlier
-claim first. Save a revised argument if the cited conclusion changed.
+`forma guide flows change` gives this work as a bounded task, and
+`forma guide recover` helps after a merge or a refusal. The [review
+rules](../spec/evidence.md#review) say exactly what reopens what.

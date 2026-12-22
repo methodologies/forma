@@ -1,187 +1,237 @@
-# A retry and a snooze send the same pair of requests
+# A retry and a snooze look the same
 
-Reminder 7 is due at 09:00. The scheduler asks the notifier to send it.
-At 09:13 the app starts again and the notifier gets a second request.
-An engineer proposes a filter that drops retries. Dropping this second
-call can cost someone a reminder they asked for.
+Reminder 7 is due at 09:00. The scheduler asks the notifier to send it. At
+09:13 the app starts again, and the notifier gets a second request for the
+same reminder. An engineer proposes a filter that drops repeated requests.
+
+This project works that decision through, from the two messages to a
+different design and a program that tries it. You can stop at the end of
+any part.
+
+[The decision](#the-decision-at-0913) ·
+[Two histories](#two-histories-with-one-recording) ·
+[The account](#the-account-of-the-scheduler) ·
+[A chain of assumptions](#a-chain-of-assumptions) ·
+[A reason to reopen](#a-reason-to-reopen) ·
+[The app today](#the-app-as-it-runs-today) ·
+[The commitment](#the-commitment-in-intent) ·
+[A design with a receipt](#a-design-with-a-receipt) ·
+[A prototype](#a-prototype-of-the-design) ·
+[Open points](#open-points)
+
+Run every command from `examples/reminders`, which is what `--project .`
+stands for. They read saved evidence, so you need [the
+command](../../docs/how-to/set-up.md) and nothing else. No model runs, and
+neither does the app.
 
 ## The decision at 09:13
 
-Keep both request times fixed. Change what happened between them.
+Keep both request times fixed. Change only what happened in between.
 
-| After the 09:00 request | Due on restart | Effect of dropping the second call |
+| After the 09:00 request | Due at the restart | Dropping the second request |
 | --- | --- | --- |
-| The app stopped before recording the send. | The original reminder, due at 09:00 | The filter suppresses a retry. |
-| The app recorded the send. Someone pressed Snooze at 09:02 and closed the app. | The snoozed reminder, due at 09:12 | The filter suppresses the snooze. |
+| The app stopped before it recorded the send. | The original reminder, due at 09:00 | Suppresses a duplicate |
+| The app recorded the send. Someone pressed Snooze at 09:02 and closed the app. | The snoozed reminder, due at 09:12 | Loses a reminder somebody asked for |
 
-Each scheduled instance is an **occurrence**. A retry makes another
-attempt at the first occurrence. A snooze creates a second one.
+Each time a reminder is due is one **occurrence**. A retry is a second
+attempt at the first occurrence. A snooze creates a new one.
 
-Look at just the messages. The [scheduler](src/scheduler/scheduler.js)
-sends the same pair in both cases. The `at` field gives the time of
-the attempt in milliseconds since midnight in this example.
+Now look at the messages alone. The [scheduler](src/scheduler/scheduler.js)
+sends the same pair in both cases. `at` is the time of the attempt, in
+milliseconds since midnight.
 
 ```jsonl
 {"reminderId":7,"at":32400000,"late":false}
 {"reminderId":7,"at":33180000,"late":true}
 ```
 
-Even a notifier that remembers every call has nothing here to tell
-the two stories apart. Changing the restart by **one minute** helps.
-At 09:12 the retry is late and the snooze is exactly on time. The
-scheduler sets `late` on startup only if the due time has passed.
-At 09:13 both are late again. One such pair rules out a filter that
-must get every case right using these fields alone.
+A notifier that remembers every request still has nothing here to tell the
+two apart. One such pair is enough to defeat a filter that has to be right
+every time.
 
-## A recording leaves room for two explanations
+## Two histories with one recording
 
-Return to the 09:13 restart. Compare the saved [retry](forma/attempts/conformance/retry.ndjson)
-and [snooze](forma/attempts/conformance/snooze.ndjson) recordings.
-Both contain these two lines.
-
-```jsonl
-{"state":{"id":7,"minute":540,"late":false,"calls":1}}
-{"state":{"id":7,"minute":553,"late":true,"calls":2}}
-```
-
-The [recorder](forma/attempts/conformance/record.mjs) uses a
-[session](forma/attempts/conformance/session.mjs) that renames
-`reminderId` to `id`, converts `at` to `minute`, keeps `late`
-and counts calls. Minute 540 is 09:00 and minute 553 is 09:13.
-That explains all four fields. Now suppose we give a
-[model](forma/attempts/implementations/requests.spock) a fifth field,
-`occurrence`, to keep track of which reminder is due.
-
-Work in `examples/reminders` for every command on this page. You need
-[the CLI](../../docs/how-to/set-up.md) to inspect the saved evidence.
-These reads run neither the app nor Spock, the model checker.
-
-The team keeps its account of the existing scheduler in a **theory**
-called `attempts`. One **experiment**, `possibilities`, asks Spock to
-find a path through the model for each explanation. Each path is a
-*witness* that the explanation is possible.
+The team investigates its scheduler in a **theory** called `attempts`. One
+**experiment** asks a small [model](forma/attempts/implementations/requests.spock)
+whether each story is possible.
 
 ```sh
 forma --project . read attempts possibilities --path 1
 forma --project . read attempts possibilities --path 2
 ```
 
-At step 2, `Calls::retry` reaches `occurrence` 1. `Calls::snooze`
-reaches 2. Both paths still agree on all four recorded fields.
+```text
+Path 1 of 2 · Witness · Calls::retry · reachability · 2 steps
+…
+  2  Calls::again  {"id":7,"minute":553,"late":true,"calls":2,"occurrence":1}
+…
+Path 2 of 2 · Witness · Calls::snooze · reachability · 2 steps
+…
+  2  Calls::again  {"id":7,"minute":553,"late":true,"calls":2,"occurrence":2}
+```
 
-A **trace experiment** checks whether the model can explain a saved
-recording. Try to rule out occurrence 1 using only the two lines in
-the snooze file. Even the name `after-snooze` belongs to the experiment.
-The notifier never received it.
+Minute 553 is 09:13. The two histories agree on every field except
+`occurrence`. The notifier never receives that one. The model adds it to
+keep count.
+
+A recording of the app shows the consequence. Someone captured what the
+notifier received after a real snooze, and Spock looked for a path of the
+model that explains it. The [recorder](forma/attempts/conformance/record.mjs)
+writes the time as a minute of the day, counts the calls and leaves nothing
+out. Its option `--wire` prints the messages as they were sent.
 
 ```sh
 forma --project . read attempts after-snooze --run same-requests --step 2
 ```
 
-This **run**, `same-requests`, keeps the answers to several experiments
-together. Look at **Observation 2** and **Unobserved model fields**.
-Spock found a match. In fact, the path it returned for this snooze
-has **occurrence 1**.
-
-To see the value, open the saved answer as JSON.
-
-```sh
-forma --project . read attempts after-snooze --run same-requests --json
+```text
+2 of 2 observations match model requests.
+…
+  2  Observation 2  {"id":7,"minute":553,"late":true,"calls":2}
+…
+Up to 2 model states fit the same step
+…
+Unobserved model fields · occurrence
 ```
 
-Compare `result.path.steps[1].values` with
-`result.answer.native.behavior[1].state`.
-Only the model supplies `occurrence`. The reported peak of two
-candidate states tells you there was ambiguity at a step. The two
-witnesses tell you which explanations fit.
+It matches, and it settles nothing. Two states of the model fit the second
+line. The path Spock returned for this snooze even carries occurrence 1,
+the number of a retry. Add `--json` to see it in
+`result.answer.native.behavior`.
 
-[Restart at 09:11](../../docs/how-to/observe.md#an-earlier-restart)
-to see the opposite problem. An ordinary retry can fall outside
-the few times the model allows.
+## The account of the scheduler
 
-## A change to the sender can reopen the decision
+A theory comes and goes. What the scheduler does, what must be true of it
+and what it takes for granted stay with the scheduler itself.
 
-A **finding** records the conclusion, the evidence and the conditions
-under which to reconsider it. This finding shares the run’s name.
+```sh
+forma --project . component scheduler
+```
+
+```text
+Behaviours
+  A retry after a stop · forma --project . behaviour scheduler/retry
+  A second request after a snooze · forma --project . behaviour scheduler/snooze
+
+Properties
+  One request per occurrence · Hypothesis · challenged by 1 finding · forma --project . property scheduler/one-request
+
+Assumptions
+  The queue remembers what it saved · no finding yet · forma --project . assumption scheduler/saved-entries-remain
+```
+
+The two behaviours are the two stories of 09:13. The property is what an
+engineer reading the code might expect. It is marked as a hypothesis,
+because nobody has promised it. And it is already in trouble.
+
+```sh
+forma --project . property scheduler/one-request
+```
+
+```text
+  Challenges · A stop after sending can cause the current scheduler to request the original occurrence twice.
+…
+  Checked as · Queue::one_call_per_occurrence · forma/attempts/implementations/queue.spock:32
+```
+
+## A chain of assumptions
+
+The property has a third neighbour that is easy to pass over. After a
+restart the scheduler believes whatever its queue tells it.
+
+```sh
+forma --project . assumption scheduler/saved-entries-remain
+```
+
+```text
+Fails when · An entry the queue reported as saved is missing or damaged after a stop.
+…
+Would follow from
+  Saved entries survive a stop · Owner requirement · no finding yet · forma --project . property queue/saved-entries-survive
+```
+
+What the scheduler assumes is a property of the queue. The queue in turn
+assumes something about the disk.
+
+```sh
+forma --project . assumption queue/rename-lasts
+```
+
+```text
+Once the file system reports the rename as finished, the new file is there whatever happens next.
+Fails when · The phone loses power before the file system writes the rename to disk. The store never asks it to.
+…
+No experiment here examines this assumption.
+```
+
+Three short entries lead from a duplicate notification to a call that
+[the store](src/store/store.js) never makes. It renames the new file into
+place and does not ask the disk to keep it. No model found that. Writing
+down what each part takes for granted did.
+
+## A reason to reopen
+
+A **finding** keeps a conclusion together with its evidence and the event
+that should make somebody look again.
 
 ```sh
 forma --project . read attempts --finding same-requests
 ```
 
-The citation `after-snooze @ same-requests` names the experiment
-and the run that holds its answer. **Confirmed** explains why the
-conclusion survived a review. The team clarified who knows the
-occurrence number and widened the reasons for review. The app
-still sent the same three fields.
+```text
+same-requests [current] · The notifier cannot distinguish a retry from a snoozed reminder using the fields it receives.
+…
+Reopen · The notifier receives a stable occurrence identity, or the app supplies another observable distinction.
+```
 
-**Reopen** points to a change that could matter. Suppose the scheduler
-sends one more timestamp.
+Say the scheduler begins to send one more time with each request. The
+meaning of that time decides everything.
 
-| Meaning of the new field | Retry at 09:13 | Snooze at 09:13 | Consequence |
+| The new field | Retry at 09:13 | Snooze at 09:13 | The filter |
 | --- | --- | --- | --- |
-| Time of the attempt | 09:13 | 09:13 | The filter still cannot choose. |
-| Time the occurrence was due | 09:00 | 09:12 | The filter can separate this pair. |
+| Time of the attempt | 09:13 | 09:13 | Still cannot choose |
+| Time the occurrence was due | 09:00 | 09:12 | Can separate this pair |
 
-[Compare both edits on the app](../../docs/how-to/observe.md#compare-fresh-executions).
-With either edit the finding reads `[reopen]`. **Previously confirmed**
-explains the earlier decision. Compare the two fresh executions to
-see whether the new field separates them. Checking the
-old files again would leave that field out.
+Checking the old recordings again would miss the new field. Two fresh ones
+show it. [Compare fresh executions](../../docs/how-to/observe.md#example-of-a-new-field-in-reminders)
+makes both edits on a copy, and then finds a third history in which the due
+time repeats and the filter fails again.
 
-Keep the due time. This time, after the first successful send,
-[complete the todo and set reminder 7 again for 09:00](../../docs/how-to/observe.md#a-due-time-can-repeat).
-The sample API allows that. The new occurrence looks exactly like a
-retry, even with the additional field.
+## The app as it runs today
 
-A filter that uses an occurrence key needs two guarantees. The key
-must stay the same for every retry **and** change for every new
-occurrence. A team that can guarantee the same reminder never reuses
-a due time can revisit this last example.
-
-## Examine the current app
-
-The recordings tell us what reached the notifier. The scheduler’s
-own queue can explain why the retry happened. In the saved
-`retry-after-stop` run, a [driver](forma/attempts/conformance/driver.mjs)
-let Spock exercise the file-backed app. An exception interrupted the
-scheduler just after it sent the request. The app reopened the store
-without its in-memory state.
+The recordings show what reached the notifier. The scheduler's own queue
+explains why the retry happened. In the run `retry-after-stop` a
+[driver](forma/attempts/conformance/driver.mjs) let Spock choose the calls
+to the real scheduler and stopped it right after a send.
 
 ```sh
 forma --project . read attempts one-call --run retry-after-stop --step 3
 ```
 
-At step 2 the notifier has one call but `fired` is false. At step 3
-the scheduler sees an entry still due, sends again and marks it fired.
-The `one-call` experiment predicted suppression. **diverges · as expected**
-means the app contradicted that prediction as the author anticipated.
-
-The [queue model](forma/attempts/implementations/queue.spock) that
-allows a retry matched all six sampled sequences in `driver`.
-[Replay the disagreement](../../docs/how-to/observe.md#drive-several-executions)
-to test today’s replies, or read the model and the two recorded
-experiments in [Explorer](../../docs/how-to/explore-a-project.md).
-
-The [scheduler](forma/components/scheduler/component.json) owns the
-[claim about requests](forma/components/scheduler/claims/one-request.json).
-The `retry-window` finding challenges it. The separate finding about
-the identical requests goes
-straight to the behaviour. No one needs to adopt a new requirement
-to keep that observation.
-
-```sh
-forma --project . component scheduler
-forma --project . behaviour scheduler/retry
-forma --project . claim scheduler/one-request
+```text
+one-call [current]
+The evidence is current. The experiment expected a disagreement. Ask whether this one still refutes the statement.
+…
+  2  Queue::stop_after_send  {"due":540,"fired":false,"calls":1,"late":false}
+  3  Queue::start_late  {"due":540,"fired":true,"calls":2,"late":true}
 ```
 
-## Take the discovery to Intent
+At step 2 the notifier has been called, and `fired` is still false. At step
+3 the scheduler finds the entry unfinished and calls again. The model behind
+`one-call` allows a single call, so the program contradicts it. Its author
+expected that. A second model that allows the retry agrees with the app on
+every sequence tried.
 
-The team records product commitments in Intent. Its
-[restart Check](intent/behavior/reminder-fires-time-once-even.md#check-fires-once-after-restart)
-covers a reminder that fell due while the app was closed. The team
-[has left the interruption between sending and marking open](intent/behavior/reminder-fires-time-once-even.md#edge-cases).
-Read the connection to the existing Check, then draft an addition.
+[Test a program](../../docs/how-to/test-a-program.md#example-of-a-prediction-the-app-refutes)
+repeats this against the scheduler as it is now.
+
+## The commitment in Intent
+
+What the product has promised is kept in Intent. One
+[Check](intent/behavior/reminder-fires-time-once-even.md#check-fires-once-after-restart)
+covers a reminder that fell due while the app was closed. The record
+[leaves the other case open](intent/behavior/reminder-fires-time-once-even.md#edge-cases),
+where the app stops between sending and marking.
 
 ```sh
 forma --project . handoff behavior:reminder-fires-time-once-even:fires-once-after-restart
@@ -189,62 +239,49 @@ forma --project . propose attempts same-requests --layer behavior \
   --text "A retry of an accepted occurrence must not create a second alert. A snooze creates a new occurrence."
 ```
 
-`propose` prints a draft. The owner still decides whether a second
-call is acceptable and whether to count a request, a provider’s
-acceptance or an alert someone sees.
+The second command prints a draft and changes nothing. The owner still has
+to say what should be counted. A request, an acceptance by the provider and
+an alert somebody sees are three different things.
 
-The [snooze Check](intent/behavior/snoozed-reminder-comes-back-once.md#check-once-after-ten-minutes)
-also gives the team a commitment to examine. It specifies a count
-and a time window. The late start at 09:13 leaves the on-time window
-and the following hour untested.
+## A design with a receipt
 
-## A receipt for each occurrence
+The theory `occurrences` examines one answer, for an owner who chooses to
+count acceptances by the provider.
 
-Suppose the team chooses to count **provider acceptances**.
-The `occurrences` theory examines this proposal. The sample app
-still uses its original scheduler.
-
-The [promise](forma/occurrences/specifications/promise.spock) permits
-at most one acceptance per occurrence and requires an acceptance before
-completion. A [provider design](forma/occurrences/designs/receipt.spock)
-records a receipt together with each acceptance. A retry presents the
-same key. A snooze supplies a new one.
-
-A **refinement** checks whether the detailed steps preserve the
-simpler promise. Read the results from `receipt-lifetime`. Keep
-one reminder, one possible snooze and sequential attempts throughout.
+The [promise](forma/occurrences/specifications/promise.spock) is short. Each
+occurrence is accepted at most once, and nothing is finished without an
+acceptance. In the [design](forma/occurrences/designs/receipt.spock) the
+provider stores a receipt with each acceptance. A retry shows the same key,
+and a snooze brings a new one. A **refinement** then checks that every step
+of the design stays within the promise.
 
 ```sh
 forma --project . read occurrences stable
-forma --project . read occurrences expired
-forma --project . read occurrences reused
+forma --project . read occurrences expired --step 4
+forma --project . read occurrences reused --step 6
 ```
 
-- `stable` preserves the promise in the eight states explored.
-- `expired` loses the receipt after an interruption. A retry gets
-  accepted a second time.
-- `reused` restores retention but gives the snooze the original key.
-  The provider treats the snooze as a retry. The queue marks it
-  complete without another acceptance.
+| Experiment | What changed | What happens |
+| --- | --- | --- |
+| `stable` | Nothing | The design keeps the promise in all states searched. |
+| `expired` | A stop erases the receipt | The retry is accepted a second time. |
+| `reused` | The snooze keeps the old key | The snooze is taken for a retry, and nobody is reminded. |
 
-Even `stable` can be interrupted indefinitely. The
-[progress finding](forma/occurrences/findings/progress-needs-an-opening.json)
-shows the extra assumption needed. Marking is repeatedly enabled and
-then disabled by an interruption. Weak fairness does not force an
-action that fails to stay enabled. Strong fairness for marking rules
-out this loop. An operator would still have to explain what gives the
-worker that opportunity in practice. [Run the refinement](../../docs/how-to/refine.md)
-to change the assumption yourself.
+The two faults fail in opposite directions. A design that passes both has
+to keep the receipt for as long as a retry can come **and** use a new key for
+every new occurrence.
 
-## Follow the proposal into code
+[Check a refinement](../../docs/how-to/refine.md#example-of-a-receipt-in-reminders)
+follows these results further, to a design that keeps its promise and never
+finishes.
 
-A [prototype](prototype/delivery.mjs) stores the queue and the
-provider receipts in separate files. It can lose a prepared request
-or forget a reply. The provider can still recognise the retry.
-Follow three mappings in **occurrences**. Two examine the provider.
-The third checks the worker against the promise directly.
+## A prototype of the design
 
-```text
+A [prototype](prototype/delivery.mjs) keeps the queue and the receipts in
+two separate files. It can lose a prepared request or forget a reply, and
+the provider can still recognise the retry.
+
+```
    promise    One acceptance per occurrence  ←────┐
        ↑      Service::visible       stable       │
    provider   A receipt survives a retry     Worker::visible
@@ -254,78 +291,59 @@ The third checks the worker against the promise directly.
    prototype  Reopen both stores and try again
 ```
 
-Read the [worker](forma/occurrences/implementations/worker.spock)
-alongside the [service](forma/occurrences/designs/receipt.spock).
-The lower mapping targets the provider specification. The upper
-one starts at the `conforms` model. Both use `Service::start` and
-`Service::next`. The worker's first line sets `DISTINCT_KEYS` and
-`KEEP_RECEIPT` to true on the import. The `conforms` model inherits
-both values from `protocol` in the service file. We compared those
-settings ourselves. The two experiments
-could still pass if the provider specification gained a step that
-`conforms` left out. **end-to-end** checks the visible effect of
-each worker step against the promise.
-
-```sh
-forma --project . read occurrences worker
-forma --project . read occurrences volatile-key
-forma --project . read occurrences end-to-end
-```
-
-The worker preserves the provider protocol. In `volatile-key` a
-restart erases the receipt and the mapping fails. So far the
-comparisons have all been between models.
-
-**Conformance** brings in the program. Read the [prototype’s recorded
-restart](forma/occurrences/conformance/restart.ndjson) or follow
-its three submissions in the saved result.
+The arrows that point up compare models. Only the last one reaches a
+program.
 
 ```sh
 forma --project . read occurrences restart --run worker-restart
 ```
 
-At steps 3, 6 and 10 the receipt count is **1, 1, 2**. The retry
-leaves it at one and the snooze takes it to two. The `restart`
-experiment checked that recording. Only `drive` ran the prototype
-in this run, on 12 seeds of up to 16 steps. [Test it again](../../docs/how-to/observe.md#test-the-proposed-worker)
-to inspect a fresh execution.
-
-Both experiments assume sequential access. They leave overlapping
-submissions, torn writes, the app’s own scheduler and delivery to
-a phone outside the evidence.
-
-The [prototype’s claim](forma/components/prototype/claims/one-acceptance.json)
-counts acceptances at the provider. Two requests can yield one acceptance.
-Use `forma --project . claim prototype/one-acceptance --details` to see which
-checks compare models and which result comes from running the prototype.
-The current app still sends its original requests.
-
-## The evidence behind a decision
-
-Each run keeps a comparison a reader may need again. For example,
-`interrupted-retries` puts the two fairness assumptions side by side.
-The result about progress can stand or fall independently of the
-result about keeping a receipt.
+At steps 3, 6 and 10 the receipt count is 1, 1 and 2. The retry leaves it
+at one, and the snooze takes it to two. This experiment read a recording.
+`drive`, in the same run, let the model choose the calls to the prototype
+over twelve seeds, and every reply fitted.
 
 ```sh
-forma --project . runs attempts
-forma --project . runs occurrences
-forma --project . read occurrences --finding progress-needs-an-opening
-forma --project . read occurrences --run interrupted-retries
+forma --project . property prototype/one-acceptance
+```
+
+```text
+Design constraint · The provider records at most one acceptance for a scheduled occurrence, even when the worker submits its key again.
+```
+
+This property counts acceptances. The scheduler's counts requests. Two
+requests can end in one acceptance, so a prototype that keeps the one
+says nothing about an app that breaks the other. The app still sends its
+original requests.
+
+## Open points
+
+```sh
+forma --project . gaps
+```
+
+The first entry names `volatile-key` and `worker`. It marks the place where
+the comparison of the worker meets the comparison of the provider. The two
+use different targets of one file, and nobody has shown that these agree.
+`end-to-end` compares the worker with the promise directly, so the conclusion
+does not hang on it.
+
+One property of the queue follows, and then five assumptions, each with the
+event that would end it. No experiment here examines any of the six. That is
+where a reader who knows the phone, the provider or the operating system can
+overturn a conclusion without running anything.
+
+The findings hold on to each other as well. `key-lifetime` adopts the
+design *because of* `same-requests`. A change to the scheduler reopens the
+first conclusion and then the second, even while the design still keeps its
+promise.
+
+```sh
 forma --project . read occurrences --finding key-lifetime
 ```
 
-In **key-lifetime**, follow the citation to **same-requests** in the
-app theory. A change to the scheduler brings the reason for adopting
-the proposal back into review even if the provider still preserves
-the promise.
-
-The [observer premise](forma/attempts/vocabulary.json) now calls for
-a fresh comparison after any request field changes. Earlier wording
-singled out a stable identity. The [current description of `requests`](forma/attempts/theory.json)
-also makes explicit that only the model knows the occurrence number.
-Read the [review of the snooze](forma/attempts/reviews/after-snooze.json)
-beside the cited run. The current request still has the same fields.
-Likewise, the [review of the drive test](forma/occurrences/reviews/drive.json)
-limits the observation to the prototype. These reviews keep the
-original results and give the reason for the current interpretation.
+| Next | Guide |
+| --- | --- |
+| Follow the same evidence in the browser | [A first reading](../../docs/tutorials/first-reading.md) |
+| Write such an account for your own component | [Describe a component](../../docs/how-to/describe-a-component.md) |
+| Change the scheduler and see what reopens | [Review a change](../../docs/how-to/review.md) |

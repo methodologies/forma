@@ -1,20 +1,16 @@
 {
   "statement": "The warehouse can retry Northline’s shipment A before and after invoicing while B stays pending and each shipment counts once.",
   "operation": "check",
-  "target": "either_side_of_issue",
-  "scope": "One confirmed order starts with two prepared shipments from one released batch. A contains cartons 1 and 2. B contains 3 and 4. Each shipment is worth £20. Find a history with a lost reply before each retry of A and B pending at the later retry.",
-  "assumptions": [
-    "A retry names the same shipment with the same cartons. A collection receipt is the durable dispatch record keyed by that shipment.",
-    "Each handoff and its authorisation are one event. The store commits the movement, receipt and accounts writes atomically. Losing the reply leaves the commit intact."
-  ],
-  "limits": [
-    "A possible history gives no guarantee that anyone retries or issues an invoice.",
-    "Confirmation, preparation, payment and physical scan accuracy are outside this history."
-  ],
   "model": "collection",
+  "target": "either_side_of_issue",
   "control": {
     "for": "check-collection-receipts",
     "kind": "witness",
     "name": "State::retry_on_both_sides"
-  }
+  },
+  "scope": "One confirmed order starts with two prepared shipments from one released batch. A contains cartons 1 and 2. B contains 3 and 4. Each shipment is worth £20. Find a history with a lost reply before each retry of A and B pending at the later retry.",
+  "limits": [
+    "A possible history gives no guarantee that anyone retries or issues an invoice.",
+    "Confirmation, preparation, payment and physical scan accuracy are outside this history."
+  ]
 }

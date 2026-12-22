@@ -3,7 +3,7 @@ import * as Effect from 'effect/Effect';
 import { FileSystem } from 'effect/FileSystem';
 import { ProjectReader } from './compute.ts';
 import { messageOf } from './message.ts';
-import { snapshotDocument } from './document.ts';
+import { inlineJson, snapshotDocument } from './document.ts';
 import { PORTABLE, readPage } from './page.ts';
 import { destinationFor, ExportError } from './paths.ts';
 
@@ -38,8 +38,10 @@ export const exportReading = Effect.fn('Explorer.export')(function* ({ project, 
     try: () => snapshotDocument(built, found.snapshot),
     catch: (cause) => new ExportError({ message: messageOf(cause) }),
   });
+  // The page holds the reading as JSON. There a quote, a backslash or an
+  // angle bracket of the path is written as an escape.
   for (const path of new Set([root, resolve(project)])) {
-    if (html.includes(path)) return yield* new ExportError({ message: `The export would hold the project's machine path (${path}). Nothing is written.` });
+    if (html.includes(path) || html.includes(inlineJson(path).slice(1, -1))) return yield* new ExportError({ message: `The export would hold the project's machine path (${path}). Nothing is written.` });
   }
   return yield* write(folder, html);
 });

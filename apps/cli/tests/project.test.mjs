@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { print } from '../src/print.mjs';
@@ -13,7 +13,7 @@ import { fixture, starter } from './fixture.mjs';
 test('a title is enough to begin, without an installed tool', async (t) => {
   const { root, doIt, run, read } = fixture(t);
   await doIt('init', 'retry', 'Delivery after a retry');
-  assert.deepEqual(JSON.parse(read('forma/retry/theory.json')), { format: 3, title: 'Delivery after a retry' });
+  assert.deepEqual(JSON.parse(read('forma/retry/theory.json')), { format: 4, title: 'Delivery after a retry' });
   assert.deepEqual((await doIt('read', 'retry')).experiments, []);
   assert.equal((await run(['review', '--strict'])).exit, 1);
   assert.equal((await run(['review'])).exit, 0);
@@ -40,7 +40,7 @@ test('areas, nearest plain owner and enclosing Git boundaries preserve full addr
   assert.equal((await command(['read', 'delivery', '--area', 'apps/front end/forma'], nested)).result.key, key);
   assert.equal((await doIt('read', 'forma/delivery')).experiments.length, 3);
   await assert.rejects(doIt('read', 'delivery'), /Ambiguous/);
-  await assert.rejects(doIt('--area', 'other/forma', 'init', 'new'), /nested Git/);
+  await assert.rejects(doIt('--area', 'other/forma', 'init', 'new'), /^Error: other\/forma crosses into a nested Git project/);
   await assert.rejects(doIt('init', 'new', '--area', 'mirror/forma'), /symbolic link/);
   assert.equal((await doIt('areas')).areas.length, 2);
 });
@@ -84,16 +84,16 @@ test('copied commands keep the project and complete address from the calling dir
   const init = await command([...prefix, 'init', 'delivery', '--example', '--area=-shop/forma'], root);
   // Parse only our own controlled fixture through a POSIX shell. Reuse
   // the resulting arguments with the CLI in the original directory.
-  const copy = async (line) => {
+  const parse = (line) => {
     const args = execFileSync('/bin/sh', ['-c', `set -- ${line}; printf '%s\\0' "$@"`],
       { cwd: root, encoding: 'utf8' }).split('\0').slice(0, -1);
     assert.deepEqual(args.splice(0, 3), ['forma', ...prefix]);
-    return command([...prefix, ...args], root);
+    return args;
   };
+  const copy = (line) => command([...prefix, ...parse(line)], root);
   const address = '-shop/forma/delivery';
   assert.equal(init.result.theory, address);
-  const line = show(init).trim().split('\n').at(-1);
-  assert.equal((await copy(line)).result.key, address);
+  assert.deepEqual(parse(show(init).trim().split('Try it · ').at(-1)), ['trial', './-shop/delivery']);
   const fromMap = show(await command([...prefix, 'map'], root)).trim().split('limits · ').at(-1);
   assert.equal((await copy(fromMap)).result.key, address);
   const qualified = await command([...prefix, 'read', './-shop/delivery', '--model', 'service'], root);
@@ -111,7 +111,7 @@ test('suggested commands omit a redundant prefix and qualify a root name when an
     return print(cmd, result, selection);
   };
   await show('root', 'Dispatch');
-  assert.match(await show('init', 'delivery', '--example'), /\nforma read delivery\n/);
+  assert.match(await show('init', 'delivery', '--example'), /\nTry it · forma trial delivery\n/);
   assert.match(await show('read', 'delivery'), /forma read delivery once/);
   assert.match(await show('review'), /forma trial delivery once/);
   await show('--area', 'app/forma', 'init', 'delivery', '--example');
@@ -119,6 +119,7 @@ test('suggested commands omit a redundant prefix and qualify a root name when an
   const rootView = await show('--area', 'forma', 'read', 'delivery');
   assert.match(rootView, /forma read \.\/delivery once/);
   assert.match(await show('review'), /forma trial app\/delivery once/);
+  assert.match(await show('gaps', './delivery'), /Use forma gaps without a theory for the whole project\./);
   assert.equal((await command(['read', './delivery', 'once'], root)).result.theory, 'forma/delivery');
   assert.equal((await command(['read', 'app/delivery', 'once'], root)).result.theory, 'app/forma/delivery');
 });
@@ -146,7 +147,7 @@ test('rejects repeated JSON keys, duplicate subject IDs and unknown fields', asy
     { title: '' }, { format: 0 }, { tools: [] }, { subjects: null }, { models: [starter.models[0], starter.models[0]] },
     { subjects: [...starter.subjects, ...starter.subjects] }, { subjects: [{ id: 'bad', meaning: 'X' }] },
     { transitions: [{ from: 'state:a', action: 'x', to: 'state:b' }] },
-    { subjects: [{ ...starter.subjects[0], dependsOn: ['premise:retention'] }] },
+    { subjects: [{ ...starter.subjects[0], dependsOn: ['assumption:retention'] }] },
     { models: [{ ...starter.models[0], imports: ['not-a-model'] }] },
   ];
   for (const change of cases) assert.throws(() => definition({ ...starter, ...change }));
@@ -160,6 +161,32 @@ test('rejects repeated JSON keys, duplicate subject IDs and unknown fields', asy
     Object.assign(doc.experiments[0], change);
     assert.throws(() => definition(doc), Error, JSON.stringify(change));
   }
+});
+
+test('text that no font draws is no text, and every kind of line break ends a title', () => {
+  const read = (change) => () => definition({ ...starter, ...change }), code = (text) => text.at(-1).codePointAt().toString(16);
+  for (const text of ['\u200b', '\u2060', '\u00ad', '\ufeff', '\u3000', 'One\ud800']) {
+    assert.throws(read({ title: text }), /title needs a single line of text/, code(text));
+    assert.throws(read({ context: text }), /context needs text/, code(text));
+  }
+  for (const end of ['\n', '\v', '\u0085', '\u2028', '\u2029']) assert.throws(read({ title: 'One' + end + 'Two' }), /title needs a single line of text/, code(end));
+  assert.doesNotThrow(read({ title: 'One\u200bTwo', context: 'One.\nTwo.' }));
+});
+
+test('a field that is missing is named together with the item that lacks it', () => {
+  const [model] = starter.models, [term, ...terms] = starter.subjects, [once, ...others] = starter.experiments;
+  const { target, ...aimless } = once, { file, ...homeless } = model;
+  const observed = { ...aimless, target, id: 'seen', observes: ['seen'] };
+  const experiment = (q) => ({ experiments: [...starter.experiments, q] });
+  for (const [change, missing] of [
+    [{ models: [homeless] }, 'service.file'],
+    [{ subjects: [{ ...term, bindings: [{ term: 'fn', experiments: ['once'] }] }, ...terms] }, 'property:one-change binding file'],
+    [{ experiments: [aimless, ...others] }, 'once.target'],
+    [experiment({ ...observed, operation: 'trace' }), 'seen.trace'],
+    [experiment({ ...observed, operation: 'trace', trace: 'conformance/seen.ndjson', recorder: { runtime: 'node' } }), 'seen.recorder.entry'],
+    [experiment({ ...observed, operation: 'test', watch: ['app.js'], driver: 'drive.mjs' }), 'seen.test'],
+    [experiment({ ...observed, operation: 'test', watch: ['app.js'], test: 'drive' }), 'seen.driver'],
+  ]) assert.throws(() => definition({ ...starter, ...change }), { message: missing + ' needs text.' });
 });
 
 test('controls require the named violation or witness, independently of native expectations', () => {
@@ -180,7 +207,8 @@ test('CLI option errors refuse ambiguous intent before writing', async (t) => {
   ]) await assert.rejects(doIt(...args));
   assert.deepEqual(readdirSync(root), []);
   assert.match((await doIt('help', 'compare')).text, /--left-run/);
-  assert.match((await doIt('version')).version, /^0\.3\.0\+[a-f0-9]{12}$/);
+  const release = readFileSync(new URL('../../../VERSION', import.meta.url), 'utf8').trim();
+  assert.match((await doIt('version')).version.replace(release, 'N'), /^N\+[a-f0-9]{12}$/);
 });
 
 test('strict review cannot silently accept the wrong boundary', async (t) => {
@@ -194,7 +222,7 @@ test('strict review cannot silently accept the wrong boundary', async (t) => {
 test('impact follows declared dependencies even before a missing file is restored', async (t) => {
   const { doIt, save } = fixture(t);
   const doc = structuredClone(starter);
-  doc.subjects[0].watch = ['src/expiry.js'];
+  doc.subjects.find((s) => s.id === 'assumption:retention').watch = ['src/expiry.js'];
   save('api/forma/delivery', doc);
   const source = await doIt('impact', 'api/forma/delivery/designs/delivery.spock');
   assert.deepEqual(source.affected.map((q) => q.experiment), ['once', 'retry', 'forget']);
@@ -236,7 +264,7 @@ test('a model or recording outside its role directory cannot supply evidence', (
   assert.throws(() => definition({ ...starter, models: [model] }), /specifications or designs or implementations/);
   const trace = { id: 'sample', statement: 'The client retries.', operation: 'trace', scope: 'One request.',
     limits: ['One server.'], model: model.id, target: 'delivery', trace: 'request.ndjson', observes: ['seen'] };
-  const theory = { format: 3, title: 'Delivery', models: starter.models, experiments: [trace] };
+  const theory = { format: 4, title: 'Delivery', models: starter.models, experiments: [trace] };
   assert.throws(() => definition(theory), /file in conformance/);
   trace.trace = 'conformance/request.ndjson';
   assert.doesNotThrow(() => definition(theory));
@@ -246,7 +274,7 @@ test('the format is checked before reading any experiment', async (t) => {
   const { doIt, write } = fixture(t);
   write('forma/delivery/theory.json', { format: 0, title: 'Delivery' });
   write('forma/delivery/analysis/once.json', '{');
-  await assert.rejects(doIt('map', 'delivery'), /Use format 3 in theory.json/);
+  await assert.rejects(doIt('map', 'delivery'), /Use format 4 in theory.json/);
 });
 
 test('the definition follows each experiment file and refuses silent omissions', async (t) => {
@@ -256,18 +284,19 @@ test('the definition follows each experiment file and refuses silent omissions',
   const path = dir + 'analysis/once.json';
   const doc = JSON.parse(read(path));
   const theory = await doIt('read', 'delivery');
-  assert.equal(theory.format, 3);
+  assert.equal(theory.format, 4);
   assert.equal(theory.experiments[0].id, 'once');
   assert.equal(theory.experiments[0].definition, path);
   assert.deepEqual((await doIt('impact', path)).affected.map((a) => a.experiment), ['once']);
-  assert.deepEqual((await doIt('impact', dir + 'vocabulary.json')).affected.map((a) => a.experiment), ['once', 'retry']);
+  assert.deepEqual((await doIt('impact', dir + 'vocabulary.json')).affected.map((a) => a.experiment), ['once', 'retry', 'forget']);
   write(path, { ...doc, id: 'other' });
   await assert.rejects(doIt('read', 'delivery'), /agree with its experiment ID/);
   write(path, { ...doc, operation: 'refine' });
   await assert.rejects(doIt('read', 'delivery'), /requires check or prove/);
   write(path, doc);
   write(dir + 'refinements/once.json', { ...doc, operation: 'refine' });
-  await assert.rejects(doIt('read', 'delivery'), /Duplicate ID/);
+  await assert.rejects(doIt('read', 'delivery'), /forma\/delivery\/refinements\/once\.json — analysis\/once\.json has the same ID\./);
+  rmSync(join(root, dir, 'refinements'), { recursive: true });
   write(dir + 'theory.json', starter);
   await assert.rejects(doIt('read', 'delivery'), /Move subjects out of theory.json/);
   await doIt('init', 'another');

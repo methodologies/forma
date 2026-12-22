@@ -1,98 +1,115 @@
-# Refinement of a delivery promise
+# Compare a design with a simpler specification
 
-A reminder promise depends on three quantities. Track the current
-occurrence, the number of acceptances and whether the app has
-finished this occurrence. In a two-occurrence model the receiver may
-accept once per occurrence. Finishing requires acceptance. A snooze
-starts the next occurrence.
+A design does many things that its specification never mentions. It retries,
+waits, restarts and keeps notes for itself. A **refinement** checks whether
+everything the design can do, seen from outside, is something the
+specification allows.
 
-A design adds attempts, interruptions, receipts and a queue mark. Those
-extra steps introduce histories that the simpler promise never mentioned.
-A **refinement mapping** says what someone observing the original promise
-would see at each point in one of those histories.
+The **mapping** is a function from each state of the design to a state of the
+specification. It decides what the comparison can see. A mapping that hides
+too much hides the mistakes as well. A failed comparison can therefore come
+from the design or from the mapping.
 
-## Draw the correspondence
+A refinement speaks in one direction. It shows that the design does nothing
+the specification forbids. It does not show that the design can do everything
+the specification permits.
 
-| Design action | Visible effect |
+## Say what stays visible
+
+List what somebody outside has to see in order to judge the design. Write that
+down as a short model with a `spec` block, which says where to begin and which
+steps are allowed. Then go through each action of the design
+and write down what that reader would notice.
+
+Many actions change nothing visible. A lost reply, a retry and a restart
+can all look like no step at all. A step that leaves the visible state
+alone is called a **stuttering** step. The comparison always allows it, so the
+specification need not mention it.
+
+Test the mapping before you use it. Take away each protection of the design
+in turn and follow the visible steps. If one of the resulting mistakes
+cannot be seen, the mapping hides something the specification is about.
+
+## Attack it from both sides
+
+A design can leave its specification by doing something too often and by doing
+it too rarely. Prepare a fault for each. They break the comparison for opposite
+reasons, and a mapping that catches only one of them is half blind.
+
+Read which property was violated. A search can stop at an ordinary property
+of the design before it has judged the mapping at all. The comparison then
+stays open.
+
+## Join two comparisons
+
+Two comparisons can stand in a row. A detailed model stays within a middle
+one, and the middle one stays within the specification at the top. It is
+tempting to conclude that the detailed model stays within the top one.
+
+That follows only if the two results are about the same thing in the
+middle. The first ends at a specification. The second starts from a model
+that takes steps. Compare their initial states, their actions and their
+constants. If the specification allows a step that the model rules out, both
+results are right and the conclusion is wrong.
+
+When the top specification matters, compare the most detailed model with it
+directly too. A mistake that this model shares with its nearest specification passes
+the lower comparison, and the direct one catches it.
+
+## Progress by itself
+
+A design that sends, stops and sends again forever can take only allowed
+steps. It never breaks a rule, and it never finishes. A comparison notices
+that only when the specification states a **fairness**, which is a turn that an
+action must get.
+
+Whether it finishes depends on what the scheduler is assumed to do. An
+action can become possible again and again and lose its chance each time.
+
+| Assumption | The action must eventually run if it |
+| --- | --- |
+| **Weak fairness** | Stays possible without interruption |
+| **Strong fairness** | Becomes possible again and again |
+
+The stronger assumption makes the property pass, and somebody has to earn
+it. Ask what in the real system gives the action its turn. A separate
+recovery process or an interval long enough to finish may be a better model
+than a stronger word.
+
+## Example of a receipt and a snooze
+
+Each time a reminder is due is one **occurrence**. The specification tracks
+three things. It knows the current occurrence, how many times the provider has
+accepted and whether the occurrence is finished. The provider may accept
+once for each, and finishing requires it.
+
+The design adds attempts, interruptions, a receipt and a queue mark.
+
+| Action of the design | Visible through the mapping |
 | --- | --- |
 | Send with a new key | One acceptance |
-| Retry with a remembered key | No visible change |
-| Stop and lose the reply | No visible change |
-| Mark the entry | Finish the current occurrence |
-| Snooze after completion | Start the next occurrence |
+| Send again with a remembered key | Nothing |
+| Stop, and lose the reply | Nothing |
+| Mark the entry | The occurrence finished |
+| Snooze after finishing | The next occurrence |
 
-Project the current occurrence, acceptance count and completion flag.
-Hide the request in flight and the remembered key. Several different
-design states can have the same visible state. A step that leaves the
-visible state unchanged is called a stuttering step. Check that the
-specification admits the relevant stuttering.
+If an interruption erases the receipt, the retry is accepted a second time.
+That is too often. If a snooze keeps the old key, the next occurrence can be
+marked as finished without an acceptance of its own. That is too rarely.
+The mapping has to show the count and the mark, or one of these would pass.
 
-In a design file called `receipt.spock`, import `promise.spock` with
-`use promise {}`. Give the design a function `Service::visible` that
-constructs the specification state. Inside the selected design model
-declare `refines = [promise::delivery via Service::visible];`. The
-[refinement experiment](../spec/checks.md#experiments) names the direct
-import, specification, mapping, preserved effects and hidden detail.
-Forma checks the mapping Spock actually selected.
+A worker in front of the provider prepares a request in memory. A restart
+can throw the preparation away, and the provider never notices. A restart
+that also threw away the provider's receipt would show a step that the
+provider does not offer. That is where the lower comparison stops being
+about preparation.
 
-## Attack both sides
+## Test to apply elsewhere
 
-If an interruption forgets the receipt, the next attempt can increase
-the acceptance count twice for one occurrence. If a snooze reuses the
-key, a later mark can finish an occurrence the provider never accepted.
-Both histories refute the correspondence, for different reasons.
-Check the precise violation. A separate invariant failure may have
-stopped the search before it examined this mapping.
+Name one mistake that would matter to someone outside the component.
+Follow it through the mapping. If the visible steps look the same with the
+mistake and without it, change the mapping before you trust the result.
 
-Now imagine projecting only the queue mark. The first error can
-disappear from view. A useful mapping lets the reader reconstruct
-everything needed to judge the original promise. Test that choice
-by removing each protection and following the visible steps.
-
-## Join two comparisons carefully
-
-Suppose a worker prepares a request in memory, submits it and
-saves the acknowledgement. A restart can discard the preparation
-or a received reply. On the provider side there is no step called
-*prepare*. A worker preparing the same key again can leave every
-provider field unchanged.
-
-Project the worker to a provider state by retaining the last key,
-the acceptance count and whether a reply is waiting for a queue
-mark. A restart before submission can leave the projected state
-alone. One after submission can lose the waiting reply. Losing the
-provider's receipt too would reveal a step the provider never offered.
-
-The worker must preserve the provider protocol. The provider must
-preserve the visible promise. Read the specification
-at the end of the first comparison alongside the starting model
-of the second. If the first permits receipt expiry and the second
-assumes permanent receipts, two favourable results still leave a
-gap. Compare initial states, allowed actions and constants before
-carrying an argument across the boundary.
-
-For a critical guarantee, give it a direct check. Project the worker
-straight to the visible promise. Read the count and completion flag
-from the worker's own state. Try letting the worker and its immediate
-specification both forget an acceptance after completion. The lower
-comparison can still succeed. A separate provider model that never
-forgets can still preserve the promise. The direct check should expose
-the loss. It protects against a change to either side of that join.
-
-## Test progress separately
-
-A safe design can repeatedly send, lose the reply and retry. The
-projection may remain at one acceptance with no completion forever.
-A check of the mapped initial states and permitted steps leaves this
-possibility open.
-
-In this loop a mark becomes enabled on every send and loses its chance
-on every interruption. Weak fairness for marking only obliges it to run
-when it stays enabled. Strong fairness also obliges it when enabled
-infinitely often. A liveness experiment can show the difference. The
-stronger assumption needs an operational reason. An independent recovery
-worker or an interval long enough to complete may be worth modelling.
-
-A refinement check relates two models. To investigate the running
-software, decide which part of the mapping an
-[implementation observation](implementation.md) can measure.
+`forma guide flows refinement` gives this work as a bounded task. A
+comparison of models says nothing about the program. That step is in
+`forma guide implementation`.
